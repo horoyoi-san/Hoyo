@@ -8,12 +8,12 @@ You can download a pre-built, ready-to-use binaries from the [releases page](htt
 You have to place both `eldreda.exe` and `eldreda.dll` files in the game directory, near `ZenlessZoneZero.exe` or `ZenlessZoneZeroBeta.exe`, depending on the build. Compatible client version at the time of writing is `CNBetaWin3.4.1`.
 
 ## Building from Source
-Ensure you have Zig compiler of version `0.17.0`. You can download it from the official website: [Linux](https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz)/[Windows](https://ziglang.org/download/0.17.0/zig-x86_64-windows-0.17.0.zip), or by using a [version manager](https://git.xeondev.com/nyan/zvm/releases).
+Ensure you have Zig compiler of version `0.17.1`. You can download it from the official website: [Linux](https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz)/[Windows](https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip), or by using a [version manager](https://git.xeondev.com/nyan/zvm/releases).
 
 First, double-check the compiler version
 ```sh
 $ zig version
-0.17.0
+0.17.1
 ```
 
 If the output matches, simply run
