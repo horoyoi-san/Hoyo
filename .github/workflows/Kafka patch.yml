@@ -22,18 +22,18 @@ jobs:
           ref: nap-Kafka-zig_patch
           path: source
 
-      - name: Install Zig 0.17.0
+      - name: Install Zig 0.17.1
         shell: pwsh
         run: |
-          $archive = Join-Path $env:RUNNER_TEMP 'zig-x86_64-windows-0.17.0.zip'
-          $zigRoot = Join-Path $env:RUNNER_TEMP 'zig-0.17.0'
-          curl.exe --location --fail --silent --show-error 'https://ziglang.org/download/0.17.0/zig-x86_64-windows-0.17.0.zip' --output $archive
-          if ($LASTEXITCODE -ne 0) { throw 'Could not download Zig 0.17.0.' }
+          $archive = Join-Path $env:RUNNER_TEMP 'zig-x86_64-windows-0.17.1.zip'
+          $zigRoot = Join-Path $env:RUNNER_TEMP 'zig-0.17.1'
+          curl.exe --location --fail --silent --show-error 'https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip' --output $archive
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download Zig 0.17.1.' }
           Expand-Archive -LiteralPath $archive -DestinationPath $zigRoot -Force
-          $zigExe = Join-Path $zigRoot 'zig-x86_64-windows-0.17.0/zig.exe'
+          $zigExe = Join-Path $zigRoot 'zig-x86_64-windows-0.17.1/zig.exe'
           if (!(Test-Path -LiteralPath $zigExe)) { throw "Zig executable not found: $zigExe" }
           $version = (& $zigExe version).Trim()
-          if ($version -ne '0.17.0') { throw "Expected Zig 0.17.0, found $version" }
+          if ($version -ne '0.17.1') { throw "Expected Zig 0.17.1, found $version" }
           [System.IO.File]::AppendAllText($env:GITHUB_ENV, "ZIG_EXE=$zigExe$([Environment]::NewLine)")
 
       - name: Build Windows patch
@@ -49,6 +49,8 @@ jobs:
       - name: Create patch update manifest
         working-directory: source
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $assets = @{}
           foreach ($name in @('Kafka.exe', 'Unknown_Realm.dll')) {
@@ -56,11 +58,28 @@ jobs:
             $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
             $assets[$name] = @{ sha256 = $hash; size = (Get-Item -LiteralPath $file).Length }
           }
+          $currentVersion = '1.0'
+          try {
+            $release = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/nap" | ConvertFrom-Json
+            $manifestAsset = $release.assets | Where-Object name -eq 'Kafka-patch-latest.json' | Select-Object -First 1
+            if ($manifestAsset) {
+              $currentManifest = Invoke-RestMethod -Uri $manifestAsset.browser_download_url
+              if ($currentManifest.version -match '^([0-9]+)\.([0-9]+)$') {
+                $currentVersion = $currentManifest.version
+              } else {
+                throw "Unexpected current patch version: $($currentManifest.version)"
+              }
+            }
+          } catch {
+            throw "Could not read the current Kafka patch release version: $_"
+          }
+          $versionParts = $currentVersion.Split('.')
+          $nextVersion = "$($versionParts[0]).$([int]$versionParts[1] + 1)"
           $manifest = @{
-            version = '1.0'
+            version = $nextVersion
             assets = $assets
           }
-          $manifestPath = Join-Path $env:RUNNER_TEMP 'Kafka-patch-latest.json'
+          $manifestPath = Join-Path (Get-Location) 'Kafka-patch-latest.json'
           $json = $manifest | ConvertTo-Json -Depth 5
           [System.IO.File]::WriteAllText($manifestPath, "$json`n", [System.Text.UTF8Encoding]::new($false))
           Write-Host "Patch version: $($manifest.version)"
@@ -72,6 +91,6 @@ jobs:
           files: |
             source/zig-out/bin/Kafka.exe
             source/zig-out/bin/Unknown_Realm.dll
-            ${{ runner.temp }}/Kafka-patch-latest.json
+            source/Kafka-patch-latest.json
           overwrite_files: true
           fail_on_unmatched_files: true
