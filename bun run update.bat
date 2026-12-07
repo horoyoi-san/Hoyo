@@ -1,0 +1,1 @@
+bun run update:characters:nanoka

@@ -71,9 +71,16 @@ battle-only `Stage` records), `avatar_index` (the avatar list without skills, ei
 skill trees) and one `avatar_detail/<id>` per avatar. A file in a subfolder is served as
 `<folder>_<file>`, so `avatar_detail/1001.json.br` is `/api/data/avatar_detail_1001`.
 
-To update the data: run the converter, then copy `convert/full/brotli/` over `data/`
+To update all game data: run the converter, then copy `convert/full/brotli/` over `data/`
 (keep `changelog.json`) and delete `avatar.json.br` and `metadata.json.br`: the whole documents
 are only the source of the views, and the client never requests them.
+
+To refresh character data from Nanoka's public HSR JSON feed, run `bun run update:characters:nanoka`.
+This defaults to the newest test build; add `-- --version=live` to use production data, or add
+`--dry-run` to preview the number of records before writing. This updates `avatar_index.json.br`
+and character detail files only; other game data remains sourced from the converter. Nanoka's
+updater imports English detail text and keeps translations from the existing files where available.
+The character data is provided by [Nanoka](https://hsr.nanoka.cc/) through its public JSON feed.
 
 Data responses revalidate using content ETags instead of timestamp cache-busting.
 In development the original files are served and changes are checked per dataset.
