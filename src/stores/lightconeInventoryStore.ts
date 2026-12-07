@@ -21,6 +21,7 @@ const inventorySchema = z.object({
 interface LightconeInventoryState {
     lightcones: LightconeInventoryItem[];
     addLightcone: (lightcone: LightconeStore) => string;
+    removeLightcone: (instanceId: string) => void;
 }
 
 const useLightconeInventoryStore = create<LightconeInventoryState>()(
@@ -34,6 +35,9 @@ const useLightconeInventoryStore = create<LightconeInventoryState>()(
                 }));
                 return instanceId;
             },
+            removeLightcone: (instanceId) => set((state) => ({
+                lightcones: state.lightcones.filter((lightcone) => lightcone.instanceId !== instanceId),
+            })),
         }),
         {
             name: "lightcone-inventory-storage",

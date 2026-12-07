@@ -101,13 +101,13 @@ export default function PeakBar() {
         >
           <div className="flex items-center gap-2 w-full">
             <label className="label">
-              <span className="label-text font-bold text-success">
+              <span className="label-text font-bold text-warning">
                 {transI18n("floor")}:{" "}
               </span>
             </label>
             <select
               value={peak_config.challenge_id}
-              className="select select-success w-full"
+              className="select select-warning w-full"
               onChange={(e) =>
                 setPeakConfig({
                   ...peak_config,
@@ -129,13 +129,13 @@ export default function PeakBar() {
             eventSelected.BossLevel?.ID === peak_config.challenge_id && (
               <div className="flex items-center gap-2 w-full">
                 <label className="label">
-                  <span className="label-text font-bold text-success">
+                  <span className="label-text font-bold text-warning">
                     {transI18n("mode")}:{" "}
                   </span>
                 </label>
                 <select
                   value={peak_config.boss_mode}
-                  className="select select-success w-full"
+                  className="select select-warning w-full"
                   onChange={(e) =>
                     setPeakConfig({ ...peak_config, boss_mode: e.target.value })
                   }
@@ -149,7 +149,7 @@ export default function PeakBar() {
               </div>
             )}
         </div>
-        <div className="label-text font-bold text-success mb-2">
+        <div className="label-text font-bold text-warning mb-2">
           {transI18n("stageId")}: {peak_config?.stage_id}
         </div>
         {eventSelected &&
@@ -176,7 +176,7 @@ export default function PeakBar() {
           )}
 
         <div className="pt-3 border-t border-base-content/10 space-y-2">
-          <h2 className="text-xl font-bold text-info">
+          <h2 className="text-xl font-bold text-warning">
             {transI18n("turbulenceBuff")}
           </h2>
 
@@ -184,7 +184,7 @@ export default function PeakBar() {
           challengeSelected?.challenge?.MazeBuff?.length > 0 ? (
             challengeSelected.challenge.MazeBuff.map((subOption, index) => (
               <div key={index} className="space-y-1">
-                <span className="font-bold text-success text-sm">
+                <span className="font-bold text-warning text-sm">
                   {index + 1}. {getLocaleName(locale, subOption.Name)}
                 </span>
                 <div
@@ -210,7 +210,7 @@ export default function PeakBar() {
       {(peak_config?.challenge_id ?? 0) !== 0 && (
         <div className="grid grid-cols-1 gap-4">
           <div className="rounded-2xl border border-warning/25 bg-base-100/35 p-4 shadow-lg backdrop-blur-sm">
-            <h2 className="text-2xl font-bold mb-4 text-info">
+            <h2 className="text-2xl font-bold mb-4 text-warning">
               {getLocaleName(locale, challengeSelected?.challenge?.Name)}
             </h2>
 
@@ -231,7 +231,7 @@ export default function PeakBar() {
                     <span className="text-xs font-bold text-base-content/70 uppercase tracking-wider">
                       LV.{challengeSelected?.challenge?.EventList?.[0]?.Level}
                     </span>
-                    <h3 className="text-lg font-semibold text-info">
+                    <h3 className="text-lg font-semibold text-warning">
                       {transI18n("wave")} {waveIndex + 1}
                     </h3>
                   </div>

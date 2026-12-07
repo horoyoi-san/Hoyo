@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Plus, Search, X } from "lucide-react";
+import { Lock, Plus, Search, Trash2, X } from "lucide-react";
 import { mappingStats } from "@/constant/constant";
 import { calcRarity, getLocaleName, getNameChar } from "@/helper";
 import { replaceByParam } from "@/helper/replaceByParam";
@@ -27,18 +27,23 @@ export default function LightconePickerPage() {
     const router = useRouter();
     const transI18n = useTranslations("DataPage");
     const avatarSelected = useCurrentDataStore((state) => state.avatarSelected);
-    const { mapLightCone, baseType } = useDetailDataStore(
-        useShallow((state) => ({ mapLightCone: state.mapLightCone, baseType: state.baseType }))
+    const { mapLightCone, baseType, mapAvatar } = useDetailDataStore(
+        useShallow((state) => ({ mapLightCone: state.mapLightCone, baseType: state.baseType, mapAvatar: state.mapAvatar }))
     );
     const locale = useLocaleStore((state) => state.locale);
     const { avatars, setAvatar } = useUserDataStore(
         useShallow((state) => ({ avatars: state.avatars, setAvatar: state.setAvatar }))
     );
-    const { inventory, addLightcone } = useLightconeInventoryStore(
-        useShallow((state) => ({ inventory: state.lightcones, addLightcone: state.addLightcone }))
+    const { inventory, addLightcone, removeLightcone } = useLightconeInventoryStore(
+        useShallow((state) => ({
+            inventory: state.lightcones,
+            addLightcone: state.addLightcone,
+            removeLightcone: state.removeLightcone,
+        }))
     );
     const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
     const [isPathFilterOpen, setIsPathFilterOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [inventoryRarityFilter, setInventoryRarityFilter] = useState<number | null>(null);
@@ -55,26 +60,45 @@ export default function LightconePickerPage() {
     const currentLightcone = avatarProfile?.lightcone ?? null;
 
     const inventoryItems = useMemo<LightconeInventoryItem[]>(() => {
-        const equipped = currentLightcone && avatarSelected
-            ? [{
-                ...currentLightcone,
-                instanceId: `equipped-${avatarSelected.ID}-${profileIndex}-${currentLightcone.item_id}`,
-            }]
-            : [];
+        const inventoryIds = new Set(inventory.map((item) => item.item_id));
+        const equipped = Object.entries(avatars).flatMap(([avatarId, avatar]) =>
+            avatar.profileList.flatMap((profile, index) => profile.lightcone && !inventoryIds.has(profile.lightcone.item_id)
+                ? [{ ...profile.lightcone, instanceId: `equipped-${avatarId}-${index}-${profile.lightcone.item_id}` }]
+                : [])
+        );
         return [...equipped, ...inventory];
-    }, [avatarSelected, currentLightcone, inventory, profileIndex]);
+    }, [avatars, inventory]);
 
     const visibleItems = useMemo(() => {
         const items = inventoryItems.filter((item) => {
             const detail = mapLightCone[String(item.item_id)];
             return detail && (!inventoryRarityFilter || calcRarity(detail.Rarity) === inventoryRarityFilter);
         });
-        return items.sort((a, b) => sortNewestFirst
-            ? b.instanceId.localeCompare(a.instanceId)
-            : a.instanceId.localeCompare(b.instanceId));
-    }, [inventoryItems, inventoryRarityFilter, mapLightCone, sortNewestFirst]);
+        return items.sort((a, b) => {
+            const aRecommended = mapLightCone[String(a.item_id)]?.BaseType === avatarSelected?.BaseType;
+            const bRecommended = mapLightCone[String(b.item_id)]?.BaseType === avatarSelected?.BaseType;
+            if (aRecommended !== bRecommended) return aRecommended ? -1 : 1;
+            const rarityOrder = calcRarity(mapLightCone[String(b.item_id)]?.Rarity ?? "") - calcRarity(mapLightCone[String(a.item_id)]?.Rarity ?? "");
+            if (rarityOrder !== 0) return rarityOrder;
+            return sortNewestFirst ? b.item_id - a.item_id : a.item_id - b.item_id;
+        });
+    }, [avatarSelected?.BaseType, inventoryItems, inventoryRarityFilter, mapLightCone, sortNewestFirst]);
 
-    const selectedItem = visibleItems.find((item) => item.instanceId === selectedInstanceId) ?? visibleItems[0];
+    const lightconePathGroups = useMemo(() => {
+        const recommended = visibleItems.filter((item) =>
+            mapLightCone[String(item.item_id)]?.BaseType === avatarSelected?.BaseType
+        );
+        const otherLightcones = visibleItems.filter((item) =>
+            mapLightCone[String(item.item_id)]?.BaseType !== avatarSelected?.BaseType
+        );
+        return [
+            { key: "recommended", path: avatarSelected?.BaseType, items: recommended },
+            { key: "other", path: undefined, items: otherLightcones },
+        ];
+    }, [avatarSelected?.BaseType, mapLightCone, visibleItems]);
+
+    const selectedItem = visibleItems.find((item) => item.instanceId === selectedInstanceId)
+        ?? visibleItems.find((item) => item.item_id === currentLightcone?.item_id);
     const selectedDetail = selectedItem ? mapLightCone[String(selectedItem.item_id)] : undefined;
     const currentDetail = currentLightcone ? mapLightCone[String(currentLightcone.item_id)] : undefined;
     const selectedStats = useMemo(() => getLightconeStats(selectedDetail, selectedItem), [selectedDetail, selectedItem]);
@@ -148,6 +172,28 @@ export default function LightconePickerPage() {
         router.push("/lightcone", { scroll: false });
     };
 
+    const deleteSelectedLightcone = () => {
+        if (!selectedItem || !selectedDetail) return;
+
+        if (selectedItem.instanceId.startsWith("equipped-")) {
+            const [, avatarId, profileIndexText] = selectedItem.instanceId.split("-");
+            const wearerAvatar = avatars[avatarId];
+            const wearerProfileIndex = Number(profileIndexText);
+            const wearerProfile = wearerAvatar?.profileList[wearerProfileIndex];
+            if (!wearerAvatar || !wearerProfile || wearerProfile.lightcone?.item_id !== selectedItem.item_id) return;
+
+            const profileList = wearerAvatar.profileList.map((profile, index) =>
+                index === wearerProfileIndex ? { ...profile, lightcone: null } : profile
+            );
+            setAvatar({ ...wearerAvatar, profileList });
+        } else {
+            removeLightcone(selectedItem.instanceId);
+        }
+
+        setSelectedInstanceId(null);
+        setIsDeleteConfirmOpen(false);
+    };
+
     return (
         <main className="bg-ambient-mesh fixed inset-0 z-[90] overflow-y-auto text-white">
             <header className="absolute left-5 top-4 z-10 sm:left-8 sm:top-3">
@@ -185,9 +231,23 @@ export default function LightconePickerPage() {
                 />
             </button>
 
-            <section className="absolute left-5 right-5 top-[4.4rem] h-[108px] overflow-x-auto overflow-y-hidden sm:left-8 sm:right-[19rem] lg:right-[21rem]">
-                <div className="flex h-full w-max items-start gap-2.5">
-                    {visibleItems.map((item) => {
+            <section className="absolute bottom-[5.5rem] left-5 right-5 top-[4.4rem] overflow-auto pr-2 sm:left-[5vw] sm:right-[27rem]">
+                <div className="flex flex-col gap-5 pb-3">
+                    {lightconePathGroups.map(({ key, path, items }) => {
+                        const recommended = key === "recommended";
+                        const pathName = path ? transI18n(path.toLowerCase()) : "";
+                        const groupTitle = recommended
+                            ? `${transI18n("lightconesMatchCharacterPath")}${pathName ? ` · ${pathName}` : ""}`
+                            : transI18n("lightconesOtherPaths");
+                        return (
+                        <section key={key} aria-label={`${groupTitle}${recommended ? " ★" : ""}`}>
+                            <h2 className={`mb-3 flex min-h-9 items-center gap-2 px-2.5 py-1.5 text-sm font-semibold ${recommended ? "bg-white/20 text-white" : "bg-white/15 text-white/85"}`}>
+                                {recommended && <span className="text-amber-300">★</span>}
+                                <span>{groupTitle}</span>
+                                {recommended && <span className="rounded-full bg-amber-300/15 px-2 py-0.5 text-[10px] font-medium text-amber-100">{transI18n("recommended")}</span>}
+                            </h2>
+                            {items.length > 0 ? <div className="grid w-max grid-cols-[repeat(10,120px)] gap-x-2.5 gap-y-3">
+                    {items.map((item) => {
                         const detail = mapLightCone[String(item.item_id)];
                         const active = selectedItem?.instanceId === item.instanceId;
                         if (!detail) return null;
@@ -198,41 +258,76 @@ export default function LightconePickerPage() {
                                 aria-pressed={active}
                                 title={getLocaleName(locale, detail.Name)}
                                 onClick={() => setSelectedInstanceId(item.instanceId)}
-                                className={`group flex h-[100px] w-[86px] shrink-0 flex-col items-center border-b-2 pb-1 transition-colors ${
-                                    active ? "border-white" : "border-amber-400/70 opacity-80 hover:opacity-100"
+                                className={`group relative flex h-[156px] w-[120px] shrink-0 flex-col items-center overflow-visible rounded-sm transition-all ${
+                                    active ? "z-10 scale-[1.02] drop-shadow-[0_0_8px_rgba(255,255,255,0.55)]" : "opacity-85 hover:scale-[1.02] hover:opacity-100"
                                 }`}
                             >
-                                <span className={`relative block h-[78px] w-full overflow-hidden rounded-sm border ${active ? "border-white" : "border-white/20"}`}>
+                                <Image
+                                    src={`/theme/icon/frame/FrameIconRarity${calcRarity(detail.Rarity) === 5 ? "05" : "04"}.webp`}
+                                    alt=""
+                                    aria-hidden="true"
+                                    width={376}
+                                    height={512}
+                                    unoptimized
+                                    className={`pointer-events-none absolute inset-0 z-0 h-full w-full object-fill ${calcRarity(detail.Rarity) === 3 ? "hue-rotate-[-35deg] saturate-125" : ""}`}
+                                />
+                                <span className="absolute inset-x-[3px] top-[3px] bottom-[25px] z-10 overflow-hidden">
                                     <Image
                                         src={`${process.env.CDN_URL}/${detail.Image.ThumbnailPath || detail.Image.ImagePath}`}
                                         alt={getLocaleName(locale, detail.Name)}
                                         fill
                                         unoptimized
-                                        sizes="86px"
+                                        sizes="120px"
                                         className="object-cover transition-transform group-hover:scale-105"
                                     />
-                                    {baseType[detail.BaseType]?.Icon && (
-                                        <Image
-                                            src={`${process.env.CDN_URL}/${baseType[detail.BaseType].Icon}`}
-                                            alt=""
-                                            width={14}
-                                            height={14}
-                                            unoptimized
-                                            className="absolute left-1 top-1 h-3.5 w-3.5 rounded-full bg-black/50 p-0.5 object-contain"
-                                        />
-                                    )}
-                                    <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1 text-[9px] font-bold text-amber-200">
-                                        {calcRarity(detail.Rarity)}
-                                    </span>
                                 </span>
-                                <span className="mt-0.5 text-[10px] font-semibold leading-none text-white/85">Lv. {item.level}/80</span>
+                                <span className="absolute left-1 top-6 z-20 grid h-[18px] min-w-[18px] place-items-center rounded-full border border-amber-100/80 bg-amber-300 text-[10px] font-black leading-none text-[#302318] shadow-md">
+                                    {(["", "I", "II", "III", "IV", "V"] as const)[Math.max(1, Math.min(5, item.rank))]}
+                                </span>
+                                {baseType[detail.BaseType]?.Icon && (
+                                    <Image
+                                        src={`${process.env.CDN_URL}/${baseType[detail.BaseType].Icon}`}
+                                        alt=""
+                                        width={20}
+                                        height={20}
+                                        unoptimized
+                                        className="absolute left-1 top-1 z-20 h-5 w-5 object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
+                                    />
+                                )}
+                                {(() => {
+                                    const equippedEntry = Object.entries(avatars).find(([, avatar]) =>
+                                        avatar.profileList.some((profile) => profile.lightcone?.item_id === item.item_id)
+                                    );
+                                    const wearer = equippedEntry ? mapAvatar?.[Number(equippedEntry[0])] : undefined;
+                                    const wearerIcon = wearer?.Image?.AvatarSideIconPath || wearer?.Image?.DefaultAvatarHeadIconPath;
+                                    return wearerIcon ? (
+                                        <>
+                                            <span className="absolute right-1 top-1 z-20 h-6 w-6 overflow-hidden rounded-full border-2 border-white/90 bg-black shadow-md">
+                                                <Image src={`${process.env.CDN_URL}/${wearerIcon}`} alt="" fill unoptimized sizes="24px" className="object-cover" />
+                                            </span>
+                                            <span className="absolute bottom-[20px] right-1 z-30 grid h-5 w-5 place-items-center rounded-full bg-black/85 text-white shadow-md">
+                                                <Lock className="h-3 w-3" />
+                                            </span>
+                                        </>
+                                    ) : null;
+                                })()}
+                                <span className="absolute inset-x-1 bottom-[19px] z-20 text-center text-[11px] leading-[8px] tracking-normal text-amber-300 drop-shadow-[0_1px_1px_rgba(0,0,0,1)]">
+                                    {"★".repeat(calcRarity(detail.Rarity))}
+                                </span>
+                                <span className="absolute inset-x-0 bottom-[3px] z-20 text-center text-[16px] font-bold leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">
+                                    Lv. {item.level}
+                                </span>
                             </button>
+                        );
+                    })}
+                            </div> : <p className="px-2 py-1 text-xs text-white/60">{transI18n("noLightconeEquipped")}</p>}
+                        </section>
                         );
                     })}
                 </div>
             </section>
 
-            <aside className="absolute bottom-[5.5rem] left-5 right-5 top-[9rem] overflow-y-auto text-[11px] sm:left-auto sm:right-8 sm:top-[4.5rem] sm:w-[205px]">
+            <aside className="absolute bottom-[5.5rem] left-5 right-5 top-[9rem] overflow-y-auto text-sm sm:left-auto sm:right-8 sm:top-[4.5rem] sm:w-[23rem]">
                 <div className="grid grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)] items-start gap-1.5">
                     <div className="min-w-0">
                         <p className="line-clamp-2 min-h-8 font-semibold leading-tight">
@@ -249,20 +344,34 @@ export default function LightconePickerPage() {
                     </div>
                 </div>
 
+                {selectedItem && (
+                    <div className="mt-2 flex justify-end">
+                        <button
+                            type="button"
+                            aria-label={transI18n("removeLightcone")}
+                            title={transI18n("removeLightcone")}
+                            onClick={() => setIsDeleteConfirmOpen(true)}
+                            className="flex h-7 w-7 items-center justify-center rounded text-rose-400 transition-colors hover:bg-rose-400/10 hover:text-rose-300"
+                        >
+                            <Trash2 className="h-4 w-4" />
+                        </button>
+                    </div>
+                )}
+
                 <div className="mt-3 border-y border-white/35">
                     {(["ATK", "DEF", "HP"] as const).map((key) => {
                         const iconKey = key === "ATK" ? "AttackDelta" : key === "DEF" ? "DefenceDelta" : "HPDelta";
                         const icon = mappingStats[iconKey].icon;
                         return (
-                            <div key={key} className="grid h-5 grid-cols-[minmax(0,1fr)_auto_14px_auto] items-center gap-1 border-b border-white/10 last:border-b-0">
+                            <div key={key} className="grid h-7 grid-cols-[minmax(0,1fr)_auto_18px_auto] items-center gap-1 border-b border-white/10 text-[13px] last:border-b-0">
                                 <span className="flex items-center gap-1">
                                     <Image
                                         src={`${process.env.CDN_URL}/${icon}`}
                                         alt=""
-                                        width={12}
-                                        height={12}
+                                        width={16}
+                                        height={16}
                                         unoptimized
-                                        className="h-3 w-3 object-contain"
+                                        className="h-4 w-4 object-contain"
                                     />
                                     {key}
                                 </span>
@@ -334,6 +443,51 @@ export default function LightconePickerPage() {
             >
                 {transI18n("equipLightcone")}
             </button>
+
+            {isDeleteConfirmOpen && selectedItem && selectedDetail && (
+                <div
+                    className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="delete-lightcone-title"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) setIsDeleteConfirmOpen(false);
+                    }}
+                >
+                    <section className="w-full max-w-md overflow-hidden rounded-xl border border-amber-200/35 bg-[#111a2b]/95 text-white shadow-[0_20px_70px_rgba(0,0,0,0.65)]">
+                        <header className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-rose-300/30 bg-rose-400/10 text-rose-300">
+                                <Trash2 className="h-5 w-5" />
+                            </span>
+                            <h2 id="delete-lightcone-title" className="text-lg font-bold text-amber-100">
+                                {transI18n("confirmDelete")}
+                            </h2>
+                        </header>
+                        <div className="px-5 py-5">
+                            <p className="text-sm leading-relaxed text-white/75">{transI18n("removeLightcone")}</p>
+                            <p className="mt-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 font-semibold text-white">
+                                {getLocaleName(locale, selectedDetail.Name)}
+                            </p>
+                        </div>
+                        <footer className="flex justify-end gap-3 border-t border-white/10 bg-black/15 px-5 py-4">
+                            <button
+                                type="button"
+                                onClick={() => setIsDeleteConfirmOpen(false)}
+                                className="h-10 min-w-24 rounded-full border border-white/25 bg-white/5 px-5 text-sm font-semibold text-white/85 transition-colors hover:bg-white/10"
+                            >
+                                {transI18n("cancel")}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={deleteSelectedLightcone}
+                                className="h-10 min-w-24 rounded-full border border-rose-300/70 bg-rose-400 px-5 text-sm font-bold text-slate-950 transition-colors hover:bg-rose-300"
+                            >
+                                {transI18n("confirmDelete")}
+                            </button>
+                        </footer>
+                    </section>
+                </div>
+            )}
 
             {isAddModalOpen && (
                 <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="create-lightcone-title">

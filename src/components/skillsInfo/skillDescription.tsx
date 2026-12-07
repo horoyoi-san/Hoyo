@@ -27,36 +27,36 @@ export const SkillDescription = ({ skill, locale, avatarData, skillInfo, attackT
             {isTalent ? (
                 <>
                     {attackTypeLabel && (
-                        <span className="inline-flex rounded-full bg-base-content px-3 py-0.5 text-xs font-bold text-base-100">
+                        <span className="inline-flex rounded-full bg-base-content px-3 py-1 text-sm font-bold text-base-100">
                             {attackTypeLabel}
                         </span>
                     )}
                     <div className="flex items-start justify-between gap-3">
-                        <h3 className="text-xl font-bold tracking-tight text-base-content">
+                        <h3 className="text-2xl font-bold tracking-tight text-base-content">
                             {skillName}
                         </h3>
-                        <span className="shrink-0 pt-1 text-xs font-semibold text-base-content/70">
+                        <span className="shrink-0 pt-1 text-base font-semibold text-base-content/70">
                             Lv. {currentLevel}
                         </span>
                     </div>
                     {skillEffectLabel && (
-                        <div className="text-sm font-medium text-primary">[{skillEffectLabel}]</div>
+                        <div className="text-base font-medium text-primary">[{skillEffectLabel}]</div>
                     )}
                 </>
             ) : (
                 <>
-                    <h3 className="text-xl font-bold tracking-tight text-base-content">
+                    <h3 className="text-2xl font-bold tracking-tight text-base-content">
                         {skillName}
                     </h3>
                     {(attackTypeLabel || skillEffectLabel) && (
-                        <div className="flex items-center gap-1.5 text-sm font-bold text-primary">
+                        <div className="flex items-center gap-1.5 text-base font-bold text-primary">
                             <span>{attackTypeLabel}</span>
                             {skillEffectLabel && (
                                 <span className="font-medium text-primary/70">({skillEffectLabel})</span>
                             )}
                         </div>
                     )}
-                    <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-primary">
+                    <div className="flex items-center gap-2 text-base font-bold uppercase tracking-wide text-primary">
                         <span className="h-3.5 w-1 rounded-xs bg-primary"></span>
                         <span>{skillName}</span>
                     </div>
@@ -64,7 +64,7 @@ export const SkillDescription = ({ skill, locale, avatarData, skillInfo, attackT
             )}
 
             <div
-                className="text-xs leading-relaxed text-base-content/85 sm:text-sm"
+                className="text-xl leading-[1.45] text-base-content/90"
                 dangerouslySetInnerHTML={{ __html: replaceByParam(descHtml, params) }}
             />
 

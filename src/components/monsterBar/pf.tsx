@@ -101,11 +101,11 @@ export default function PfBar() {
 
                     <div className="flex items-center gap-2">
                         <label className="label">
-                            <span className="label-text font-bold text-success">{transI18n("floor")}:{" "}</span>
+                            <span className="label-text font-bold text-warning">{transI18n("floor")}:{" "}</span>
                         </label>
                         <select
                             value={pf_config.challenge_id}
-                            className="select select-success"
+                            className="select select-warning"
                             onChange={(e) => setPfConfig({ ...pf_config, challenge_id: Number(e.target.value) })}
                         >
                             <option value={0} disabled={true}>{transI18n("selectFloor")}</option>
@@ -117,11 +117,11 @@ export default function PfBar() {
 
                     <div className="flex items-center gap-2">
                         <label className="label">
-                            <span className="label-text font-bold text-success">{transI18n("side")}:{" "}</span>
+                            <span className="label-text font-bold text-warning">{transI18n("side")}:{" "}</span>
                         </label>
                         <select
                             value={pf_config.floor_side}
-                            className="select select-success"
+                            className="select select-warning"
                             onChange={(e) => setPfConfig({ ...pf_config, floor_side: e.target.value })}
                         >
                             <option value={0} disabled={true}>{transI18n("selectSide")}</option>
@@ -131,7 +131,7 @@ export default function PfBar() {
                         </select>
                     </div>
                 </div>
-                <div className="label-text font-bold text-success mb-2">{transI18n("stageId")}: {pf_config?.stage_id}</div>
+                <div className="label-text font-bold text-warning mb-2">{transI18n("stageId")}: {pf_config?.stage_id}</div>
                 {eventSelected && (
                     <div className="mb-4 w-full">
                         <SelectCustomText
@@ -148,11 +148,11 @@ export default function PfBar() {
                     </div>
                 )}
                 <div className="pt-3 border-t border-base-content/10 space-y-2">
-                    <h2 className="text-xl font-bold text-info">{transI18n("turbulenceBuff")}</h2>
+                    <h2 className="text-xl font-bold text-warning">{transI18n("turbulenceBuff")}</h2>
                     {eventSelected && eventSelected.SubOption.length > 0 ? (
                         eventSelected.SubOption.map((subOption, index) => (
                             <div key={index} className="space-y-1">
-                                <span className="font-bold text-success text-sm">{index + 1}. {getLocaleName(locale, subOption.Name)}</span>
+                                <span className="font-bold text-warning text-sm">{index + 1}. {getLocaleName(locale, subOption.Name)}</span>
                                 <div
                                     className="text-sm text-base-content/85 leading-relaxed"
                                     dangerouslySetInnerHTML={{
@@ -199,7 +199,7 @@ export default function PfBar() {
 
                         return (
                             <div key={i} className="rounded-2xl border border-warning/25 bg-base-100/35 p-4 shadow-lg backdrop-blur-sm">
-                                <h2 className="text-2xl font-bold mb-4 text-info">{side.wave}</h2>
+                                <h2 className="text-2xl font-bold mb-4 text-warning">{side.wave}</h2>
 
                                 {targetEvent?.Invasion && (
                                     <VoracityCorrosionAlert
@@ -215,7 +215,7 @@ export default function PfBar() {
                                             <span className="text-xs font-bold text-base-content/70 uppercase tracking-wider">
                                                 LV.{targetEvent.Level}
                                             </span>
-                                            <h3 className="text-lg font-semibold text-info">{transI18n("wave")} {waveIndex + 1}</h3>
+                                            <h3 className="text-lg font-semibold text-warning">{transI18n("wave")} {waveIndex + 1}</h3>
                                         </div>
                                         <div className="flex flex-wrap gap-3 mt-2">
                                             {Array.from(new Set(waveValue.MonsterList)).filter((id) => Boolean(id) && Number(id) !== 0).map((monsterId, enemyIndex) => {

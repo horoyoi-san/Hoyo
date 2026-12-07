@@ -60,7 +60,7 @@ export default function CharacterCatalogDrawer() {
             role="dialog"
             aria-modal="true"
             aria-label={transI18n("avatars")}
-            className="absolute inset-y-0 left-0 flex w-[382px] max-w-[88vw] flex-col border-r border-base-content/15 bg-base-100/90 shadow-2xl backdrop-blur-xl"
+            className="absolute inset-y-0 left-0 flex w-[min(31vw,595px)] max-w-[88vw] flex-col border-r border-base-content/15 bg-base-100/90 shadow-2xl backdrop-blur-xl"
           >
             <div className="min-h-0 flex-1 overflow-hidden">
               <AvatarBar compact onClose={() => setIsOpen(false)} />

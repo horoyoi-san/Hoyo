@@ -17,9 +17,7 @@ import { useShallow } from "zustand/react/shallow";
 export default function SkillsInfo() {
     const transI18n = useTranslations("DataPage")
     const [isDetailOpen, setIsDetailOpen] = useState(false)
-    const { theme, locale } = useLocaleStore(
-        useShallow((state) => ({ theme: state.theme, locale: state.locale }))
-    )
+    const locale = useLocaleStore((state) => state.locale)
     const { avatarSelected, skillIDSelected, setSkillIDSelected } = useCurrentDataStore(
         useShallow((state) => ({
             avatarSelected: state.avatarSelected,
@@ -130,11 +128,11 @@ export default function SkillsInfo() {
     }
 
     return (
-        <div className={`w-full space-y-4 transition-[padding] duration-300 ${isDetailOpen ? "lg:pr-96" : ""}`}>
+        <div className={`w-full space-y-4 transition-[padding] duration-300 ${isDetailOpen ? "lg:pr-[28rem]" : ""}`}>
             <div className="flex flex-col items-center gap-4">
                 <div className="flex w-full justify-center">
                     {traceButtons && avatarSelected && (
-                        <div className="relative w-full max-w-155 aspect-square select-none">
+                        <div className="relative -mt-1 w-full max-w-[56rem] aspect-square select-none lg:-mt-8">
                                     <Image
                                         unoptimized
                                         src={`/skilltree/${avatarSelected?.BaseType?.toUpperCase()}.webp`}
@@ -143,7 +141,7 @@ export default function SkillsInfo() {
                                         priority={true}
                                         height={312}
                                         style={{
-                                            filter: (theme === "winter" || theme === "cupcake") ? "invert(1)" : "none"
+                                            filter: "none"
                                         }}
                                         className="w-full h-full object-contain pointer-events-none"
                                     />
@@ -249,7 +247,7 @@ export default function SkillsInfo() {
                     )}
                 </div>
 
-                <div className="flex w-full max-w-155 justify-end gap-2">
+                <div className="flex w-full max-w-[56rem] justify-end gap-2">
                     <button
                         className="btn btn-sm btn-primary rounded-xl font-bold shadow-xs active-press"
                         onClick={handlerMaxAll}
@@ -260,7 +258,7 @@ export default function SkillsInfo() {
             </div>
 
             {isDetailOpen && skillIDSelected && avatarSelected?.SkillTrees && avatarData && (
-                <div className="fixed right-4 top-4 bottom-4 z-[80] flex w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden bg-transparent px-3 pt-1 pb-2">
+                <div className="fixed right-10 top-16 bottom-4 z-[80] flex w-[min(28rem,calc(100vw-2rem))] flex-col overflow-hidden bg-transparent px-3 pt-1 pb-2">
                     <div className="mb-2 flex shrink-0 justify-end">
                         <button
                             type="button"
@@ -278,12 +276,12 @@ export default function SkillsInfo() {
                             />
                         </button>
                     </div>
-                    <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
+                    <div className="min-h-0 flex-1 space-y-6 overflow-y-auto pr-2">
                         {skillIDSelected && avatarSelected?.SkillTrees && avatarData ? (
-                            <div className="space-y-4">
+                            <div className="space-y-5">
                                 {skillInfo?.MaxLevel && skillInfo?.MaxLevel > 1 ? (
                                     <div className="space-y-1.5 pb-2">
-                                        <div className="text-sm font-bold text-base-content/80">
+                                        <div className="text-base font-bold text-base-content/80">
                                             {transI18n("level")}
                                         </div>
                                         <div className="w-full max-w-sm space-y-1">
@@ -300,7 +298,7 @@ export default function SkillsInfo() {
                                                 className="range range-primary range-xs w-full"
                                                 step="1"
                                             />
-                                            <div className="flex justify-between px-1 text-[11px] font-mono text-base-content/50">
+                                            <div className="flex justify-between px-1 text-sm font-mono text-base-content/60">
                                                 {Array.from({ length: skillInfo?.MaxLevel || 1 }, (_, index) => index + 1).map((idx) => (
                                                     <span key={idx}>{idx}</span>
                                                 ))}
@@ -309,7 +307,7 @@ export default function SkillsInfo() {
                                     </div>
                                 ) : skillInfo?.MaxLevel && skillInfo?.MaxLevel === 1 && traceButtons?.find((btn) => btn.id === skillIDSelected)?.size !== "big" ? (
                                     <div className="flex items-center gap-3 pb-2">
-                                        <span className="text-sm font-bold text-base-content/80">{transI18n("status")}</span>
+                                        <span className="text-base font-bold text-base-content/80">{transI18n("status")}</span>
                                         <input
                                             type="checkbox"
                                             checked={avatarData?.data.skills?.[skillInfo?.PointID] === 1}
@@ -330,7 +328,7 @@ export default function SkillsInfo() {
                                                 handlerChangeStatusTrace(e.target.checked)
                                             }}
                                         />
-                                        <span className={`text-xs font-bold ${avatarData?.data.skills?.[skillInfo?.PointID] === 1 ? 'text-primary' : 'text-base-content/40'}`}>
+                                        <span className={`text-sm font-bold ${avatarData?.data.skills?.[skillInfo?.PointID] === 1 ? 'text-primary' : 'text-base-content/40'}`}>
                                             {avatarData?.data.skills?.[skillInfo?.PointID] === 1 ? transI18n("active") : transI18n("inactive")}
                                         </span>
                                     </div>
@@ -339,13 +337,13 @@ export default function SkillsInfo() {
                                 {((skillInfo?.PointName && skillInfo?.PointDesc) ||
                                     (skillInfo?.PointName && skillInfo?.StatusAddList.length > 0)) && (
                                     <div className="space-y-1.5">
-                                        <h3 className="text-lg font-extrabold text-base-content">
+                                        <h3 className="text-2xl font-extrabold text-base-content">
                                             {getLocaleName(locale, skillInfo.PointName)}
                                         </h3>
                                         {skillInfo.StatusAddList.length > 0 && (
                                             <div className="flex flex-wrap gap-1.5">
                                                 {skillInfo.StatusAddList.map((status, index) => (
-                                                    <span key={index} className="text-xs font-mono font-bold px-2 py-0.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
+                                                    <span key={index} className="text-sm font-mono font-bold px-2.5 py-1 rounded-lg bg-primary/10 text-primary border border-primary/20">
                                                         +{getTraceBuffDisplay(status)}
                                                     </span>
                                                 ))}
@@ -356,7 +354,7 @@ export default function SkillsInfo() {
 
                                 {skillInfo?.PointDesc && (
                                     <div
-                                        className="text-xs sm:text-sm text-base-content/85 leading-relaxed"
+                                        className="text-base leading-[1.5] text-base-content/90"
                                         dangerouslySetInnerHTML={{
                                             __html: replaceByParam(
                                                 getLocaleName(locale, skillInfo?.PointDesc) || "",

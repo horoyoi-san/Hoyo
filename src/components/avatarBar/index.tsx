@@ -1,6 +1,7 @@
 "use client"
 import Image from "next/image"
 import { useEffect, useMemo, useState } from "react"
+import { usePathname } from "next/navigation"
 import { createPortal } from "react-dom"
 import CharacterCard from "../card/characterCard"
 import useLocaleStore from "@/stores/localeStore"
@@ -18,6 +19,7 @@ interface AvatarBarProps {
 }
 
 export default function AvatarBar({ onClose, layout = "grid", compact = false }: AvatarBarProps) {
+    const pathname = usePathname()
     const { 
         avatarSearch, 
         avatarSelected,
@@ -95,8 +97,10 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
         return list
     }, [mapAvatar, mapAvatarElementActive, mapAvatarPathActive, avatarSearch, locale, transI18n, layout])
 
+    if (layout === "strip" && (pathname === "/monster-setting" || pathname === "/settings")) return null
+
     return (
-        <div className={`${layout === "strip" ? "flex flex-col gap-1 px-2 py-1" : "flex flex-col h-full gap-2 p-2"}`}>
+        <div className={`${layout === "strip" ? "flex flex-col gap-1 px-2 py-1" : compact ? "flex h-full flex-col gap-4 px-9 pb-6 pt-7" : "flex flex-col h-full gap-2 p-2"}`}>
             <div className={
                 layout === "strip"
                     ? "flex min-w-0 items-center gap-2"
@@ -211,7 +215,7 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
 
             {layout === "strip" ? (
                 <div
-                    className="avatar-strip-scroll flex min-w-0 items-center gap-3 overflow-x-auto py-1"
+                    className="avatar-strip-scroll flex min-w-0 items-center gap-4 overflow-x-auto py-2 pl-12"
                     onWheel={(event) => {
                         if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
                         event.preventDefault();
@@ -230,8 +234,10 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                                 setSkillIDSelected(null);
                                 if (onClose) onClose();
                             }}
-                            className={`group relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-0 transition-transform active-press focus-visible:outline-2 focus-visible:outline-primary ${
-                                avatarSelected?.ID === item.ID ? "ring-1 ring-primary/0" : "hover:scale-105"
+                            className={`group relative h-16 w-16 shrink-0 overflow-visible rounded-full border-2 transition-transform active-press focus-visible:outline-2 focus-visible:outline-primary ${
+                                avatarSelected?.ID === item.ID
+                                    ? "border-amber-100 ring-2 ring-amber-200/80 shadow-[0_0_18px_rgba(255,220,140,0.45)]"
+                                    : "border-white/25 hover:scale-105"
                             }`}
                         >
                             <Image
@@ -241,8 +247,18 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                                 width={64}
                                 height={64}
                                 loading={index < 12 ? "eager" : "lazy"}
-                                className="h-full w-full object-cover transition-transform group-hover:scale-110"
+                                className="h-full w-full rounded-full object-cover transition-transform group-hover:scale-110"
                             />
+                            {avatarSelected?.ID === item.ID && baseType?.[item.BaseType]?.Icon && (
+                                <Image
+                                    src={`${process.env.CDN_URL}/${baseType[item.BaseType].Icon}`}
+                                    alt=""
+                                    unoptimized
+                                    width={20}
+                                    height={20}
+                                    className="absolute -left-1 -top-1 h-5 w-5 rounded-full border border-white/80 bg-slate-950 p-0.5 shadow-md"
+                                />
+                            )}
                         </button>
                     ))}
                 </div>
@@ -250,7 +266,7 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                 <>
                     <div className="min-h-0 flex-1 overflow-y-auto pr-0.5 scrollbar-thin">
                         <ul className={`grid ${
-                            compact ? "grid-cols-4 gap-1.5 auto-rows-max" : "grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 auto-rows-fr"
+                            compact ? "grid-cols-4 gap-x-4 gap-y-5 auto-rows-max" : "grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 auto-rows-fr"
                         }`}>
                             {listAvatar.map((item, index) => (
                                 <li key={item.ID} className="h-full flex flex-col">

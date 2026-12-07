@@ -191,18 +191,18 @@ export default function RelicsInfo() {
 
   const relicSlots = [
     { slot: "1", left: "26%", top: "18%" },
-    { slot: "2", left: "44%", top: "39%" },
-    { slot: "3", left: "83%", top: "27%" },
-    { slot: "4", left: "78%", top: "80%" },
-    { slot: "5", left: "19%", top: "72%" },
-    { slot: "6", left: "58%", top: "65%" },
+    { slot: "2", left: "19%", top: "72%" },
+    { slot: "3", left: "78%", top: "80%" },
+    { slot: "4", left: "83%", top: "27%" },
+    { slot: "5", left: "58%", top: "65%" },
+    { slot: "6", left: "44%", top: "39%" },
   ];
 
   return (
     <div className="relative h-[calc(100dvh-10rem)] min-h-[520px] w-full">
-      <div className="absolute inset-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_13rem] xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="absolute inset-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
         <div className="relative flex min-h-0 items-center justify-center">
-          <div className="relative aspect-square w-full max-w-[500px] select-none">
+          <div className="relative aspect-square w-full max-w-[740px] select-none lg:-translate-x-8 lg:-translate-y-12">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-[7%] rounded-full border-2 border-blue-100/90 shadow-[0_0_22px_rgba(147,197,253,0.8),inset_0_0_24px_rgba(96,165,250,0.3)]"
@@ -229,7 +229,7 @@ export default function RelicsInfo() {
                     title={transI18n(slotInfo.key)}
                     aria-label={`${transI18n(slotInfo.key)}${equipped ? ` +${equipped.level}` : ""}`}
                     onClick={() => handlerChangeRelic(slot)}
-                    className={`relative flex h-20 w-20 items-center justify-center rounded-full border-2 transition hover:scale-105 sm:h-[88px] sm:w-[88px] ${
+                    className={`relative flex h-32 w-32 items-center justify-center rounded-full border-[3px] transition hover:scale-105 ${
                       equipped
                         ? "border-amber-200 bg-slate-950/65 shadow-[0_0_18px_rgba(253,230,138,0.55)]"
                         : "border-amber-200/80 bg-slate-950/45 shadow-[0_0_14px_rgba(253,230,138,0.22)]"
@@ -242,13 +242,13 @@ export default function RelicsInfo() {
                         width={64}
                         height={64}
                         unoptimized
-                        className="h-14 w-14 object-contain"
+                        className="h-24 w-24 object-contain"
                       />
                     ) : (
                       <span className="text-3xl font-light text-white">+</span>
                     )}
-                    <span className="absolute -bottom-3 flex items-center gap-1 rounded-full bg-black/90 px-2 py-0.5 text-xs font-bold text-white shadow">
-                      <span className="h-2.5 w-2.5 rounded-full border-2 border-amber-300" />
+                    <span className="absolute -bottom-5 flex items-center gap-1.5 rounded-full bg-black/90 px-3 py-1 text-lg font-bold text-white shadow">
+                      <span className="h-4 w-4 rounded-full border-[3px] border-amber-300" />
                       +{equipped?.level ?? 0}
                     </span>
                   </button>
@@ -272,33 +272,33 @@ export default function RelicsInfo() {
           </div>
         </div>
 
-        <aside className="hidden overflow-y-auto pt-6 text-right text-sm text-white lg:block">
+        <aside className="absolute right-0 top-0 bottom-24 z-20 hidden w-[min(25rem,calc(100vw-2rem))] overflow-y-auto pt-1 text-right text-lg text-white lg:block">
           {(["HP", "ATK", "DEF"] as const).map((key) => {
             const stat = relicStats?.[key];
             return stat ? (
-              <div key={key} className="flex h-7 items-center justify-between border-b border-white/15">
-                <span className="flex items-center gap-1.5">
-                  <Image src={`${process.env.CDN_URL}/${stat.icon}`} alt="" width={16} height={16} unoptimized className="h-4 w-4 object-contain" />
+              <div key={key} className="flex h-11 items-center justify-between border-b border-white/15">
+                <span className="flex items-center gap-2">
+                  <Image src={`${process.env.CDN_URL}/${stat.icon}`} alt="" width={22} height={22} unoptimized className="h-[22px] w-[22px] object-contain" />
                   {stat.name}
                 </span>
-                <span className="font-mono">{Math.round(stat.value)}</span>
+                <span className="font-mono text-xl">{Math.round(stat.value)}</span>
               </div>
             ) : null;
           })}
-          <p className="mt-3 border-b border-white/20 pb-1 text-left font-semibold">{transI18n("setEffects")}</p>
+          <p className="mt-5 border-b border-white/25 pb-2 text-left text-2xl font-semibold">{transI18n("setEffects")}</p>
           <div className="max-h-[55vh] overflow-y-auto text-left">
             {relicEffects.map((setEffect) => {
               const relicInfo = mapRelicSet[setEffect.key];
               if (!relicInfo) return null;
               return (
                 <div key={setEffect.key} className="py-2">
-                  <p className="font-bold leading-snug text-amber-300">
+                  <p className="text-xl font-bold leading-snug text-amber-300">
                     {getLocaleName(locale, relicInfo.Name)} ({setEffect.count})
                   </p>
                   {Object.entries(relicInfo.Skills).map(([requireNum, value]) => {
                     if (Number(requireNum) > setEffect.count) return null;
                     return (
-                      <p key={requireNum} className="mt-1 leading-relaxed text-emerald-400">
+                      <p key={requireNum} className="mt-2 text-lg leading-[1.45] text-emerald-300">
                         {replaceByParam(getLocaleName(locale, value.Desc), value.Param || [])}
                       </p>
                     );
@@ -311,29 +311,29 @@ export default function RelicsInfo() {
         </aside>
       </div>
 
-      <div className="absolute bottom-4 left-[28%] z-10 flex gap-2">
+      <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 sm:left-auto sm:right-0 sm:translate-x-0">
         <button
           type="button"
           onClick={() => setIsOpenManageProfiles(true)}
-          className="rounded-full border border-white/80 bg-white/90 px-5 py-1 text-xs font-semibold text-black shadow-sm hover:bg-white"
+          className="h-12 w-[min(8rem,28vw)] shrink-0 rounded-full border border-white/80 bg-white/90 px-3 text-sm font-bold text-black shadow-sm hover:bg-white sm:text-base"
         >
           {transI18n("loadout")}
         </button>
         <button
           type="button"
           onClick={() => setIsOpenQuickView(true)}
-          className="hidden rounded-full border border-white/80 bg-white/90 px-4 py-1 text-xs font-semibold text-black shadow-sm hover:bg-white sm:inline-flex"
+          className="hidden h-12 w-32 shrink-0 rounded-full border border-white/80 bg-white/90 px-3 text-base font-bold text-black shadow-sm hover:bg-white sm:inline-flex sm:items-center sm:justify-center"
         >
           {transI18n("quickView")}
         </button>
+        <button
+          type="button"
+          onClick={() => router.push(`/relic-picker?slot=${selectedRelicSlot || "1"}`, { scroll: false })}
+          className="h-12 w-[min(12rem,34vw)] shrink-0 rounded-full border border-white/80 bg-white/90 px-3 text-sm font-bold text-black shadow-sm hover:bg-white sm:text-base"
+        >
+          {transI18n("switch")}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={() => router.push(`/relic-picker?slot=${selectedRelicSlot || "1"}`, { scroll: false })}
-        className="absolute bottom-4 right-0 z-10 min-w-36 rounded-full border border-white/80 bg-white/90 px-5 py-1 text-xs font-semibold text-black shadow-sm hover:bg-white"
-      >
-        {transI18n("switch")}
-      </button>
 
       <dialog id="delete_relic_confirm_modal" className={`modal modal-bottom sm:modal-middle ${relicSlotToDelete ? "modal-open" : ""}`} open={Boolean(relicSlotToDelete)}>
         <div className="modal-box max-w-md bg-base-100/95 border border-white/10 shadow-2xl rounded-2xl p-6 overflow-hidden relative">

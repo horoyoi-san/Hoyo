@@ -6,18 +6,16 @@ import { useTranslations } from "next-intl";
 import useCurrentDataStore from "@/stores/currentDataStore";
 import useDetailDataStore from "@/stores/detailDataStore";
 import useLocaleStore from "@/stores/localeStore";
-import useModelStore from "@/stores/modelStore";
 import { getNameChar } from "@/helper";
-import { useShallow } from "zustand/react/shallow";
 
 const detailMenu = [
-  { label: "characterInformation", path: "", action: undefined, icon: "/theme/icon/misc/IconAvatarDetail.png" },
-  { label: "lightcone", path: "lightcone", action: undefined, icon: "/theme/icon/misc/IconAvatarLightCone.png" },
-  { label: "trace", path: "skills-info", action: undefined, icon: "/theme/icon/misc/IconAvatarPaths.png" },
-  { label: "relic", path: "relics-info", action: undefined, icon: "/theme/icon/misc/IconAvatarRelic.png" },
-  { label: "eidolon", path: "eidolons-info", action: undefined, icon: "/theme/icon/misc/IconAvatarRank.png" },
-  { label: "showcaseCard", path: "showcase-card", action: undefined, icon: "/theme/icon/misc/DataIcon.png" },
-  { label: "pickEnemy", path: "", action: "enemy", icon: "/theme/icon/misc/MonsterIcon.webp" },
+  { label: "characterInformation", path: "", icon: "/theme/icon/misc/IconAvatarDetail.png" },
+  { label: "lightcone", path: "lightcone", icon: "/theme/icon/misc/IconAvatarLightCone.png" },
+  { label: "trace", path: "skills-info", icon: "/theme/icon/misc/IconAvatarPaths.png" },
+  { label: "relic", path: "relics-info", icon: "/theme/icon/misc/IconAvatarRelic.png" },
+  { label: "eidolon", path: "eidolons-info", icon: "/theme/icon/misc/IconAvatarRank.png" },
+  { label: "showcaseCard", path: "showcase-card", icon: "/theme/icon/misc/DataIcon.png" },
+  { label: "monsterSetting", path: "monster-setting", icon: "/theme/icon/misc/MonsterIcon.webp" },
 ] as const
 
 export default function PageNavigation() {
@@ -27,12 +25,6 @@ export default function PageNavigation() {
   const locale = useLocaleStore((state) => state.locale);
   const avatarSelected = useCurrentDataStore((state) => state.avatarSelected);
   const baseType = useDetailDataStore((state) => state.baseType);
-  const { isOpenMonster, setIsOpenMonster } = useModelStore(
-    useShallow((state) => ({
-      isOpenMonster: state.isOpenMonster,
-      setIsOpenMonster: state.setIsOpenMonster,
-    }))
-  );
   const currentPath = pathname?.replace(/^\//, "") || "";
 
   const navigate = (path: string) => {
@@ -58,10 +50,10 @@ export default function PageNavigation() {
             />
           )}
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-primary">
-              {transI18n(currentPath === "lightcone-picker" ? "lightconePicker" : currentPath === "lightcone" ? "lightcone" : "characterInformation")}
+            <p className="text-base font-semibold tracking-wide text-primary">
+              {transI18n(currentPath === "lightcone-picker" ? "lightconePicker" : currentPath === "lightcone" ? "lightcone" : currentPath === "monster-setting" ? "monsterSetting" : "characterInformation")}
             </p>
-            <p className="truncate text-xs font-medium text-base-content/80">
+            <p className="truncate text-sm font-medium text-base-content/85">
               {transI18n(avatarSelected.BaseType.toLowerCase())} / {getNameChar(locale, transI18n, avatarSelected)}
             </p>
           </div>
@@ -69,30 +61,28 @@ export default function PageNavigation() {
       )}
       <nav
         aria-label="Page navigation"
-        className="ml-2 mt-2 flex w-[calc(100%-3rem)] flex-col gap-2 md:ml-[64px] md:w-[calc(100%-4rem)] xl:w-[calc(100%-5.75rem)]"
+        className="ml-2 mt-2 flex w-[calc(100%-3rem)] flex-col gap-3 md:ml-[136px] md:w-[calc(100%-9rem)] xl:w-[calc(100%-10rem)]"
       >
         {detailMenu.map((item) => {
           const isLightconePage = item.path === "lightcone" && currentPath === "lightcone-picker";
-          const isActive = item.action === "enemy" ? isOpenMonster : currentPath === item.path || isLightconePage;
+          const isActive = currentPath === item.path || isLightconePage;
           return (
             <button
               key={item.label}
               type="button"
               onClick={() => {
-                if (item.action === "enemy") {
-                  setIsOpenMonster(true);
-                } else {
-                  navigate(item.path);
-                }
+                navigate(item.path);
               }}
               aria-current={isActive ? "page" : undefined}
-              className={`flex w-full items-center gap-4 rounded-xl px-6 py-1.5 text-left text-sm font-semibold transition-colors ${
+                className={`flex w-full items-center gap-4 rounded-xl px-4 py-2 text-left text-lg font-semibold transition-colors ${
                 isActive
                   ? "bg-transparent text-primary"
                   : "bg-transparent text-base-content/75 hover:bg-base-100/10 hover:text-base-content"
               }`}
             >
-              <Image src={item.icon} alt="" width={20} height={20} className="h-8 w-8 shrink-0 object-contain" />
+              <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${isActive ? "border border-primary/80 bg-primary/10 shadow-[0_0_16px_rgba(255,220,140,0.2)]" : ""}`}>
+                <Image src={item.icon} alt="" width={36} height={36} className="h-9 w-9 object-contain" />
+              </span>
               <span>{transI18n(item.label)}</span>
             </button>
           );

@@ -119,11 +119,11 @@ export default function AsBar() {
 
                     <div className="flex items-center gap-2">
                         <label className="label">
-                            <span className="label-text font-bold text-success">{transI18n("floor")}:{" "}</span>
+                            <span className="label-text font-bold text-warning">{transI18n("floor")}:{" "}</span>
                         </label>
                         <select
                             value={as_config.challenge_id}
-                            className="select select-success"
+                            className="select select-warning"
                             onChange={(e) => setAsConfig({ ...as_config, challenge_id: Number(e.target.value) })}
                         >
                             <option value={0} disabled={true}>{transI18n("selectFloor")}</option>
@@ -135,11 +135,11 @@ export default function AsBar() {
 
                     <div className="flex items-center gap-2">
                         <label className="label">
-                            <span className="label-text font-bold text-success">{transI18n("side")}:{" "}</span>
+                            <span className="label-text font-bold text-warning">{transI18n("side")}:{" "}</span>
                         </label>
                         <select
                             value={as_config.floor_side}
-                            className="select select-success"
+                            className="select select-warning"
                             onChange={(e) => setAsConfig({ ...as_config, floor_side: e.target.value })}
                         >
                             <option value={0} disabled={true}>{transI18n("selectSide")}</option>
@@ -149,7 +149,7 @@ export default function AsBar() {
                         </select>
                     </div>
                 </div>
-                <div className="label-text font-bold text-success mb-2">{transI18n("stageId")}: {as_config?.stage_id}</div>
+                <div className="label-text font-bold text-warning mb-2">{transI18n("stageId")}: {as_config?.stage_id}</div>
                 {eventSelected && (
                     <div className="mb-4 w-full">
                         <SelectCustomText
@@ -166,7 +166,7 @@ export default function AsBar() {
                     </div>
                 )}
                 <div className="pt-3 border-t border-base-content/10 space-y-2">
-                    <h2 className="text-xl font-bold text-info">{transI18n("turbulenceBuff")}</h2>
+                    <h2 className="text-xl font-bold text-warning">{transI18n("turbulenceBuff")}</h2>
                     {challengeSelected ? (
                         challengeSelected.MazeBuff.map((buff, i) => (
                             <div
@@ -202,7 +202,7 @@ export default function AsBar() {
 
                         return (
                             <div key={i} className="rounded-2xl border border-warning/25 bg-base-100/35 p-4 shadow-lg backdrop-blur-sm">
-                                <h2 className="text-2xl font-bold mb-4 text-info">{side.wave}</h2>
+                                <h2 className="text-2xl font-bold mb-4 text-warning">{side.wave}</h2>
 
                                 {targetEvent?.Invasion && (
                                     <VoracityCorrosionAlert
@@ -218,7 +218,7 @@ export default function AsBar() {
                                             <span className="text-xs font-bold text-base-content/70 uppercase tracking-wider">
                                                 LV.{targetEvent.Level}
                                             </span>
-                                            <h3 className="text-lg font-semibold text-info">{transI18n("wave")} {waveIndex + 1}</h3>
+                                            <h3 className="text-lg font-semibold text-warning">{transI18n("wave")} {waveIndex + 1}</h3>
                                         </div>
                                         <div className="flex flex-wrap gap-3 mt-2">
                                             {Object.values(wave).filter((id) => Boolean(id) && Number(id) !== 0).map((waveValue, enemyIndex) => {

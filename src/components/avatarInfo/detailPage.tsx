@@ -110,24 +110,41 @@ export default function DetailPage() {
             ? `${(stat.value * 100).toFixed(stat.round)}${stat.unit}`
             : `${stat.value.toFixed(stat.round)}${stat.unit}`
 
-    const renderStatRow = (key: string) => {
+    const renderStatRow = (key: string, showBaseBonus = false, modalRow = false) => {
         const stat = characterStats?.[key]
         if (!stat) return null
+        const bonus = stat.value - stat.base
+        const statName = key === "SPD"
+            ? "SPD"
+            : key === "CRITRate"
+                ? "CRIT Rate"
+                : key === "CRITDmg"
+                    ? "CRIT DMG"
+                    : stat.name
 
         return (
-            <div key={key} className="flex min-w-0 items-center justify-between gap-2 border-b border-base-content/10 py-0.5 text-[11px] even:bg-base-100/15">
-                <div className="flex min-w-0 items-center gap-2">
+            <div key={key} className={`flex min-w-0 items-center justify-between gap-3 border-b border-base-content/10 py-1.5 text-xl even:bg-base-100/15 ${modalRow ? "hsr-stats-row" : ""}`}>
+                <div className="flex min-w-0 items-center gap-1.5">
                     <Image
                         src={`${process.env.CDN_URL}/${stat.icon}`}
                         unoptimized
                         alt=""
-                        width={16}
-                        height={16}
-                        className="h-4 w-4 shrink-0 object-contain theme-stat-icon"
+                        width={22}
+                        height={22}
+                        className="h-5 w-5 shrink-0 object-contain theme-stat-icon"
                     />
-                    <span className="truncate font-medium">{stat.name}</span>
+                    <span className="truncate font-medium">{statName}</span>
                 </div>
-                <span className="shrink-0 font-mono font-semibold text-primary">{formatStatValue(stat)}</span>
+                {showBaseBonus ? (
+                    <span className="flex shrink-0 items-center gap-3 font-mono font-semibold">
+                        <span>{formatStatValue({ ...stat, value: stat.base })}</span>
+                        {Math.abs(bonus) > 0.0001 && (
+                            <span className="text-sky-600">{bonus > 0 ? "+" : ""}{formatStatValue({ ...stat, value: bonus })}</span>
+                        )}
+                    </span>
+                ) : (
+                    <span className="shrink-0 font-mono font-semibold text-base-content">{formatStatValue(stat)}</span>
+                )}
             </div>
         )
     }
@@ -164,7 +181,7 @@ export default function DetailPage() {
 
     return (
         <div className="w-full">
-            <div className="detail-page-layout grid min-h-[560px] w-full grid-cols-1 gap-10 lg:h-[calc(100dvh-13rem)] lg:min-h-[420px]">
+            <div className="detail-page-layout grid min-h-[560px] w-full grid-cols-1 gap-8 lg:h-[calc(100dvh-8rem)] lg:min-h-[420px]">
                 <section
                     className="group relative flex min-h-[440px] items-center justify-center overflow-x-clip overflow-y-visible lg:h-full lg:min-h-0 lg:overflow-x-visible"
                     aria-label={getNameChar(locale, transI18n, avatarSelected)}
@@ -177,7 +194,7 @@ export default function DetailPage() {
                             fill
                             unoptimized
                             sizes="(min-width: 1280px) 70vw, 100vw"
-                            className="pointer-events-none translate-y-16 scale-[1.1] object-contain opacity-55"
+                            className="pointer-events-none translate-y-10 scale-[1.05] object-contain opacity-10"
                         />
                     )}
                     {avatarSelected.Image.AvatarCutinImgPath ? (
@@ -188,7 +205,7 @@ export default function DetailPage() {
                             unoptimized
                             priority
                             sizes="(min-width: 1280px) 70vw, 100vw"
-                            className="pointer-events-none translate-y-16 scale-[1.2] object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.45)]"
+                            className="pointer-events-none -translate-y-4 scale-[0.82] object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.45)]"
                         />
                     ) : (
                         <Image
@@ -198,7 +215,7 @@ export default function DetailPage() {
                             unoptimized
                             priority
                             sizes="(min-width: 1280px) 70vw, 100vw"
-                            className="pointer-events-none translate-y-16 scale-[1.2] object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.45)]"
+                            className="pointer-events-none -translate-y-4 scale-[0.82] object-contain drop-shadow-[0_24px_40px_rgba(0,0,0,0.45)]"
                         />
                     )}
                     <button
@@ -212,24 +229,24 @@ export default function DetailPage() {
                     </button>
                 </section>
 
-                <aside className="flex min-w-0 flex-col gap-4 lg:h-full lg:min-h-0">
+                <aside className="flex min-w-0 flex-col gap-4 lg:-mt-2 lg:h-full lg:min-h-0">
                     <section className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-transparent p-1">
-                        <div className="mb-2 border-b border-base-content/10 pb-2">
+                        <div className="mb-1 border-b border-base-content/10 pb-1">
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
-                                    <h2 className="flex items-center gap-2 truncate text-lg font-bold text-base-content">
-                                        <Star aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    <h2 className="flex items-center gap-2 truncate text-2xl font-bold leading-tight text-base-content">
+                        <Star aria-hidden="true" className="h-5 w-5 shrink-0 text-base-content/65" />
                                         <ParseText locale={locale} text={getNameChar(locale, transI18n, avatarSelected)} />
                                     </h2>
-                                    <div className="mt-1 flex items-center gap-1.5 rounded-sm border border-white/10 bg-white/10 px-1.5 py-0.5 text-[11px]">
+                                    <div className="mt-1 flex items-center gap-2 rounded-sm border border-white/15 bg-white/10 px-2 py-0.5 text-lg">
                                         {baseType?.[avatarSelected.BaseType]?.Icon && (
                                             <Image
                                                 src={`${process.env.CDN_URL}/${baseType[avatarSelected.BaseType].Icon}`}
                                                 alt=""
-                                                width={16}
-                                                height={16}
+                                                width={28}
+                                                height={28}
                                                 unoptimized
-                                                className="h-4 w-4 object-contain"
+                                                className="h-7 w-7 object-contain"
                                             />
                                         )}
                                         <span className="font-medium text-base-content/70">
@@ -237,21 +254,21 @@ export default function DetailPage() {
                                         </span>
                                     </div>
                                     <span
-                                        className="mt-1.5 flex items-center gap-[3px]"
+                                        className="mt-0.5 flex items-center gap-2.5"
                                         role="img"
-                                        aria-label={`${calcRarity(avatarSelected.Rarity)} stars`}
+                                        aria-label="Character promotion level: 6 steps"
                                     >
-                                        {Array.from({ length: calcRarity(avatarSelected.Rarity) }, (_, index) => (
+                                        {Array.from({ length: 6 }, (_, index) => (
                                             <Image
                                                 key={index}
                                                 src="/theme/icon/misc/PromotionLvStepFrame.webp"
                                                 alt=""
-                                                width={9}
-                                                height={16}
+                                                width={16}
+                                                height={24}
                                                 unoptimized
-                                                className="h-4 w-[9px] object-fill"
+                                                className="h-5 w-3.5 object-fill"
                                                 style={{
-                                                    filter: "brightness(0) saturate(100%) invert(77%) sepia(65%) saturate(630%) hue-rotate(2deg) brightness(103%) contrast(101%)",
+                                                    filter: "brightness(0) saturate(100%) invert(86%) sepia(30%) saturate(520%) hue-rotate(2deg) brightness(103%) contrast(92%)",
                                                 }}
                                             />
                                         ))}
@@ -261,14 +278,14 @@ export default function DetailPage() {
                                     <Image
                                         src={getDamageTypeIconPath(avatarSelected.DamageType)}
                                         alt=""
-                                        width={28}
-                                        height={28}
+                                        width={36}
+                                        height={36}
                                         unoptimized
-                                        className="mt-1 h-7 w-7 shrink-0 object-contain"
+                                        className="mt-1 h-9 w-9 shrink-0 object-contain"
                                     />
                                 )}
                             </div>
-                            <div className="mt-1 border-b border-base-content/30 pb-1 text-[11px] font-semibold text-base-content/80">
+                            <div className="mt-0.5 border-b border-base-content/30 pb-1 text-xl font-semibold text-base-content/90">
                                 Lv. {userAvatar.level} / 80
                             </div>
                         </div>
@@ -348,16 +365,16 @@ export default function DetailPage() {
                             </div>
                         ) : (
                             <>
-                                <div className="mb-2 mt-1 grid grid-cols-2 rounded-full bg-base-100/10 p-1 text-[11px] font-semibold">
+                                <div className="mb-1 mt-1 grid grid-cols-2 rounded-full bg-base-100/20 p-1 text-base font-semibold">
                                     {(["stats", "ability"] as const).map((tab) => (
                                         <button
                                             key={tab}
                                             type="button"
                                             aria-pressed={detailTab === tab}
                                             onClick={() => setDetailTab(tab)}
-                                            className={`rounded-full px-3 py-1.5 transition-colors ${
+                                            className={`rounded-full px-3 py-1 transition-colors ${
                                                 detailTab === tab
-                                                    ? "bg-base-100/40 text-base-content"
+                                                ? "bg-[#e7e8eb] text-[#20232a] shadow-sm"
                                                     : "text-base-content/55 hover:text-base-content"
                                             }`}
                                         >
@@ -365,7 +382,7 @@ export default function DetailPage() {
                                         </button>
                                     ))}
                                 </div>
-                                <div className="mt-2 space-y-3 border-t border-base-content/10 pt-2">
+                                <div className="mt-1 space-y-2 border-t border-base-content/10 pt-1.5">
                                     {avatarSelected.Enhanced && (
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="flex items-center gap-1.5 text-[11px] font-semibold">
@@ -396,14 +413,14 @@ export default function DetailPage() {
                                     )}
                                     {detailTab === "stats" ? (
                                         <>
-                                            <div className="space-y-0.5">
-                                                {summaryStatKeys.map(renderStatRow)}
+                                            <div className="space-y-0">
+                                                {summaryStatKeys.map((key) => renderStatRow(key))}
                                             </div>
                                             <div className="flex justify-end pt-1">
                                                 <button
                                                     type="button"
                                                     onClick={() => setIsStatsModalOpen(true)}
-                                                    className="rounded-full border border-base-content/20 px-3 py-1 text-[10px] font-semibold text-base-content/80 transition hover:bg-base-100/20"
+                                                    className="ml-auto mt-1 flex h-8 w-[55%] items-center justify-center rounded-full border border-white/45 bg-white/5 px-4 text-lg font-semibold text-base-content/90 transition hover:bg-white/15"
                                                 >
                                                     {transI18n("detailStats")}
                                                 </button>
@@ -484,20 +501,20 @@ export default function DetailPage() {
             </div>
 
             {isStatsModalOpen && (
-                <dialog className="modal modal-open z-9995" open aria-labelledby="detail-stats-title">
-                    <div className="modal-box flex max-h-[85vh] w-11/12 max-w-xl flex-col overflow-hidden rounded-xl border border-base-content/15 bg-base-100/95 p-0 text-base-content shadow-2xl">
-                        <div className="flex items-center justify-between border-b border-base-content/15 px-5 py-3">
-                            <h3 id="detail-stats-title" className="text-lg font-bold">{transI18n("moreStats")}</h3>
+                <dialog className="modal modal-open hsr-stats-dialog z-9995" open aria-labelledby="detail-stats-title">
+                    <div className="modal-box hsr-stats-panel flex h-[min(60vh,576px)] min-h-[400px] w-[min(72vw,1124px)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-tl-none rounded-tr-[42px] rounded-br-sm rounded-bl-sm border border-white/70 p-0 shadow-2xl">
+                        <div className="flex shrink-0 items-center justify-between border-b border-black/15 px-6 pb-3 pt-5 sm:px-10 sm:pt-7">
+                            <h3 id="detail-stats-title" className="text-2xl font-bold sm:text-[2.1rem]">{transI18n("detailStats")}</h3>
                             <button
                                 type="button"
                                 aria-label={transI18n("cancel")}
                                 onClick={() => setIsStatsModalOpen(false)}
-                                className="btn btn-ghost btn-sm btn-circle"
+                                className="grid h-10 w-10 place-items-center rounded-full text-[#282a30] transition hover:bg-black/10"
                             >
-                                <X className="h-4 w-4" />
+                                <X className="h-8 w-8" />
                             </button>
                         </div>
-                        <div className="space-y-4 overflow-y-auto p-5">
+                        <div className="space-y-5 overflow-y-auto px-6 py-5 sm:px-10 sm:py-7">
                             {[
                                 {
                                     title: "baseStats",
@@ -511,11 +528,11 @@ export default function DetailPage() {
                                 },
                             ].map((group) => (
                                 <section key={group.title}>
-                                    <h4 className="mb-1.5 border-b border-base-content/20 pb-1 text-xs font-bold uppercase tracking-wide text-base-content/70">
+                                    <h4 className="mb-3 border-b border-black/20 pb-2 text-lg font-semibold text-[#595b62] sm:text-2xl">
                                         {transI18n(group.title)}
                                     </h4>
-                                    <div className="overflow-hidden rounded-md">
-                                        {group.entries.map(renderStatRow)}
+                                    <div className="overflow-hidden">
+                                        {group.entries.map((key) => renderStatRow(key, group.title === "baseStats", true))}
                                     </div>
                                 </section>
                             ))}

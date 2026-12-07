@@ -2,7 +2,29 @@
 
 @plugin "daisyui" {
   exclude: properties;
-  themes: winter --default, night --prefersdark, cupcake, coffee;
+  themes: hsr --default;
+}
+
+@plugin "daisyui/theme" {
+  name: "hsr";
+  default: true;
+  color-scheme: dark;
+  --color-base-100: oklch(0.18 0.035 264 / 0.88);
+  --color-base-200: oklch(0.23 0.04 262 / 0.84);
+  --color-base-300: oklch(0.3 0.04 260 / 0.78);
+  --color-base-content: oklch(0.94 0.025 250);
+  --color-primary: oklch(0.84 0.12 85);
+  --color-primary-content: oklch(0.2 0.035 260);
+  --color-secondary: oklch(0.78 0.09 285);
+  --color-secondary-content: oklch(0.16 0.03 285);
+  --color-accent: oklch(0.78 0.1 245);
+  --color-accent-content: oklch(0.16 0.03 245);
+  --color-neutral: oklch(0.25 0.035 264);
+  --color-neutral-content: oklch(0.92 0.02 250);
+  --color-info: oklch(0.72 0.14 235);
+  --color-success: oklch(0.72 0.15 150);
+  --color-warning: oklch(0.8 0.15 85);
+  --color-error: oklch(0.68 0.2 25);
 }
 
 @tailwind utilities;
@@ -11,12 +33,46 @@
   nocompatible: true;
 }
 
-[data-theme] {
+[data-theme="hsr"] {
   color-scheme: dark;
-  --color-base-100: oklch(0.18 0.035 264 / 0.88);
-  --color-base-200: oklch(0.23 0.04 262 / 0.84);
-  --color-base-300: oklch(0.3 0.04 260 / 0.78);
-  --color-base-content: oklch(0.94 0.025 250);
+}
+
+.hsr-stats-dialog {
+  background: rgba(8, 13, 30, 0.38);
+  backdrop-filter: blur(9px);
+}
+
+.hsr-stats-panel {
+  --color-base-content: #34363c;
+  --color-base-100: #dddee2;
+  --color-base-200: #cfd0d4;
+  --color-base-300: #b8b9bd;
+  color: #34363c;
+  background: rgba(221, 222, 226, 0.97);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.hsr-stats-panel .theme-stat-icon {
+  filter: brightness(0) saturate(100%);
+}
+
+.hsr-stats-panel .hsr-stats-row {
+  min-height: 2.65rem;
+  padding-inline: 0.65rem;
+  border-color: rgba(35, 37, 42, 0.1);
+  font-size: 1.4rem;
+}
+
+.hsr-stats-panel .hsr-stats-row:nth-child(odd) {
+  background: rgba(75, 77, 83, 0.14);
+}
+
+.hsr-stats-panel .hsr-stats-row:nth-child(even) {
+  background: rgba(75, 77, 83, 0.035);
+}
+
+.hsr-stats-panel h4 {
+  border-color: rgba(35, 37, 42, 0.2);
 }
 
 html, body {
@@ -71,11 +127,11 @@ html, body {
 
   .detail-page-layout {
     @media (min-width: 64rem) {
-      grid-template-columns: minmax(0, 1fr) 13rem;
+      grid-template-columns: minmax(0, 1fr) 21rem;
     }
 
     @media (min-width: 80rem) {
-      grid-template-columns: minmax(0, 1fr) 18rem;
+      grid-template-columns: minmax(0, 1fr) 25rem;
     }
   }
 
@@ -88,12 +144,17 @@ html, body {
 
   .detail-avatar-strip {
     @media (min-width: 64rem) {
-      width: calc(100% - 15.5rem);
+      width: calc(100% - 23rem);
     }
 
     @media (min-width: 80rem) {
-      width: calc(100% - 21.5rem);
+      width: calc(100% - 28rem);
     }
+  }
+
+  body:has(.settings-page) main > aside,
+  body:has(.settings-page) .detail-avatar-strip {
+    display: none !important;
   }
 
   .avatar-strip-scroll {
@@ -145,7 +206,7 @@ html, body {
   .bg-ambient-mesh {
     background-color: #080e1f;
     background-image:
-      linear-gradient(180deg, rgba(7, 12, 29, 0.28), rgba(7, 12, 29, 0.46)),
+      linear-gradient(180deg, rgba(7, 12, 29, 0.12), rgba(7, 12, 29, 0.28)),
       url("/theme/bg.jpg");
     background-position: center;
     background-size: cover;
@@ -183,6 +244,19 @@ html, body {
     isolation: isolate;
     touch-action: none;
     user-select: none;
+  }
+  .lightcone-card-stage::after {
+    position: absolute;
+    z-index: -1;
+    right: -22%;
+    bottom: 1%;
+    left: -22%;
+    height: 12%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(160, 210, 255, 0.6) 0%, rgba(112, 128, 255, 0.24) 34%, rgba(32, 58, 132, 0) 76%);
+    filter: blur(20px);
+    content: "";
+    pointer-events: none;
   }
   .lightcone-card-model {
     position: absolute;
@@ -235,8 +309,6 @@ html, body {
 .Toastify__toast {
   z-index: 99999999 !important;
 }
-
-
 
 /* Entrance animations. The codebase uses `animate-in fade-in zoom-in-95 duration-*`
    (tailwindcss-animate naming) but no plugin defines them, so define the few used. */

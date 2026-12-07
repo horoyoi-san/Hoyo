@@ -73,15 +73,7 @@ function LoadingScene({ children }: { children: React.ReactNode }) {
         className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_55%,rgba(68,151,213,0.2),transparent_58%)]"
       />
 
-      <div className="relative z-10 flex w-full max-w-xl flex-col items-center px-6 text-center">
-        <div className="flex flex-col items-center drop-shadow-[0_8px_28px_rgba(2,8,24,0.8)]">
-          <BrandLogo size="large" />
-          <span className="mt-3 text-[10px] font-semibold tracking-[0.3em] text-white/65 sm:text-xs">
-            HONKAI: STAR RAIL TOOLKIT
-          </span>
-        </div>
-        {children}
-      </div>
+      {children}
     </div>
   )
 }
@@ -127,16 +119,19 @@ export default function ClientDataFetcher({
   if (failed.length > 0) {
     return (
       <LoadingScene>
-        <div role="alert" className="mt-5 flex flex-col items-center gap-4 rounded-2xl border border-white/10 bg-[#071329]/70 px-6 py-5 shadow-2xl backdrop-blur-md">
-          <div className="text-sm font-medium text-white/90">{transI18n("failedToLoadDataRetry")}</div>
-          <button
-            className="btn min-h-10 rounded-full border border-cyan-100/40 bg-gradient-to-r from-cyan-200 to-amber-100 px-7 text-sm font-bold text-slate-950 shadow-[0_0_24px_rgba(104,205,255,0.25)] hover:brightness-105"
-            onClick={() => {
-              for (const query of failed) void query.refetch()
-            }}
-          >
-            {transI18n("retryLoadingData")}
-          </button>
+        <div className="relative z-10 flex h-dvh w-full items-center justify-center px-6">
+          <div className="flex flex-col items-center gap-4 rounded-2xl border border-white/10 bg-[#071329]/70 px-6 py-5 text-center shadow-2xl backdrop-blur-md">
+            <BrandLogo size="large" />
+            <div role="alert" className="text-sm font-medium text-white/90">{transI18n("failedToLoadDataRetry")}</div>
+            <button
+              className="btn min-h-10 rounded-full border border-cyan-100/40 bg-gradient-to-r from-cyan-200 to-amber-100 px-7 text-sm font-bold text-slate-950 shadow-[0_0_24px_rgba(104,205,255,0.25)] hover:brightness-105"
+              onClick={() => {
+                for (const query of failed) void query.refetch()
+              }}
+            >
+              {transI18n("retryLoadingData")}
+            </button>
+          </div>
         </div>
       </LoadingScene>
     )
@@ -145,9 +140,10 @@ export default function ClientDataFetcher({
   if (!ready) {
     return (
       <LoadingScene>
-        <div className="mt-3 flex w-full max-w-sm flex-col items-stretch gap-3">
-          <div role="status" aria-live="polite" className="text-sm font-semibold tracking-[0.16em] text-white/90">
-            {transI18n("loadingData")}
+        <div className="absolute inset-x-[10%] bottom-[7vh] z-10 flex flex-col gap-2.5 drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
+          <div className="flex items-center justify-between text-sm font-semibold tracking-wide text-white/95 sm:text-base">
+            <span role="status" aria-live="polite">{transI18n("loadingData")}</span>
+            <span>{Math.floor(progress)}%</span>
           </div>
           <div
             role="progressbar"
@@ -155,19 +151,16 @@ export default function ClientDataFetcher({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.floor(progress)}
-            className="relative h-2 rounded-full border border-white/15 bg-[#09172b]/90 p-[1px] shadow-[0_0_24px_rgba(53,155,220,0.18)]"
+            className="relative h-1.5 w-full overflow-hidden rounded-full border border-white/15 bg-[#09172b]/90 shadow-[0_0_24px_rgba(53,155,220,0.18)]"
           >
             <div
-              className="relative h-full rounded-full bg-gradient-to-r from-sky-300 via-cyan-100 to-amber-200 transition-[width] duration-700 ease-out"
+              className="relative h-full rounded-full bg-gradient-to-r from-sky-300 via-cyan-100 to-amber-200 transition-[width] duration-700 ease-out shadow-[0_0_12px_rgba(255,230,159,0.75)]"
               style={{ width: `${progress}%` }}
             >
               {progress > 0 && (
                 <span className="absolute right-0 top-1/2 h-3 w-3 translate-x-1/2 -translate-y-1/2 rotate-45 border border-white/80 bg-amber-100 shadow-[0_0_12px_rgba(255,230,159,0.9)]" />
               )}
             </div>
-          </div>
-          <div className="text-xs font-semibold tracking-[0.2em] text-cyan-50/85">
-            {Math.floor(progress)}%
           </div>
         </div>
       </LoadingScene>

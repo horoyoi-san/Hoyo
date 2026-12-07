@@ -36,7 +36,7 @@ const ProfileManagerModal = dynamic(() => import("../profileManager"), {
   loading: () => <ModalLoading message="Loading Profile Manager..." />
 });
 
-const PAGE_PATHS = ["", "relics-info", "relic-picker", "relic-maker", "eidolons-info", "skills-info", "showcase-card", "lightcone", "lightcone-picker"]
+const PAGE_PATHS = ["", "relics-info", "relic-picker", "relic-maker", "eidolons-info", "skills-info", "showcase-card", "lightcone", "lightcone-picker", "monster-setting"]
 
 export default function ActionBar() {
   const router = useRouter()

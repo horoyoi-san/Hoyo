@@ -319,26 +319,26 @@ export default function RelicMakerPage() {
 
             <section className={`absolute inset-x-5 bottom-4 top-16 sm:inset-x-8 ${showSettings ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"}`}>
                 {showSettings ? (
-                    <div className="mx-auto grid min-h-full max-w-6xl gap-3 py-3 lg:grid-cols-[200px_minmax(0,1fr)] lg:items-start">
-                        <aside className="flex translate-y-50 flex-col items-center rounded-xl border border-white/10 bg-black/20 p-4 text-center lg:sticky lg:top-3">
+                    <div className="mx-auto grid min-h-full max-w-7xl gap-4 py-3 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+                        <aside className="flex flex-col items-center rounded-xl border border-white/10 bg-black/20 p-4 text-center lg:sticky lg:top-3">
                             {selectedPart && (
                                 <Image
                                     src={`${process.env.CDN_URL}/${selectedPart.Image.ItemFigureIconPath || selectedPart.Image.IconPath}`}
                                     alt={getLocaleName(locale, selectedPart.Name)}
-                                    width={144}
-                                    height={144}
+                                    width={168}
+                                    height={168}
                                     unoptimized
-                                    className="h-32 w-32 object-contain"
+                                    className="h-36 w-36 object-contain"
                                 />
                             )}
-                            <p className="mt-2 text-sm font-bold">{selectedSet ? getLocaleName(locale, selectedSet.Name) : ""}</p>
-                            <p className="text-xs text-white/65">{transI18n(slotIconMap[selectedRelicSlot]?.key || "HEAD")}</p>
+                            <p className="mt-2 text-base font-bold">{selectedSet ? getLocaleName(locale, selectedSet.Name) : ""}</p>
+                            <p className="text-sm text-white/65">{transI18n(slotIconMap[selectedRelicSlot]?.key || "HEAD")}</p>
                         </aside>
 
                         <div className="space-y-3">
-                            <h1 className="text-center text-xl font-bold sm:text-2xl">{transI18n("statsSelection")}</h1>
+                            <h1 className="text-center text-2xl font-bold sm:text-3xl">{transI18n("statsSelection")}</h1>
                             <section className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
-                                <h2 className="bg-white/10 px-3 py-2 text-center text-sm font-bold">{transI18n("mainStat")}</h2>
+                                <h2 className="bg-white/10 px-3 py-2.5 text-center text-base font-bold">{transI18n("mainStat")}</h2>
                                 <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">
                                     {mainStatOptions.map(([affixId, affix]) => {
                                         const stat = mappingStats[affix.Property];
@@ -358,14 +358,14 @@ export default function RelicMakerPage() {
                                                         )
                                                     ));
                                                 }}
-                                                className={`flex min-h-10 items-center justify-between gap-2 border px-3 py-2 text-left text-sm transition ${
+                                                className={`flex min-h-12 items-center justify-between gap-3 border px-4 py-2.5 text-left text-base transition ${
                                                     isSelected
                                                         ? "border-amber-300 bg-amber-300/10 text-white"
                                                         : "border-white/25 bg-black/20 text-white/80 hover:border-white/55"
                                                 }`}
                                             >
                                                 <span>{stat ? `${stat.name}${stat.unit}` : affix.Property}</span>
-                                                <span className={`h-4 w-4 shrink-0 rounded-full border ${
+                                                <span className={`h-5 w-5 shrink-0 rounded-full border ${
                                                     isSelected ? "border-amber-300 bg-amber-300 shadow-[inset_0_0_0_3px_rgba(15,23,42,1)]" : "border-white/35"
                                                 }`} />
                                             </button>
@@ -375,7 +375,7 @@ export default function RelicMakerPage() {
                             </section>
 
                             <section className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
-                                <h2 className="bg-white/10 px-3 py-2 text-center text-sm font-bold">
+                                <h2 className="bg-white/10 px-3 py-2.5 text-center text-base font-bold">
                                     {transI18n("subStats")} ({displayedSubStatIds.length}/{MAX_SELECTED_SUB_STATS})
                                 </h2>
                                 <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -390,14 +390,14 @@ export default function RelicMakerPage() {
                                                 aria-pressed={isSelected}
                                                 disabled={isLimitReached}
                                                 onClick={() => toggleSubStat(affixId)}
-                                                className={`flex min-h-10 items-center justify-between gap-2 border px-3 py-2 text-left text-sm transition ${
+                                                className={`flex min-h-12 items-center justify-between gap-3 border px-4 py-2.5 text-left text-base transition ${
                                                     isSelected
                                                         ? "border-amber-300 bg-amber-300/10 text-white"
                                                         : "border-white/25 bg-black/20 text-white/80 hover:border-white/55 disabled:cursor-not-allowed disabled:opacity-40"
                                                 }`}
                                             >
                                                 <span>{stat ? `${stat.name}${stat.unit}` : affix.Property}</span>
-                                                <span className={`flex h-4 w-4 shrink-0 items-center justify-center border ${
+                                                <span className={`flex h-5 w-5 shrink-0 items-center justify-center border ${
                                                     isSelected ? "border-amber-300 bg-amber-300 text-black" : "border-white/35"
                                                 }`}>{isSelected ? "✓" : ""}</span>
                                             </button>
@@ -408,7 +408,7 @@ export default function RelicMakerPage() {
 
                             {displayedRolledStats && displayedRolledStats.length > 0 && (
                                 <section className="rounded-xl border border-white/10 bg-black/20 p-3">
-                                    <h2 className="mb-2 text-center text-sm font-bold">{transI18n("subStats")}</h2>
+                                    <h2 className="mb-2 text-center text-base font-bold">{transI18n("subStats")}</h2>
                                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                                         {displayedRolledStats.map((sub) => {
                                             const stat = mappingStats[sub.property];
@@ -438,7 +438,7 @@ export default function RelicMakerPage() {
                                                             </button>
                                                         </div>
                                                     </div>
-                                                    <p className="mt-1 text-[10px] text-white/55">R: {sub.rollCount} · S: {sub.stepCount}</p>
+                                                    <p className="mt-1 text-xs text-white/55">R: {sub.rollCount} · S: {sub.stepCount}</p>
                                                 </div>
                                             );
                                         })}
@@ -450,14 +450,14 @@ export default function RelicMakerPage() {
                                 <button
                                     type="button"
                                     onClick={randomizeStats}
-                                    className="btn btn-sm h-9 min-h-0 rounded-full border border-blue-400/60 bg-black/20 px-5 text-white hover:bg-white/10"
+                                    className="btn h-11 min-h-0 rounded-full border border-blue-400/60 bg-black/20 px-6 text-base text-white hover:bg-white/10"
                                 >
                                     {transI18n("randomizeStats")}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={randomizeUpgrade}
-                                    className="btn btn-sm h-9 min-h-0 rounded-full border border-fuchsia-400/60 bg-black/20 px-5 text-white hover:bg-white/10"
+                                    className="btn h-11 min-h-0 rounded-full border border-fuchsia-400/60 bg-black/20 px-6 text-base text-white hover:bg-white/10"
                                 >
                                     {transI18n("randomizeRolls")}
                                 </button>
@@ -465,7 +465,7 @@ export default function RelicMakerPage() {
                                     type="button"
                                     onClick={saveRelic}
                                     disabled={displayedRolledStats?.length !== 4}
-                                    className="btn btn-sm h-9 min-h-0 rounded-full border border-white/80 bg-white px-7 font-bold text-black shadow-sm hover:bg-white/90 disabled:opacity-40"
+                                    className="btn h-11 min-h-0 rounded-full border border-white/80 bg-white px-8 text-base font-bold text-black shadow-sm hover:bg-white/90 disabled:opacity-40"
                                 >
                                     {transI18n("save")}
                                 </button>
@@ -473,14 +473,14 @@ export default function RelicMakerPage() {
                         </div>
                     </div>
                 ) : (
-                    <div className="grid min-h-full grid-cols-1 gap-3 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(220px,0.27fr)_minmax(0,1fr)] lg:gap-5">
+                    <div className="grid min-h-full grid-cols-1 gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(280px,0.32fr)_minmax(0,1fr)] lg:gap-5">
                         <aside className="scrollbar-hidden max-h-[42vh] space-y-3 overflow-y-auto rounded-xl border border-white/10 bg-black/25 p-3 lg:h-full lg:max-h-none lg:min-h-0">
                             {[
                                 { title: transI18n("relics"), sets: cavernSets },
                                 { title: transI18n("planarOrnamentSynthesis"), sets: planarSets },
                             ].map(({ title, sets }) => sets.length > 0 && (
                                 <section key={title}>
-                                    <h2 className="mb-2 border-b border-white/20 pb-1 text-xs font-bold text-amber-200">{title}</h2>
+                                    <h2 className="mb-2 border-b border-white/20 pb-1 text-sm font-bold text-amber-200">{title}</h2>
                                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-3">
                                         {sets.map(([setId, set]) => (
                                             <button
@@ -498,12 +498,12 @@ export default function RelicMakerPage() {
                                                 <Image
                                                     src={`${process.env.CDN_URL}/${set.Image.SetIconPath}`}
                                                     alt=""
-                                                    width={64}
-                                                    height={64}
+                                                    width={80}
+                                                    height={80}
                                                     unoptimized
-                                                    className="h-14 w-14 object-contain"
+                                                    className="h-16 w-16 object-contain"
                                                 />
-                                                <span className="mt-1 line-clamp-2 text-[10px] font-semibold leading-tight">
+                                                <span className="mt-1 line-clamp-2 text-xs font-semibold leading-tight">
                                                     {getLocaleName(locale, set.Name)}
                                                 </span>
                                             </button>
@@ -517,21 +517,21 @@ export default function RelicMakerPage() {
                             {selectedSet && featuredPart ? (
                                 <>
                                     <div className="grid flex-1 grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(170px,0.8fr)_minmax(0,1.2fr)]">
-                                        <div className="flex min-h-44 items-center justify-center">
+                                        <div className="flex min-h-52 items-center justify-center">
                                             <Image
                                                 src={`${process.env.CDN_URL}/${featuredPart.part.Image.ItemFigureIconPath || featuredPart.part.Image.IconPath}`}
                                                 alt={getLocaleName(locale, featuredPart.part.Name)}
-                                                width={224}
-                                                height={224}
+                                                width={256}
+                                                height={256}
                                                 unoptimized
-                                                className="h-44 w-44 object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.4)] sm:h-52 sm:w-52"
+                                                className="h-52 w-52 object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.4)] sm:h-60 sm:w-60"
                                             />
                                         </div>
                                         <div className="min-w-0">
                                             <h1 className="border-b border-white/25 pb-2 text-xl font-bold sm:text-2xl">
                                                 {getLocaleName(locale, selectedSet.Name)}
                                             </h1>
-                                            <div className="mt-2 max-h-36 space-y-2 overflow-y-auto text-sm leading-relaxed text-white/85">
+                                            <div className="mt-2 max-h-40 space-y-2 overflow-y-auto text-base leading-relaxed text-white/85">
                                                 {Object.entries(selectedSet.Skills).map(([count, skill]) => (
                                                     <p key={count}>
                                                         <span className="font-semibold text-amber-200">
@@ -549,7 +549,7 @@ export default function RelicMakerPage() {
                                     </div>
 
                                     <div className="mt-4 border-t border-white/15 pt-4">
-                                        <h2 className="mb-4 text-center text-sm font-bold text-white/85">
+                                        <h2 className="mb-4 text-center text-base font-bold text-white/85">
                                             {transI18n("selectPartToSynthesize")}
                                         </h2>
                                         <div className={`mx-auto grid max-w-3xl gap-3 ${selectedSet.IsPlanarSuit ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"}`}>

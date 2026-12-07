@@ -200,7 +200,7 @@ export default function CeBar() {
                         <div className="w-full">
                             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-base-content/10 pb-3">
                                 <h2 className="flex items-center gap-2 text-lg font-bold text-base-content">
-                                    <span className="rounded-lg border border-info/20 bg-info/10 px-2.5 py-1 text-info">
+                                    <span className="rounded-lg border border-info/20 bg-info/10 px-2.5 py-1 text-warning">
                                         {transI18n("wave")} {waveIndex + 1}
                                     </span>
                                 </h2>
@@ -430,7 +430,7 @@ export default function CeBar() {
                                                     paginatedMonsters.map((monster) => (
                                                         <div
                                                             key={monster.ID}
-                                                            className="flex items-center gap-2 p-2 hover:bg-success/40 rounded cursor-pointer"
+                                                            className="flex items-center gap-2 p-2 hover:bg-warning/15 rounded cursor-pointer"
                                                             onClick={() => {
                                                                 const newCeConfig = structuredClone(ce_config)
                                                                 newCeConfig.monsters[waveIndex].push({

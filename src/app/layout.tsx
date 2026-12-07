@@ -11,7 +11,7 @@ import QueryProviderWrapper from "@/components/queryProvider";
 import ClientDataFetcher from "@/components/clientDataFetcher";
 import AvatarBar from "@/components/avatarBar";
 import ActionBar from "@/components/actionBar";
-import PageNavigation from "@/components/pageNavigation";
+import PageNavigationRegion from "@/components/pageNavigation/region";
 import CharacterCatalogDrawer from "@/components/characterCatalogDrawer";
 
 
@@ -84,9 +84,7 @@ export default async function RootLayout({
                   <div className="h-dvh w-full flex flex-col overflow-hidden bg-ambient-mesh selection:bg-primary/20 selection:text-primary">
                     <Header />
                     <main className="flex w-full flex-1 min-h-0 overflow-hidden">
-                      <aside className="hidden sm:flex sm:w-56 md:w-[264px] xl:w-[312px] h-full shrink-0 overflow-hidden bg-transparent">
-                        <PageNavigation />
-                      </aside>
+                      <PageNavigationRegion />
                       <section className="flex h-full flex-1 flex-col min-w-0 min-h-0 overflow-hidden">
                         <div className="detail-avatar-strip shrink-0 bg-transparent">
                           <AvatarBar layout="strip" />

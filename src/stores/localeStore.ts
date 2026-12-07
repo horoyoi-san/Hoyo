@@ -22,7 +22,7 @@ const useLocaleStore = create<LocaleState>()(
     persist<LocaleState, [], [], LocalePersistedState>(
         (set) => ({
             locale: "en",
-            theme: "night",
+            theme: "hsr",
             currentVersion: "",
             changelog: [],
             setCurrentVersion: (currentVersion: string) => set({ currentVersion }),
@@ -33,6 +33,11 @@ const useLocaleStore = create<LocaleState>()(
         {
             name: 'locale-storage',
             storage: createValidatedJSONStorage(() => localStorage, localePersistedSchema),
+            version: 1,
+            migrate: (persistedState) => ({
+                ...(persistedState as LocalePersistedState),
+                theme: "hsr",
+            }),
             partialize: (state) => ({
                 locale: state.locale,
                 theme: state.theme,

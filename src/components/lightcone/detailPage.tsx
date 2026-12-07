@@ -1,11 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import { LockKeyhole } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { mappingStats } from "@/constant/constant";
-import { calcPromotion, calcRarity, getLocaleName } from "@/helper";
+import { calcPromotion, getLocaleName } from "@/helper";
 import { replaceByParam } from "@/helper/replaceByParam";
 import useCurrentDataStore from "@/stores/currentDataStore";
 import useDetailDataStore from "@/stores/detailDataStore";
@@ -50,10 +51,14 @@ export default function LightconeDetailPage() {
     const stats = useMemo(() => getLightconeStats(detail, lightcone), [detail, lightcone]);
     const statValues = Object.fromEntries(stats.map(({ key, value }) => [key, value])) as Record<string, number>;
     const rankData = detail?.Skills.Level[String(lightcone?.rank ?? 1)];
+    const pathName = detail ? transI18n(detail.BaseType.toLowerCase()).replace(/^the\s+/i, "") : "";
+    const matchesPath = Boolean(detail && avatarSelected?.BaseType === detail.BaseType);
+    const pathRestriction = locale.startsWith("th")
+        ? `เอฟเฟกต์นี้ใช้ได้เฉพาะตัวละครสาย${pathName}`
+        : `The following effects only work on characters of the Path of ${pathName}.`;
     const abilityText = detail
         ? replaceByParam(getLocaleName(locale, detail.Skills.Desc), rankData?.Param)
         : "";
-    const rarity = detail ? calcRarity(detail.Rarity) : 5;
 
     const updateLightcone = (updates: Partial<NonNullable<typeof lightcone>>) => {
         if (!userAvatar || !avatarProfile || !lightcone) return;
@@ -96,10 +101,10 @@ export default function LightconeDetailPage() {
     const openPicker = () => router.push("/lightcone-picker", { scroll: false });
 
     return (
-        <main className="detail-page-scroll-lock mx-auto grid min-h-[520px] w-full grid-cols-1 gap-5 pb-3 lg:grid-cols-[minmax(0,1fr)_13rem] lg:h-[calc(100dvh-11rem)] lg:min-h-[500px] xl:grid-cols-[minmax(0,1fr)_18rem]">
-            <section className="relative flex min-h-[360px] items-center justify-center overflow-visible">
+        <main className="detail-page-scroll-lock relative mx-auto grid min-h-[520px] w-full grid-cols-1 gap-5 pb-3 lg:h-[calc(100dvh-11rem)] lg:min-h-[500px] lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+            <section className="relative flex min-h-[360px] items-center justify-center overflow-visible lg:min-h-0">
                 <div
-                    className={`lightcone-card-stage relative h-[330px] w-[235px] sm:h-[360px] sm:w-[255px] ${isDraggingCard ? "is-dragging" : ""}`}
+                    className={`lightcone-card-stage relative h-[min(68dvh,620px)] w-[min(44dvh,420px)] min-h-[360px] min-w-[250px] max-w-full lg:translate-y-1 lg:h-[min(72dvh,680px)] lg:w-[min(50dvh,480px)] ${isDraggingCard ? "is-dragging" : ""}`}
                     role="group"
                     aria-label={transI18n("lightcone")}
                     tabIndex={0}
@@ -117,7 +122,7 @@ export default function LightconeDetailPage() {
                 >
                     <div
                         className="lightcone-card-model"
-                        style={{ transform: `rotateX(${cardRotation.x}deg) rotateY(${cardRotation.y}deg)` }}
+                        style={{ transform: `rotateZ(4deg) rotateX(${cardRotation.x}deg) rotateY(${cardRotation.y}deg)` }}
                     >
                         <div className="lightcone-card-frame absolute inset-[4%]">
                             <div className="lightcone-card-art">
@@ -128,7 +133,7 @@ export default function LightconeDetailPage() {
                                         fill
                                         unoptimized
                                         priority
-                                        sizes="255px"
+                                        sizes="480px"
                                         className="object-cover"
                                     />
                                 ) : (
@@ -158,42 +163,44 @@ export default function LightconeDetailPage() {
                 </div>
             </section>
 
-            <aside className="relative flex min-w-0 flex-col gap-1 pb-20 pt-3 text-sm">
-                <h1 className="truncate text-xl font-bold leading-tight">
-                    {detail ? getLocaleName(locale, detail.Name) : transI18n("noLightconeEquipped")}
-                </h1>
+            <aside className="relative flex min-w-0 flex-col gap-1.5 pb-20 pt-3 text-base lg:absolute lg:right-0 lg:top-0 lg:bottom-0 lg:z-20 lg:w-[21rem] xl:w-[25rem]">
+                <div className="flex items-center justify-between gap-3">
+                    <h1 className="min-w-0 truncate text-3xl font-bold leading-tight">
+                        {detail ? getLocaleName(locale, detail.Name) : transI18n("noLightconeEquipped")}
+                    </h1>
+                    {detail && <LockKeyhole aria-hidden="true" className="h-6 w-6 shrink-0 text-white/85" />}
+                </div>
                 {detail && baseType[detail.BaseType] && (
-                    <div className="flex items-center gap-2 rounded-sm bg-white/10 px-2 py-1 text-xs">
+                    <div className="flex items-center gap-2 rounded-sm bg-white/10 px-2.5 py-1.5 text-base">
                         <Image
                             src={`${process.env.CDN_URL}/${baseType[detail.BaseType].Icon}`}
                             alt=""
-                            width={20}
-                            height={20}
+                            width={24}
+                            height={24}
                             unoptimized
-                            className="h-5 w-5 object-contain"
+                            className="h-6 w-6 object-contain"
                         />
                         <span>{transI18n(detail.BaseType.toLowerCase())}</span>
                     </div>
                 )}
 
-                <div className="flex h-5 items-center gap-1" role="img" aria-label={`${rarity} stars`}>
-                    {Array.from({ length: rarity }, (_, index) => (
+                <div className="flex h-6 items-center gap-2.5" role="img" aria-label="Light Cone promotion level: 6 steps">
+                    {Array.from({ length: 6 }, (_, index) => (
                         <Image
                             key={index}
                             src="/theme/icon/misc/PromotionLvStepFrame.webp"
                             alt=""
-                            width={9}
-                            height={16}
+                            width={15}
+                            height={22}
                             unoptimized
-                            className="h-4 w-[9px] object-fill"
-                            style={{ filter: "brightness(0) saturate(100%) invert(77%) sepia(65%) saturate(630%) hue-rotate(2deg) brightness(103%) contrast(101%)" }}
+                            className="h-[22px] w-[15px] object-fill"
+                            style={{ filter: "brightness(0) saturate(100%) invert(86%) sepia(30%) saturate(520%) hue-rotate(2deg) brightness(103%) contrast(92%)" }}
                         />
                     ))}
                 </div>
 
-                <div className="flex items-center justify-between border-b border-white/35 pb-1 text-xs text-white/75">
+                <div className="flex items-center justify-between border-b border-white/35 pb-2 text-lg text-white/85">
                     <span>Lv. {lightcone?.level ?? 1} /80</span>
-                    <span>{lightcone?.rank ? `S${lightcone.rank}` : ""}</span>
                 </div>
                 {isLevelSettingsOpen ? (
                     lightcone && (
@@ -221,27 +228,27 @@ export default function LightconeDetailPage() {
                     )
                 ) : (
                     <>
-                        <div className="mt-1 border-y border-white/30">
+                        <div className="mt-2 border-y border-white/30 text-lg">
                             {[
+                                ["HP", transI18n("hp")],
                                 ["ATK", transI18n("atk")],
                                 ["DEF", transI18n("def")],
-                                ["HP", transI18n("hp")],
                             ].map(([key, label]) => {
                                 const icon = mappingStats[statIcons[key as keyof typeof statIcons]]?.icon;
                                 return (
-                                    <div key={key} className="flex h-6 items-center justify-between gap-2 border-b border-white/10 last:border-b-0">
-                                        <span className="flex min-w-0 items-center gap-1.5">
+                                    <div key={key} className="flex h-10 items-center justify-between gap-2 border-b border-white/10 last:border-b-0">
+                                        <span className="flex min-w-0 items-center gap-2">
                                             {icon && (
                                                 <Image
                                                     src={`${process.env.CDN_URL}/${icon}`}
                                                     alt=""
-                                                    width={14}
-                                                    height={14}
+                                                    width={20}
+                                                    height={20}
                                                     unoptimized
-                                                    className="h-3.5 w-3.5 object-contain"
+                                                    className="h-5 w-5 object-contain"
                                                 />
                                             )}
-                                            <span>{label}</span>
+                                            <span className="uppercase">{label}</span>
                                         </span>
                                         <span className="font-mono">{Math.round(statValues[key] ?? 0).toLocaleString()}</span>
                                     </div>
@@ -249,26 +256,46 @@ export default function LightconeDetailPage() {
                             })}
                         </div>
 
-                        <p className="mt-2 text-xs font-semibold text-white/75">{transI18n("lightconeAbility")}</p>
+                        <p className="mt-3 border-t border-white/25 pt-2 text-xl font-semibold text-white/85">{transI18n("lightconeAbility")}</p>
                         {detail && lightcone && (
-                            <div className="max-h-44 overflow-y-auto pr-1 text-xs leading-relaxed text-white/85">
-                                <div className="mb-1 flex items-center gap-1 text-white/70">
-                                    <span className="text-amber-300">◆</span>
-                                    <span>{transI18n(detail.BaseType.toLowerCase())}</span>
-                                    <span className="ml-auto">{transI18n("superimpositionRank")}</span>
-                                    <select
-                                        aria-label={transI18n("superimpositionRank")}
-                                        value={lightcone.rank}
-                                        onChange={(event) => updateLightcone({ rank: Number(event.target.value) })}
-                                        className="select select-xs h-6 min-h-0 rounded-sm border-0 bg-white/10 px-1 py-0 text-xs"
-                                    >
-                                        {Array.from({ length: Math.min(detail.MaxRank, 5) }, (_, index) => index + 1).map((rank) => (
-                                            <option key={rank} value={rank}>S{rank}</option>
-                                        ))}
-                                    </select>
+                            <div className="max-h-[min(38vh,24rem)] overflow-y-auto pr-2 text-base leading-relaxed text-white/90">
+                                <div className="mb-3 grid grid-cols-2 items-end gap-x-4 gap-y-1 text-sm text-white/80">
+                                    <div className="flex min-h-10 items-center gap-2 leading-tight">
+                                        {baseType[detail.BaseType]?.Icon && (
+                                            <Image
+                                                src={`${process.env.CDN_URL}/${baseType[detail.BaseType].Icon}`}
+                                                alt=""
+                                                aria-hidden="true"
+                                                width={22}
+                                                height={22}
+                                                unoptimized
+                                                className="h-[22px] w-[22px] shrink-0 object-contain"
+                                            />
+                                        )}
+                                        <span>{locale.startsWith("th") ? `สาย${pathName}` : `The ${pathName} Rank`}</span>
+                                    </div>
+                                    <label className="flex min-w-0 flex-col gap-1">
+                                        <span className="truncate">{transI18n("superimpositionRank").replace(/\s*rank$/i, "")}</span>
+                                        <select
+                                            aria-label={transI18n("superimpositionRank")}
+                                            value={lightcone.rank}
+                                            onChange={(event) => updateLightcone({ rank: Number(event.target.value) })}
+                                            className="select select-sm h-9 min-h-0 w-full rounded-md border border-white/60 bg-[#101522]/90 px-3 py-0 text-base text-white shadow-[0_2px_10px_rgba(0,0,0,0.3)]"
+                                        >
+                                            {Array.from({ length: Math.min(detail.MaxRank, 5) }, (_, index) => index + 1).map((rank) => (
+                                                <option key={rank} value={rank}>S{rank}</option>
+                                            ))}
+                                        </select>
+                                    </label>
                                 </div>
-                                <p className="mb-1 font-semibold">{getLocaleName(locale, detail.Skills.Name)}</p>
-                                <div dangerouslySetInnerHTML={{ __html: abilityText }} />
+                                <p className="mb-2 text-lg font-semibold text-white">{getLocaleName(locale, detail.Skills.Name)}</p>
+                                <p className={`mb-2 text-base font-semibold ${matchesPath ? "text-emerald-300" : "text-white/75"}`}>
+                                    {pathRestriction}
+                                </p>
+                                <div
+                                    className={`text-lg leading-[1.45] ${matchesPath ? "text-emerald-300" : "text-white/85"}`}
+                                    dangerouslySetInnerHTML={{ __html: abilityText }}
+                                />
                             </div>
                         )}
                     </>
@@ -278,7 +305,7 @@ export default function LightconeDetailPage() {
                     <button
                         type="button"
                         onClick={openPicker}
-                        className="btn btn-sm h-8 min-h-0 flex-1 rounded-full border border-white/80 bg-white/90 px-2 text-xs font-bold text-black shadow-sm hover:bg-white"
+                        className="btn btn-md h-12 min-h-0 flex-1 rounded-full border border-white/80 bg-white/90 px-4 text-base font-bold text-black shadow-[0_4px_18px_rgba(0,0,0,0.35)] hover:bg-white"
                     >
                         {transI18n("equipLightcone")}
                     </button>
@@ -289,7 +316,7 @@ export default function LightconeDetailPage() {
                         title={transI18n("lightconeSettings")}
                         disabled={!lightcone}
                         onClick={() => setIsLevelSettingsOpen((show) => !show)}
-                        className="btn btn-sm h-8 min-h-0 flex-1 rounded-full border border-white/80 bg-white px-2 text-xs font-bold text-black shadow-sm hover:bg-white disabled:opacity-40"
+                        className="btn btn-md h-12 min-h-0 flex-1 rounded-full border border-white/80 bg-white px-4 text-base font-bold text-black shadow-[0_4px_18px_rgba(0,0,0,0.35)] hover:bg-white disabled:opacity-40"
                     >
                         {transI18n("level")}
                     </button>

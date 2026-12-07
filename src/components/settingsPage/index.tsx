@@ -1,30 +1,26 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Languages, Palette, SlidersHorizontal, UserRound } from "lucide-react"
+import Image from "next/image"
+import { Languages, Palette, SlidersHorizontal, UserRound } from "lucide-react"
 import { useTranslations } from "next-intl"
 import useCurrentDataStore from "@/stores/currentDataStore"
 import useLocaleStore from "@/stores/localeStore"
 import useModelStore from "@/stores/modelStore"
 import useUserDataStore from "@/stores/userDataStore"
 import { listCurrentLanguage } from "@/constant/constant"
-import { useChangeTheme } from "@/hooks/useChangeTheme"
 import { getNameChar } from "@/helper"
 import { useShallow } from "zustand/react/shallow"
-
-const themes = ["winter", "night", "cupcake", "coffee"] as const
 
 export default function SettingsPage() {
     const router = useRouter()
     const transI18n = useTranslations("DataPage")
-    const { locale, setLocale, theme } = useLocaleStore(
+    const { locale, setLocale } = useLocaleStore(
         useShallow((state) => ({
             locale: state.locale,
             setLocale: state.setLocale,
-            theme: state.theme,
         }))
     )
-    const { changeTheme } = useChangeTheme()
     const { avatarSelected } = useCurrentDataStore(
         useShallow((state) => ({ avatarSelected: state.avatarSelected }))
     )
@@ -51,7 +47,7 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="mx-auto w-full max-w-5xl space-y-6 py-3 sm:py-6">
+        <div className="settings-page mx-auto w-full max-w-5xl space-y-6 py-3 sm:py-6">
             <div className="flex items-center justify-between border-b border-base-content/15 pb-3">
                 <h1 className="flex items-center gap-2 text-xl font-bold text-primary">
                     <SlidersHorizontal className="h-5 w-5" />
@@ -64,7 +60,7 @@ export default function SettingsPage() {
                     title="Back to Detail"
                     className="btn btn-ghost btn-sm btn-circle"
                 >
-                    <ArrowLeft className="h-5 w-5" />
+                    <Image src="/theme/icon/arrow-back-1.png" alt="" width={24} height={24} className="h-6 w-6 object-contain" />
                 </button>
             </div>
 
@@ -93,31 +89,15 @@ export default function SettingsPage() {
                     <Palette className="h-4 w-4 text-primary" />
                     {transI18n("theme")}
                 </h2>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {themes.map((themeName) => (
-                        <button
-                            key={themeName}
-                            type="button"
-                            aria-pressed={theme === themeName}
-                            onClick={() => changeTheme?.(themeName)}
-                            className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left capitalize transition ${
-                                theme === themeName
-                                    ? "border-primary bg-primary/10 ring-1 ring-primary/40"
-                                    : "border-base-content/10 bg-base-100/70 hover:bg-base-200/80"
-                            }`}
-                        >
-                            <span
-                                data-theme={themeName}
-                                className="grid h-8 w-8 shrink-0 grid-cols-2 gap-1 rounded-lg border border-base-content/15 bg-base-100 p-1.5 shadow-xs"
-                            >
-                                <span className="rounded-full bg-base-content" />
-                                <span className="rounded-full bg-primary" />
-                                <span className="rounded-full bg-secondary" />
-                                <span className="rounded-full bg-accent" />
-                            </span>
-                            <span className="text-sm font-semibold">{themeName}</span>
-                        </button>
-                    ))}
+                <div className="flex min-h-16 items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 ring-1 ring-primary/20">
+                    <span data-theme="hsr" className="grid h-9 w-9 shrink-0 grid-cols-2 gap-1 rounded-lg border border-base-content/15 bg-base-100 p-1.5 shadow-xs">
+                        <span className="rounded-full bg-base-content" />
+                        <span className="rounded-full bg-primary" />
+                        <span className="rounded-full bg-secondary" />
+                        <span className="rounded-full bg-accent" />
+                    </span>
+                    <span className="text-sm font-semibold">Honkai: Star Rail</span>
+                    <span className="ml-auto text-xs font-medium text-primary">Active</span>
                 </div>
             </section>
 

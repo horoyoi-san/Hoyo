@@ -40,7 +40,7 @@ export default function SelectCustomText({ customSet, excludeSet, selectedCustom
   const { theme } = useLocaleStore(
     useShallow((state) => ({ theme: state.theme }))
   )
-  const c = themeColors[theme] || themeColors.winter
+  const c = themeColors[theme] || themeColors.hsr
   const { anchorRef, menuPlacement, updateMenuPlacement } = useMenuPlacement()
 
   const customStyles = {

@@ -1,10 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDownWideNarrow, Copy, Filter, Pencil, Plus, Trash2 } from "lucide-react";
 import { calcAffixBonus, calcMainAffixBonus, getLocaleName } from "@/helper";
 import { replaceByParam } from "@/helper/replaceByParam";
 import { mappingRelicSlot } from "@/constant/constant";
@@ -49,11 +49,13 @@ export default function RelicPickerPage() {
     const transI18n = useTranslations("DataPage");
     const avatarSelected = useCurrentDataStore((state) => state.avatarSelected);
     const locale = useLocaleStore((state) => state.locale);
-    const { mapRelicSet, mainAffix, subAffix } = useDetailDataStore(
+    const { mapRelicSet, mainAffix, subAffix, mapAvatar, baseType } = useDetailDataStore(
         useShallow((state) => ({
             mapRelicSet: state.mapRelicSet,
             mainAffix: state.mainAffix,
             subAffix: state.subAffix,
+            mapAvatar: state.mapAvatar,
+            baseType: state.baseType,
         }))
     );
     const { avatars, setAvatar } = useUserDataStore(
@@ -78,6 +80,7 @@ export default function RelicPickerPage() {
     const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
     const [rarityFilter, setRarityFilter] = useState<number | null>(null);
     const [newestFirst, setNewestFirst] = useState(true);
+    const raritySelectRef = useRef<HTMLSelectElement>(null);
 
     const userAvatar = avatars[avatarSelected?.ID ?? ""];
     const profileIndex = userAvatar?.profileList?.[userAvatar.profileSelect] ? userAvatar.profileSelect : 0;
@@ -228,14 +231,39 @@ export default function RelicPickerPage() {
     const getRelicImage = (item: Pick<RelicInventoryItem, "relic_set_id" | "slot">) =>
         `${process.env.CDN_URL}/spriteoutput/relicfigures/iconrelic_${item.relic_set_id}_${item.slot}.webp`;
 
+    const getWearerIcon = (item: RelicInventoryItem) => {
+        const wearerEntry = Object.entries(avatars).find(([, avatar]) =>
+            avatar.profileList?.some((profile) => {
+                const relic = profile.relics?.[item.slot];
+                return relic?.relic_id === item.relic_id &&
+                    relic.relic_set_id === item.relic_set_id &&
+                    relic.main_affix_id === item.main_affix_id;
+            })
+        );
+        const wearer = wearerEntry ? mapAvatar[wearerEntry[0]] : undefined;
+        return wearer?.Image?.AvatarSideIconPath || wearer?.Image?.DefaultAvatarHeadIconPath || null;
+    };
+
     return (
         <main className="bg-ambient-mesh fixed inset-0 z-[90] overflow-y-auto text-white">
-            <header className="absolute left-5 top-4 z-10 sm:left-8 sm:top-3">
-                <p className="text-[11px] font-semibold text-amber-300">{transI18n("relicPicker")}</p>
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold">
-                    <span>{avatarSelected ? transI18n(avatarSelected.BaseType.toLowerCase()) : ""}</span>
-                    {avatarSelected && <span>/</span>}
-                    <span>{avatarSelected?.Name ? getLocaleName(locale, avatarSelected.Name) : ""}</span>
+            <header className="absolute left-5 top-4 z-10 flex items-center gap-3 sm:left-8 sm:top-4">
+                {avatarSelected && baseType[avatarSelected.BaseType]?.Icon && (
+                    <Image
+                        src={`${process.env.CDN_URL}/${baseType[avatarSelected.BaseType].Icon}`}
+                        alt=""
+                        width={36}
+                        height={36}
+                        unoptimized
+                        className="h-9 w-9 shrink-0 object-contain"
+                    />
+                )}
+                <div>
+                    <p className="text-sm font-semibold text-amber-300">{transI18n("relicPicker")}</p>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-base font-semibold leading-tight">
+                        <span>{avatarSelected ? transI18n(avatarSelected.BaseType.toLowerCase()) : ""}</span>
+                        {avatarSelected && <span>/</span>}
+                        <span>{avatarSelected?.Name ? getLocaleName(locale, avatarSelected.Name) : ""}</span>
+                    </div>
                 </div>
             </header>
 
@@ -248,7 +276,7 @@ export default function RelicPickerPage() {
                 <Image src="/theme/icon/arrow-back-1.png" alt="" width={24} height={24} unoptimized className="h-6 w-6 object-contain" />
             </button>
 
-            <nav aria-label={transI18n("slot")} className="absolute left-5 right-5 top-[4.4rem] flex h-10 items-center gap-2 overflow-x-auto border-b border-white/30 sm:left-8 sm:right-auto sm:w-[min(20rem,25vw)]">
+            <nav aria-label={transI18n("slot")} className="absolute left-5 right-5 top-[4.4rem] flex h-11 items-center gap-2 overflow-x-auto border-b border-white/30 sm:left-8 sm:right-auto sm:w-[min(26rem,28vw)]">
                 {RELIC_INVENTORY_SLOTS.map((slot) => {
                     const active = activeSlot === slot;
                     const slotInfo = slotIconMap[slot];
@@ -263,34 +291,55 @@ export default function RelicPickerPage() {
                                 setSelectedInstanceId(null);
                                 router.replace(`/relic-picker?slot=${slot}`, { scroll: false });
                             }}
-                            className={`flex h-9 w-11 shrink-0 items-center justify-center border-b-2 transition-colors ${active ? "border-white text-white" : "border-transparent text-white/55 hover:text-white"}`}
+                            className={`flex h-10 w-12 shrink-0 items-center justify-center border-b-2 transition-colors ${active ? "border-white text-white" : "border-transparent text-white/55 hover:text-white"}`}
                         >
-                            <Image src={slotInfo.icon} alt={transI18n(slotInfo.key)} width={24} height={24} className="h-6 w-6 object-contain brightness-0 invert" />
+                            <Image src={slotInfo.icon} alt={transI18n(slotInfo.key)} width={28} height={28} className="h-7 w-7 object-contain brightness-0 invert" />
                         </button>
                     );
                 })}
             </nav>
 
-            <section className={`absolute left-5 right-5 top-[8.8rem] overflow-y-auto ${selectedItem ? "bottom-[calc(56%+1rem)]" : "bottom-16"} sm:bottom-16 sm:right-auto sm:w-[min(20rem,25vw)] sm:left-8`}>
+            <section className={`absolute left-5 right-5 top-[9rem] overflow-y-auto ${selectedItem ? "bottom-[calc(56%+1rem)]" : "bottom-16"} sm:bottom-16 sm:right-auto sm:w-[min(26rem,28vw)] sm:left-8`}>
                 {visibleItems.length > 0 ? (
-                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    <div className="grid grid-cols-4 gap-2">
                         {visibleItems.map((item) => {
                             const part = mapRelicSet[String(item.relic_set_id)]?.Parts?.[mappingRelicSlot[item.slot]];
                             const rarity = getRelicRarity(item.relic_id);
                             const active = selectedItem?.instanceId === item.instanceId;
+                            const wearerIcon = getWearerIcon(item);
                             return (
                                 <button
                                     key={item.instanceId}
                                     type="button"
                                     aria-pressed={active}
                                     onClick={() => setSelectedInstanceId(item.instanceId)}
-                                    className={`group relative flex aspect-[0.86] min-w-0 flex-col items-center overflow-hidden rounded-sm border-b-2 bg-black/35 p-1 transition-colors ${active ? "border-white ring-1 ring-white/70" : "border-amber-400/70 hover:bg-black/50"}`}
+                                    className={`group relative flex aspect-[0.86] min-w-0 flex-col items-center overflow-hidden rounded-sm border-b-2 p-1 transition-all ${active ? "z-10 border-white ring-2 ring-white/80" : "border-amber-400/70 hover:brightness-110"}`}
                                 >
-                                    <Image src={getRelicImage(item)} alt={part ? getLocaleName(locale, part.Name) : ""} fill unoptimized sizes="120px" className="object-cover transition-transform group-hover:scale-105" />
-                                    <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[9px] font-bold text-amber-200">+{item.level}</span>
-                                    <span className={`absolute right-1 top-1 rounded-full px-1.5 text-[9px] font-bold ${rarity === 5 ? "bg-amber-400 text-black" : "bg-purple-400 text-black"}`}>{rarity}★</span>
-                                    {item.instanceId.startsWith("equipped-") && (
-                                        <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[8px] font-semibold">{transI18n("equipped")}</span>
+                                    <Image
+                                        src={`/theme/icon/frame/FrameIconRarity${rarity === 5 ? "05" : "04"}.webp`}
+                                        alt=""
+                                        aria-hidden="true"
+                                        fill
+                                        unoptimized
+                                        className={`pointer-events-none absolute inset-0 z-0 h-full w-full object-fill ${rarity === 3 ? "hue-rotate-[-35deg] saturate-125" : ""}`}
+                                    />
+                                    <span className="absolute inset-x-1 top-1.5 bottom-6 z-10 flex items-center justify-center overflow-hidden">
+                                        <Image
+                                            src={getRelicImage(item)}
+                                            alt={part ? getLocaleName(locale, part.Name) : ""}
+                                            fill
+                                            unoptimized
+                                            sizes="100px"
+                                            className="object-contain p-2 transition-transform group-hover:scale-105"
+                                        />
+                                    </span>
+                                    <span className="absolute inset-x-0 bottom-0 z-10 h-6 bg-black/65" />
+                                    <span className="absolute inset-x-1 bottom-[19px] text-center text-[11px] leading-[8px] tracking-normal text-amber-300 drop-shadow-[0_1px_1px_rgba(0,0,0,1)]">{"★".repeat(rarity)}</span>
+                                    <span className="absolute inset-x-0 bottom-[3px] text-center text-[16px] font-bold leading-none text-white drop-shadow-[0_1px_2px_rgba(0,0,0,1)]">Lv. {item.level}</span>
+                                    {wearerIcon && (
+                                        <span className="absolute right-1 top-1 z-20 h-7 w-7 overflow-hidden rounded-full border-2 border-white/90 bg-black shadow-md">
+                                            <Image src={`${process.env.CDN_URL}/${wearerIcon}`} alt="" fill unoptimized sizes="28px" className="object-cover" />
+                                        </span>
                                     )}
                                 </button>
                             );
@@ -305,9 +354,9 @@ export default function RelicPickerPage() {
                 <>
                     <section
                         aria-label={getLocaleName(locale, selectedPart.Name)}
-                        className="pointer-events-none absolute inset-y-24 hidden items-center justify-center sm:left-[22rem] sm:right-[22rem] sm:flex"
+                        className="pointer-events-none absolute inset-y-24 hidden items-center justify-center sm:left-[27rem] sm:right-[22rem] sm:flex"
                     >
-                        <div className="relative aspect-square w-[min(32vh,17rem)]">
+                        <div className="relative aspect-square w-[min(34vh,20rem)]">
                             <div className="absolute inset-0 rounded-full border-2 border-white/90 shadow-[0_0_18px_rgba(191,219,254,0.65)]" />
                             <div className="absolute inset-[8%] rounded-full border border-white/20" />
                             <span className="absolute left-[27%] top-[5%] z-10 h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_10px_white]" />
@@ -316,15 +365,15 @@ export default function RelicPickerPage() {
                                 alt=""
                                 fill
                                 unoptimized
-                                sizes="(min-width: 640px) 272px, 60vw"
+                                sizes="(min-width: 640px) 320px, 60vw"
                                 className="object-contain p-8"
                             />
                         </div>
                     </section>
 
-                    <section className="absolute bottom-16 left-5 right-5 top-[calc(56%+1rem)] overflow-y-auto text-sm sm:bottom-16 sm:left-auto sm:right-8 sm:top-16 sm:w-[13rem] xl:w-[18rem]">
-                    <h2 className="text-base font-bold">{getLocaleName(locale, selectedPart.Name)}</h2>
-                    <p className="text-xs text-white/70">+{selectedItem.level} · {transI18n(slotIconMap[activeSlot].key)}</p>
+                    <section className="absolute bottom-16 left-5 right-5 top-[calc(56%+1rem)] overflow-y-auto text-base sm:bottom-16 sm:left-auto sm:right-8 sm:top-20 sm:w-[20rem]">
+                    <h2 className="text-xl font-bold leading-tight">{getLocaleName(locale, selectedPart.Name)}</h2>
+                    <p className="text-sm text-white/70">+{selectedItem.level} · {transI18n(slotIconMap[activeSlot].key)}</p>
                     <div className="mt-2 flex items-center gap-4">
                         <button
                             type="button"
@@ -333,7 +382,7 @@ export default function RelicPickerPage() {
                             onClick={copySelectedRelic}
                             className="text-white/75 transition-colors hover:text-white"
                         >
-                            <Copy className="h-4 w-4" />
+                            <Copy className="h-5 w-5" />
                         </button>
                         <button
                             type="button"
@@ -342,7 +391,7 @@ export default function RelicPickerPage() {
                             onClick={editSelectedRelic}
                             className="text-white/75 transition-colors hover:text-white"
                         >
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="h-5 w-5" />
                         </button>
                         <button
                             type="button"
@@ -351,23 +400,23 @@ export default function RelicPickerPage() {
                             onClick={deleteSelectedRelic}
                             className="text-rose-400 transition-colors hover:text-rose-300"
                         >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-5 w-5" />
                         </button>
                     </div>
 
                     <div className="mt-3 border-y border-white/35">
                         {statRows.map((stat, index) => (
-                            <div key={`${stat.name}-${index}`} className="grid min-h-7 grid-cols-[16px_minmax(0,1fr)_auto] items-center gap-1.5 border-b border-white/10 py-1 last:border-0">
-                                <Image src={`${process.env.CDN_URL}/${stat.icon}`} alt="" width={14} height={14} unoptimized className="h-3.5 w-3.5 object-contain" />
+                            <div key={`${stat.name}-${index}`} className={`grid min-h-8 grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 px-1 py-1 last:border-0 ${index === 0 ? "bg-white/20" : ""}`}>
+                                <Image src={`${process.env.CDN_URL}/${stat.icon}`} alt="" width={18} height={18} unoptimized className="h-4.5 w-4.5 object-contain" />
                                 <span className="truncate">{stat.name}</span>
                                 <span className="font-mono">{stat.value}</span>
                             </div>
                         ))}
                     </div>
 
-                    <p className="mt-3 text-xs font-semibold text-white/80">{transI18n("setEffects")}</p>
-                    <p className="mt-1 text-sm font-bold text-amber-300">{getLocaleName(locale, selectedSet.Name)}</p>
-                    <div className="mt-1.5 space-y-1.5 leading-relaxed text-white/90">
+                    <p className="mt-3 text-sm font-semibold text-white/80">{transI18n("setEffects")}</p>
+                    <p className="mt-1 text-base font-bold text-amber-300">{getLocaleName(locale, selectedSet.Name)}</p>
+                    <div className="mt-1.5 space-y-2 leading-relaxed text-white/90">
                         {Object.entries(selectedSet.Skills).map(([threshold, skill]) => (
                             <p key={threshold}>
                                 <span className="font-semibold text-emerald-300">{transI18n("pieceBonus", { count: threshold })}: </span>
@@ -382,43 +431,53 @@ export default function RelicPickerPage() {
                 </>
             ) : null}
 
-            <div className="fixed bottom-5 left-5 z-10 flex flex-wrap items-center gap-2 sm:left-8">
+            <div className="fixed bottom-5 left-5 z-10 flex flex-wrap items-center gap-2 sm:bottom-6 sm:left-10">
+                <button
+                    type="button"
+                    aria-label={transI18n("filter")}
+                    title={transI18n("filter")}
+                    onClick={() => raritySelectRef.current?.click()}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/90 text-black shadow-sm"
+                >
+                    <Filter className="h-4 w-4" />
+                </button>
                 <select
+                    ref={raritySelectRef}
                     aria-label={transI18n("rarity")}
                     value={rarityFilter ?? ""}
                     onChange={(event) => {
                         setRarityFilter(event.target.value ? Number(event.target.value) : null);
                         setSelectedInstanceId(null);
                     }}
-                    className="h-7 min-w-[150px] rounded-full border border-white/80 bg-white/90 px-3 text-[11px] font-semibold text-black shadow-sm outline-none"
+                    className="h-9 w-56 rounded-full border border-white/80 bg-white/90 px-4 text-sm font-semibold text-black shadow-sm outline-none"
                 >
                     <option value="">{transI18n("rarity")}</option>
                     {[5, 4, 3].map((rarity) => <option key={rarity} value={rarity}>{rarity}★</option>)}
                 </select>
                 <button
                     type="button"
-                    aria-label={transI18n("filter")}
-                    title={transI18n("filter")}
+                    aria-label={newestFirst ? "Newest first" : "Oldest first"}
+                    title={newestFirst ? "Newest first" : "Oldest first"}
                     onClick={() => setNewestFirst((current) => !current)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-white/80 bg-white/90 shadow-sm"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/90 text-black shadow-sm"
                 >
-                    <Image src="/theme/icon/icon-filter.png" alt="" width={16} height={16} className="h-4 w-4 object-contain brightness-0" />
+                    <ArrowDownWideNarrow className="h-4 w-4" />
                 </button>
                 <button
                     type="button"
                     onClick={() => router.push(`/relic-maker?slot=${activeSlot}`, { scroll: false })}
                     aria-label={transI18n("createNewRelic")}
                     title={transI18n("createNewRelic")}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-white/80 bg-white/90 text-black shadow-sm transition-colors hover:bg-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/90 text-black shadow-sm transition-colors hover:bg-white"
                 >
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-5 w-5" />
                 </button>
             </div>
 
             <button
                 type="button"
                 onClick={() => setIsOpenManageProfiles(true)}
-                className="fixed bottom-5 left-[72%] z-10 h-7 -translate-x-1/2 rounded-full border border-white/80 bg-white/90 px-5 text-[11px] font-semibold text-black shadow-sm transition-colors hover:bg-white"
+                className="fixed bottom-6 right-[26rem] z-10 h-9 w-28 rounded-full border border-white/80 bg-white/90 text-sm font-semibold text-black shadow-sm transition-colors hover:bg-white"
             >
                 {transI18n("loadout")}
             </button>
@@ -427,7 +486,7 @@ export default function RelicPickerPage() {
                 type="button"
                 disabled={!selectedItem || !userAvatar || !avatarProfile}
                 onClick={equipSelectedRelic}
-                className="fixed bottom-5 right-5 z-10 h-7 w-[220px] rounded-full border border-white/80 bg-white/90 text-[11px] font-semibold text-black shadow-sm transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 sm:right-8"
+                className="fixed bottom-6 right-16 z-10 h-9 w-80 rounded-full border border-white/80 bg-white/90 text-sm font-semibold text-black shadow-sm transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
             >
                 {transI18n("equipRelic")}
             </button>

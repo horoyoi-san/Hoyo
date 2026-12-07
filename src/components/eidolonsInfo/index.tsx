@@ -4,7 +4,7 @@ import Image from "next/image";
 import ParseText from "../parseText";
 import useLocaleStore from "@/stores/localeStore";
 import useUserDataStore from "@/stores/userDataStore";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import useCurrentDataStore from "@/stores/currentDataStore";
 import ExtraEffectList from '../extraInfo';
@@ -25,15 +25,17 @@ const rankPositions: Record<
         labelTop: string;
     }
 > = {
-    1: { left: "22%", top: "21%", width: "38%", height: "40%", zIndex: 1, labelLeft: "21%", labelTop: "19%" },
-    2: { left: "48%", top: "21%", width: "38%", height: "44%", zIndex: 2, labelLeft: "47%", labelTop: "19%" },
-    3: { left: "78%", top: "38%", width: "42%", height: "52%", zIndex: 3, labelLeft: "77%", labelTop: "36%" },
-    4: { left: "64%", top: "80%", width: "38%", height: "42%", zIndex: 6, labelLeft: "63%", labelTop: "79%" },
-    5: { left: "36%", top: "78%", width: "39%", height: "45%", zIndex: 5, labelLeft: "33%", labelTop: "77%" },
-    6: { left: "16%", top: "70%", width: "42%", height: "46%", zIndex: 4, labelLeft: "4%", labelTop: "69%" },
+    1: { left: "24%", top: "28%", width: "62%", height: "60%", zIndex: 1, labelLeft: "20%", labelTop: "24%" },
+    2: { left: "51%", top: "27%", width: "62%", height: "60%", zIndex: 2, labelLeft: "48%", labelTop: "23%" },
+    3: { left: "76%", top: "37%", width: "62%", height: "60%", zIndex: 7, labelLeft: "72%", labelTop: "33%" },
+    4: { left: "65%", top: "72%", width: "62%", height: "60%", zIndex: 6, labelLeft: "61%", labelTop: "68%" },
+    5: { left: "39%", top: "72%", width: "62%", height: "60%", zIndex: 5, labelLeft: "35%", labelTop: "68%" },
+    6: { left: "16%", top: "65%", width: "62%", height: "60%", zIndex: 4, labelLeft: "5%", labelTop: "61%" },
 };
 
 export default function EidolonsInfo() {
+    const sceneBoundsRef = useRef<HTMLElement>(null);
+    const [sceneBounds, setSceneBounds] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
     const { avatarSelected } = useCurrentDataStore(
         useShallow((state) => ({ avatarSelected: state.avatarSelected }))
     )
@@ -91,6 +93,26 @@ export default function EidolonsInfo() {
             ? currentExRankList.includes(activeSelection?.id || 0)
             : false;
 
+    useEffect(() => {
+        const scene = sceneBoundsRef.current;
+        if (!scene) return;
+
+        const updateBounds = () => {
+            const bounds = scene.getBoundingClientRect();
+            setSceneBounds({ top: bounds.top, left: bounds.left, width: bounds.width, height: bounds.height });
+        };
+        updateBounds();
+        const resizeObserver = new ResizeObserver(updateBounds);
+        resizeObserver.observe(scene);
+        window.addEventListener("resize", updateBounds);
+        document.addEventListener("scroll", updateBounds, true);
+        return () => {
+            resizeObserver.disconnect();
+            window.removeEventListener("resize", updateBounds);
+            document.removeEventListener("scroll", updateBounds, true);
+        };
+    }, []);
+
     const handleToggleRank = (rankNum: number) => {
         if (!avatarSelected) return;
         let newRank = rankNum;
@@ -133,12 +155,29 @@ export default function EidolonsInfo() {
 
     return (
         <div className="w-full">
-            <div className={`grid grid-cols-1 gap-4 ${hasSelectedEidolon ? "xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+            <div className="grid grid-cols-1 gap-4">
                 <section
+                    ref={sceneBoundsRef}
                     aria-label={transI18n("eidolons")}
-                    className="relative"
+                    className="relative h-[min(82vh,820px)] min-h-[600px]"
                 >
-                    <div className="relative mx-auto h-[min(74vh,720px)] min-h-[500px] w-full overflow-hidden sm:min-h-[600px]">
+                    <div
+                        className="fixed z-10 overflow-hidden"
+                        style={sceneBounds ? {
+                            left: typeof window !== "undefined" && window.innerWidth >= 1280
+                                ? hasSelectedEidolon ? 120 : 280
+                                : sceneBounds.left,
+                            top: sceneBounds.top,
+                            width: sceneBounds.width,
+                            height: sceneBounds.height,
+                            pointerEvents: "none",
+                        } : {
+                            left: 0,
+                            top: 0,
+                            width: "100%",
+                            height: "100%",
+                        }}
+                    >
                         {Object.values(charRank || {}).map((rank) => {
                             const rankNum = Number(rank.Rank);
                             const position = rankPositions[rankNum];
@@ -164,10 +203,10 @@ export default function EidolonsInfo() {
                                     <Image
                                         className={`pointer-events-none absolute inset-0 h-full w-full object-contain transition-all duration-300 ${
                                             isSelected
-                                                ? "drop-shadow-[0_0_18px_rgba(var(--color-primary),0.7)]"
+                                                ? "drop-shadow-[0_0_18px_rgba(var(--color-primary),0.7)] drop-shadow-[0_0_3px_rgba(255,255,255,0.9)]"
                                                 : isUnlocked
-                                                    ? "drop-shadow-[0_0_10px_rgba(var(--color-primary),0.25)]"
-                                                    : "grayscale brightness-50 opacity-80 group-hover:brightness-75"
+                                                    ? "drop-shadow-[0_0_10px_rgba(var(--color-primary),0.3)] drop-shadow-[0_0_2px_rgba(255,255,255,0.75)]"
+                                                    : "grayscale brightness-90 opacity-90 drop-shadow-[0_0_3px_rgba(255,255,255,0.9)] drop-shadow-[0_0_14px_rgba(190,205,255,0.35)] group-hover:brightness-100"
                                         }`}
                                         src={`${process.env.CDN_URL}/ui/ui3d/rank/_dependencies/textures/${avatarSelected.ID}/${avatarSelected.ID}_rank_${rank.Rank}.webp`}
                                         alt=""
@@ -196,7 +235,7 @@ export default function EidolonsInfo() {
                                         left: `min(${position.labelLeft}, calc(100% - 180px))`,
                                         top: position.labelTop,
                                     }}
-                                    className="absolute z-40 flex max-w-[min(44vw,180px)] items-start gap-2 border-0 bg-transparent p-0 text-left drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)] focus-visible:outline-2 focus-visible:outline-primary"
+                                    className="pointer-events-auto absolute z-40 flex max-w-[min(44vw,180px)] items-start gap-2 border-0 bg-transparent p-0 text-left drop-shadow-[0_2px_5px_rgba(0,0,0,0.95)] focus-visible:outline-2 focus-visible:outline-primary"
                                 >
                                     <span
                                         className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center sm:h-12 sm:w-12 ${
@@ -233,7 +272,7 @@ export default function EidolonsInfo() {
                                             avatarSelected &&
                                             setSelectedEidolon({ type: "ex", id: exRankId, avatarId: avatarSelected.ID })
                                         }
-                                        className={`flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black/65 p-0 shadow-lg transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent ${
+                                        className={`pointer-events-auto flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 bg-black/65 p-0 shadow-lg transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-accent ${
                                             isSelected
                                                 ? "border-accent ring-2 ring-accent/70"
                                                 : "border-accent/50"
@@ -257,7 +296,7 @@ export default function EidolonsInfo() {
                 </section>
 
                 {hasSelectedEidolon && (
-                    <aside className="flex h-[min(74vh,720px)] min-h-[500px] flex-col border-l border-base-300/50 bg-black/20 px-3 py-2 sm:px-4 xl:sticky xl:top-4">
+                    <aside className="flex h-[min(74vh,720px)] min-h-[500px] flex-col border-l border-base-300/50 bg-black/20 px-3 py-2 sm:px-4 xl:fixed xl:right-10 xl:top-28 xl:z-[60] xl:w-[400px]">
                         <div className="flex justify-end">
                             <button
                                 type="button"

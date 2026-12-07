@@ -4,7 +4,6 @@ import MountOnOpen from "../mountOnOpen";
 import { downloadJson } from "@/helper";
 import { converterToFreeSRJson } from "@/helper/converterToFreeSRJson";
 import { ensureBattleData } from "@/lib/ensureBattleData";
-import { useChangeTheme } from "@/hooks/useChangeTheme";
 import { listCurrentLanguage, listCurrentLanguageApi } from "@/constant/constant";
 import useLocaleStore from "@/stores/localeStore";
 import useUserDataStore from "@/stores/userDataStore";
@@ -25,10 +24,6 @@ import ModalLoading from "../modalLoading";
 import { NeedChangelog, NeedLightcone, NeedLightconeAndRelic, NeedRelic } from "../requireData";
 import { connectToPS, syncDataToPS } from "@/helper";
 
-const MonsterBar = dynamic(() => import("../monsterBar"), {
-    ssr: false,
-    loading: () => <ModalLoading message="Loading Monster Data..." />
-});
 const ExtraSettingBar = dynamic(() => import("../extraSettingBar"), {
     ssr: false,
     loading: () => <ModalLoading type="form" message="Loading Settings..." />
@@ -78,13 +73,6 @@ const ConfigJsonExport = dynamic(() => import("../configJsonExport"), {
     loading: () => <ConfigJsonLoading />
 });
 
-const themes = [
-    { label: "Winter" },
-    { label: "Night" },
-    { label: "Cupcake" },
-    { label: "Coffee" },
-];
-
 function setCookieLocale(localeVal: string) {
     if (typeof document !== "undefined") {
         document.cookie = `MYNEXTAPP_LOCALE=${localeVal}; path=/; max-age=31536000;`;
@@ -92,7 +80,6 @@ function setCookieLocale(localeVal: string) {
 }
 
 export default function Header() {
-    const { changeTheme } = useChangeTheme()
     const { locale, setLocale } = useLocaleStore(
         useShallow((state) => ({
             locale: state.locale,
@@ -105,8 +92,6 @@ export default function Header() {
     const {
         setIsOpenImport,
         isOpenImport,
-        setIsOpenMonster,
-        isOpenMonster,
         setIsOpenConnect,
         isOpenConnect,
         setIsOpenExtra,
@@ -119,8 +104,6 @@ export default function Header() {
         useShallow((state) => ({
             setIsOpenImport: state.setIsOpenImport,
             isOpenImport: state.isOpenImport,
-            setIsOpenMonster: state.setIsOpenMonster,
-            isOpenMonster: state.isOpenMonster,
             setIsOpenConnect: state.setIsOpenConnect,
             isOpenConnect: state.isOpenConnect,
             setIsOpenExtra: state.setIsOpenExtra,
@@ -243,16 +226,6 @@ export default function Header() {
             )
         },
         {
-            id: "monster_modal",
-            title: transI18n("monsterSetting"),
-            isOpen: isOpenMonster,
-            onClose: () => {
-                setIsOpenMonster(false)
-                handleCloseModal("monster_modal")
-            },
-            content: <MonsterBar />
-        },
-        {
             id: "extra_modal",
             title: transI18n("extraSetting"),
             isOpen: isOpenExtra,
@@ -292,7 +265,7 @@ export default function Header() {
 
         window.addEventListener('keydown', handleEscKey);
         return () => window.removeEventListener('keydown', handleEscKey);
-    }, [isOpenImport, isOpenMonster, isOpenConnect, isOpenExtra, isChangelog]);
+    }, [isOpenImport, isOpenConnect, isOpenExtra, isChangelog]);
 
     useEffect(() => {
         const closeMenus = (event: MouseEvent) => {
@@ -601,66 +574,13 @@ export default function Header() {
                         </ul>
                     </div>
 
-                    <div className="dropdown dropdown-end tooltip tooltip-bottom" data-tip={transI18n("theme")}>
-                        <div tabIndex={0} role="button" className="btn btn-ghost btn-sm rounded-lg hover:bg-base-200/70 transition-all duration-200 px-2" title={transI18n("theme")}>
-                            <svg
-                                width={16}
-                                height={16}
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                className="h-4 w-4 stroke-current"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"
-                                />
-                            </svg>
-                        </div>
-
-                        <div
-                            tabIndex={0}
-                            className="dropdown-content bg-base-100 text-base-content rounded-xl overflow-hidden border border-base-content/15 shadow-2xl mt-2 z-50"
-                        >
-                            <ul className="menu w-36 p-1.5 space-y-0.5">
-                                {themes.map((theme) => (
-                                    <li
-                                        key={theme.label}
-                                        onClick={() => {
-                                            if (changeTheme) changeTheme(theme.label.toLowerCase());
-                                        }}
-                                    >
-                                        <button
-                                            className="flex items-center gap-2 px-2.5 py-1.5 hover:bg-base-200/70 rounded-lg text-xs font-medium transition-all duration-200"
-                                            data-set-theme={theme.label.toLowerCase()}
-                                        >
-                                            <div
-                                                data-theme={theme.label.toLowerCase()}
-                                                className="bg-base-100 grid shrink-0 grid-cols-2 gap-0.5 rounded p-1 shadow-xs border border-white/10"
-                                            >
-                                                <div className="bg-base-content size-1 rounded-full" />
-                                                <div className="bg-primary size-1 rounded-full" />
-                                                <div className="bg-secondary size-1 rounded-full" />
-                                                <div className="bg-accent size-1 rounded-full" />
-                                            </div>
-                                            <span>{theme.label}</span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    </div>
                 </div>
             </div>
 
             {modalConfigs?.map(({ id, title, isOpen, onClose, content }) => (
                 <dialog key={id} id={id} className={`modal ${isOpen ? "modal-open" : ""}`}>
                     <div className={`modal-box ${
-                        id === 'monster_modal'
-                            ? 'w-[98vw] max-w-[98vw] xl:w-[94vw] xl:max-w-[94vw] 2xl:w-[92vw] 2xl:max-w-[1750px] h-[90vh]'
-                            : id === 'import_modal' || id === 'extra_modal'
+                        id === 'import_modal' || id === 'extra_modal'
                             ? 'w-11/12 max-w-[95vw] sm:max-w-[90vw] lg:max-w-[85vw] 2xl:max-w-350 h-[88vh]'
                             : id === 'connect_modal'
                             ? 'w-11/12 max-w-[95vw] sm:max-w-2xl md:max-w-3xl lg:max-w-4xl max-h-[88vh]'

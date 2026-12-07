@@ -103,11 +103,11 @@ export default function MocBar() {
 
                     <div className="flex items-center gap-2">
                         <label className="label">
-                            <span className="label-text font-bold text-success">{transI18n("floor")}:{" "}</span>
+                            <span className="label-text font-bold text-warning">{transI18n("floor")}:{" "}</span>
                         </label>
                         <select
                             value={moc_config.challenge_id}
-                            className="select select-success"
+                            className="select select-warning"
                             onChange={(e) => setMocConfig({
                                 ...moc_config,
                                 challenge_id: Number(e.target.value)
@@ -122,11 +122,11 @@ export default function MocBar() {
 
                     <div className="flex items-center gap-2">
                         <label className="label">
-                            <span className="label-text font-bold text-success">{transI18n("side")}:{" "}</span>
+                            <span className="label-text font-bold text-warning">{transI18n("side")}:{" "}</span>
                         </label>
                         <select
                             value={moc_config.floor_side}
-                            className="select select-success"
+                            className="select select-warning"
                             onChange={(e) => setMocConfig({ ...moc_config, floor_side: e.target.value })}
                         >
                             <option value={0} disabled={true}>{transI18n("selectSide")}</option>
@@ -142,7 +142,7 @@ export default function MocBar() {
                         <label className="label cursor-pointer">
                             <span
                                 onClick={() => setMocConfig({ ...moc_config, use_cycle_count: !moc_config.use_cycle_count })}
-                                className="label-text font-bold text-success cursor-pointer"
+                                className="label-text font-bold text-warning cursor-pointer"
                             >
                                 {transI18n("useCycleCount")} {" "}
                             </span>
@@ -150,12 +150,12 @@ export default function MocBar() {
                                 type="checkbox"
                                 checked={moc_config.use_cycle_count}
                                 onChange={(e) => setMocConfig({ ...moc_config, use_cycle_count: e.target.checked })}
-                                className="checkbox checkbox-primary"
+                                className="checkbox checkbox-warning"
                             />
                         </label>
                     </div>
                 </div>
-                <div className="label-text font-bold text-success mb-2">{transI18n("stageId")}: {moc_config?.stage_id}</div>
+                <div className="label-text font-bold text-warning mb-2">{transI18n("stageId")}: {moc_config?.stage_id}</div>
 
                 <div className="pt-3 border-t border-base-content/10 space-y-2">
                     <div className="flex items-center space-x-2">
@@ -163,11 +163,11 @@ export default function MocBar() {
                             type="checkbox"
                             checked={moc_config.use_turbulence_buff}
                             onChange={(e) => setMocConfig({ ...moc_config, use_turbulence_buff: e.target.checked })}
-                            className="checkbox checkbox-primary"
+                            className="checkbox checkbox-warning"
                         />
                         <span
                             onClick={() => setMocConfig({ ...moc_config, use_turbulence_buff: !moc_config.use_turbulence_buff })}
-                            className="font-bold text-success cursor-pointer">
+                            className="font-bold text-warning cursor-pointer">
                             {transI18n("useTurbulenceBuff")}
                         </span>
                     </div>
@@ -206,7 +206,7 @@ export default function MocBar() {
 
                         return (
                             <div key={i} className="rounded-2xl border border-warning/25 bg-base-100/35 p-4 shadow-lg backdrop-blur-sm">
-                                <h2 className="text-2xl font-bold mb-4 text-info">{side.wave}</h2>
+                                <h2 className="text-2xl font-bold mb-4 text-warning">{side.wave}</h2>
 
                                 {targetEvent?.Invasion && (
                                     <VoracityCorrosionAlert
@@ -222,7 +222,7 @@ export default function MocBar() {
                                             <span className="text-xs font-bold text-base-content/70 uppercase tracking-wider">
                                                 LV.{targetEvent.Level}
                                             </span>
-                                            <h3 className="text-lg font-semibold text-info">{transI18n("wave")} {waveIndex + 1}</h3>
+                                            <h3 className="text-lg font-semibold text-warning">{transI18n("wave")} {waveIndex + 1}</h3>
                                         </div>
                                         <div className="flex flex-wrap gap-3 mt-2">
                                             {Object.values(wave).filter((id) => Boolean(id) && Number(id) !== 0).map((waveValue, enemyIndex) => (

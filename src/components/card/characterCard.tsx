@@ -77,7 +77,7 @@ function CharacterCard({ data, priority = false, compact = false }: CharacterCar
               src={`${process.env.CDN_URL}/${data.Image.AvatarIconPath}`}
               loading={priority ? "eager" : "lazy"}
               fetchPriority={priority ? "high" : "auto"}
-              className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+              className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
               alt={data.ID.toString()}
             />
           </div>
@@ -96,10 +96,10 @@ function CharacterCard({ data, priority = false, compact = false }: CharacterCar
 
         {level && (
           <div className={`absolute z-10 flex items-center gap-1 ${
-            compact ? "inset-x-0 bottom-0 justify-center" : "bottom-1 left-1"
+            compact ? "inset-x-0 bottom-[9px] justify-center" : "bottom-1 left-1"
           }`}>
             <span className={`rounded bg-black/0 font-bold text-white shadow-xs ${
-              compact ? "px-1 py-1.5 text-[9px] font-mono" : "px-2.5 py-0.2 text-[10px] font-mono"
+              compact ? "px-1 text-[18px] font-mono leading-none drop-shadow-[0_1px_2px_rgba(0,0,0,1)]" : "px-2.5 py-0.2 text-[10px] font-mono"
             }`}>
               {compact ? `Lv. ${level}` : level}
             </span>
@@ -122,7 +122,7 @@ function CharacterCard({ data, priority = false, compact = false }: CharacterCar
             height={28}
             unoptimized
             src={getDamageTypeIconPath(data.DamageType)}
-            className={`absolute top-1 left-1 z-10 ${compact ? "w-4 h-4" : "w-6 h-6"} object-contain drop-shadow-sm`}
+            className={`absolute top-1 left-1 z-10 ${compact ? "h-5 w-5" : "w-6 h-6"} object-contain drop-shadow-sm`}
             alt={data.DamageType.toLowerCase()}
           />
         )}
