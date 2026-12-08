@@ -463,7 +463,7 @@ export default function ActionBar() {
 
             {isProfileDropdownOpen && (
               <div
-                className="absolute top-full left-0 z-50 p-2.5 shadow-2xl bg-base-100 rounded-2xl w-72 sm:w-80 mt-2 border border-base-300 max-h-96 overflow-y-auto overflow-x-hidden flex flex-col flex-nowrap space-y-2 animate-in fade-in zoom-in-95 duration-100"
+                className="hsr-dropdown-menu absolute top-full left-0 z-50 p-2.5 w-72 sm:w-80 mt-2 max-h-96 overflow-y-auto overflow-x-hidden flex flex-col flex-nowrap space-y-2 animate-in fade-in zoom-in-95 duration-100"
               >
                 {listProfile.length > 2 && (
                   <div className="flex items-center justify-between px-2 pt-0.5 pb-1 text-[11px] text-base-content/60 border-b border-base-300/60 shrink-0">
@@ -732,7 +732,7 @@ export default function ActionBar() {
 
           {isActionsDropdownOpen && (
             <ul
-              className="absolute top-full right-0 z-50 menu p-2 shadow-2xl bg-base-100 rounded-2xl w-56 mt-2 border border-base-300 space-y-1 animate-in fade-in zoom-in-95 duration-100"
+              className="hsr-dropdown-menu absolute top-full right-0 z-50 menu p-2 w-56 mt-2 space-y-1 animate-in fade-in zoom-in-95 duration-100"
             >
               {navTabs.map((tab) => {
                 return (
@@ -772,7 +772,7 @@ export default function ActionBar() {
           return (
             <dialog key={id} id={id} className={`modal ${isOpen ? "modal-open" : ""}`}>
               <div
-                className={`modal-box flex flex-col bg-base-100 text-base-content border border-base-300 shadow-2xl p-0 overflow-hidden ${
+                className={`modal-box hsr-menu-panel flex flex-col bg-base-100 text-base-content border border-base-300 shadow-2xl p-0 overflow-hidden ${
                   isManageProfiles
                     ? "w-[96vw] sm:w-11/12 max-w-6xl h-[85vh] max-h-[85vh] sm:h-[88vh] sm:max-h-[90vh] rounded-2xl sm:rounded-3xl"
                     : "w-[96vw] sm:w-11/12 max-w-[96vw] sm:max-w-[88vw] max-h-[85vh] sm:max-h-[90vh] rounded-2xl"
@@ -802,7 +802,7 @@ export default function ActionBar() {
         })}
 
         <dialog id="delete_profile_confirm_modal" className="modal modal-bottom sm:modal-middle">
-          <div className="modal-box max-w-md bg-base-100 border border-white/10 shadow-2xl rounded-2xl p-6 overflow-hidden relative">
+          <div className="modal-box hsr-menu-panel max-w-md p-6 overflow-hidden relative">
             <div className="relative z-10 text-center space-y-4">
               <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto shadow-[0_0_20px_rgba(244,63,94,0.2)]">
                 <Trash2 className="w-6 h-6 stroke-[1.75]" />
@@ -847,7 +847,7 @@ export default function ActionBar() {
 
         {confirmDropdownBatchOpen && (
           <dialog open className="modal modal-open modal-bottom sm:modal-middle">
-            <div className="modal-box max-w-md bg-base-100 border border-white/10 shadow-2xl rounded-2xl p-6 overflow-hidden relative">
+            <div className="modal-box hsr-menu-panel max-w-md p-6 overflow-hidden relative">
               <div className="relative z-10 text-center space-y-4">
                 <div className="w-12 h-12 rounded-2xl bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto shadow-[0_0_20px_rgba(244,63,94,0.2)]">
                   <Trash2 className="w-6 h-6 stroke-[1.75]" />

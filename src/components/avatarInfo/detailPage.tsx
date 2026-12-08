@@ -114,24 +114,25 @@ export default function DetailPage() {
         const stat = characterStats?.[key]
         if (!stat) return null
         const bonus = stat.value - stat.base
-        const statName = key === "SPD"
-            ? "SPD"
-            : key === "CRITRate"
-                ? "CRIT Rate"
-                : key === "CRITDmg"
-                    ? "CRIT DMG"
-                    : stat.name
+        const statName = ({
+            HP: "HP",
+            ATK: "ATK",
+            DEF: "DEF",
+            SPD: "SPD",
+            CRITRate: "CRIT Rate",
+            CRITDmg: "CRIT DMG",
+        } as Record<string, string>)[key] ?? stat.name
 
         return (
-            <div key={key} className={`flex min-w-0 items-center justify-between gap-3 border-b border-base-content/10 py-1.5 text-xl even:bg-base-100/15 ${modalRow ? "hsr-stats-row" : ""}`}>
+            <div key={key} className={`flex min-w-0 items-center justify-between gap-3 text-xl ${modalRow ? "hsr-stats-row border-b border-base-content/10 py-1.5" : "hsr-character-stat-row"}`}>
                 <div className="flex min-w-0 items-center gap-1.5">
                     <Image
                         src={`${process.env.CDN_URL}/${stat.icon}`}
                         unoptimized
                         alt=""
-                        width={22}
-                        height={22}
-                        className="h-5 w-5 shrink-0 object-contain theme-stat-icon"
+                        width={24}
+                        height={24}
+                        className={`shrink-0 object-contain theme-stat-icon ${modalRow ? "h-4 w-4" : "h-6 w-6"}`}
                     />
                     <span className="truncate font-medium">{statName}</span>
                 </div>
@@ -230,15 +231,15 @@ export default function DetailPage() {
                 </section>
 
                 <aside className="flex min-w-0 flex-col gap-4 lg:-mt-2 lg:h-full lg:min-h-0">
-                    <section className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-transparent p-1">
-                        <div className="mb-1 border-b border-base-content/10 pb-1">
+                    <section className="hsr-character-details-panel flex min-h-0 flex-1 flex-col overflow-y-auto bg-transparent p-1">
+                        <div className="mb-1 pb-1">
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
                     <h2 className="flex items-center gap-2 truncate text-2xl font-bold leading-tight text-base-content">
                         <Star aria-hidden="true" className="h-5 w-5 shrink-0 text-base-content/65" />
                                         <ParseText locale={locale} text={getNameChar(locale, transI18n, avatarSelected)} />
                                     </h2>
-                                    <div className="mt-1 flex items-center gap-2 rounded-sm border border-white/15 bg-white/10 px-2 py-0.5 text-lg">
+                                    <div className="hsr-character-path mt-1 flex items-center gap-2 rounded-sm px-2 py-0.5 text-xl">
                                         {baseType?.[avatarSelected.BaseType]?.Icon && (
                                             <Image
                                                 src={`${process.env.CDN_URL}/${baseType[avatarSelected.BaseType].Icon}`}
@@ -249,7 +250,7 @@ export default function DetailPage() {
                                                 className="h-7 w-7 object-contain"
                                             />
                                         )}
-                                        <span className="font-medium text-base-content/70">
+                                        <span className="font-medium">
                                             {transI18n(avatarSelected.BaseType.toLowerCase())}
                                         </span>
                                     </div>
@@ -285,7 +286,7 @@ export default function DetailPage() {
                                     />
                                 )}
                             </div>
-                            <div className="mt-0.5 border-b border-base-content/30 pb-1 text-xl font-semibold text-base-content/90">
+                            <div className="mt-0.5 border-b border-base-content/30 pb-1 text-2xl font-semibold text-base-content/90">
                                 Lv. {userAvatar.level} / 80
                             </div>
                         </div>
@@ -365,7 +366,7 @@ export default function DetailPage() {
                             </div>
                         ) : (
                             <>
-                                <div className="mb-1 mt-1 grid grid-cols-2 rounded-full bg-base-100/20 p-1 text-base font-semibold">
+                                <div className="hsr-character-tabs mb-1 mt-1 grid grid-cols-2 rounded-full p-1 text-lg font-semibold">
                                     {(["stats", "ability"] as const).map((tab) => (
                                         <button
                                             key={tab}
@@ -374,19 +375,19 @@ export default function DetailPage() {
                                             onClick={() => setDetailTab(tab)}
                                             className={`rounded-full px-3 py-1 transition-colors ${
                                                 detailTab === tab
-                                                ? "bg-[#e7e8eb] text-[#20232a] shadow-sm"
-                                                    : "text-base-content/55 hover:text-base-content"
+                                                ? "hsr-character-tab-active shadow-sm"
+                                                    : "hsr-character-tab-inactive transition-colors"
                                             }`}
                                         >
                                             {transI18n(tab)}
                                         </button>
                                     ))}
                                 </div>
-                                <div className="mt-1 space-y-2 border-t border-base-content/10 pt-1.5">
+                                <div className="hsr-character-controls mt-1 space-y-2 pt-1.5">
                                     {avatarSelected.Enhanced && (
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="flex items-center gap-1.5 text-[11px] font-semibold">
-                                                <Sparkles className="h-3.5 w-3.5 text-accent" />
+                                                <Sparkles className="h-3.5 w-3.5" />
                                                 {transI18n("enhancement")}
                                             </span>
                                             <select
@@ -402,7 +403,7 @@ export default function DetailPage() {
                                                         }
                                                     })
                                                 }}
-                                                className="select select-xs select-bordered max-w-36 rounded-lg bg-base-200/50"
+                                                className="hsr-character-select select select-xs select-bordered max-w-36 rounded-lg"
                                             >
                                                 <option value="">{transI18n("origin")}</option>
                                                 {Object.keys(avatarSelected.Enhanced).map((key) => (
@@ -420,7 +421,7 @@ export default function DetailPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => setIsStatsModalOpen(true)}
-                                                    className="ml-auto mt-1 flex h-8 w-[55%] items-center justify-center rounded-full border border-white/45 bg-white/5 px-4 text-lg font-semibold text-base-content/90 transition hover:bg-white/15"
+                                                    className="hsr-character-details-button ml-auto mt-1 flex h-9 w-[55%] items-center justify-center rounded-full px-4 text-lg font-semibold transition"
                                                 >
                                                     {transI18n("detailStats")}
                                                 </button>
@@ -502,7 +503,7 @@ export default function DetailPage() {
 
             {isStatsModalOpen && (
                 <dialog className="modal modal-open hsr-stats-dialog z-9995" open aria-labelledby="detail-stats-title">
-                    <div className="modal-box hsr-stats-panel flex h-[min(60vh,576px)] min-h-[400px] w-[min(72vw,1124px)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-tl-none rounded-tr-[42px] rounded-br-sm rounded-bl-sm border border-white/70 p-0 shadow-2xl">
+                    <div className="modal-box hsr-menu-panel hsr-stats-panel flex h-[min(60vh,576px)] min-h-[400px] w-[min(72vw,1124px)] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-tl-none rounded-tr-[42px] rounded-br-sm rounded-bl-sm border border-white/70 p-0 shadow-2xl">
                         <div className="flex shrink-0 items-center justify-between border-b border-black/15 px-6 pb-3 pt-5 sm:px-10 sm:pt-7">
                             <h3 id="detail-stats-title" className="text-2xl font-bold sm:text-[2.1rem]">{transI18n("detailStats")}</h3>
                             <button
@@ -546,10 +547,10 @@ export default function DetailPage() {
 
             {isArtModalOpen && (
                 <dialog className="modal modal-open z-9995 animate-in fade-in duration-200 p-2 sm:p-4" open aria-labelledby="character-art-title">
-                    <div className="modal-box flex h-[92dvh] max-h-[92dvh] w-[96vw] max-w-[1440px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#070c18]/95 p-0 text-base-content shadow-2xl shadow-black/60 backdrop-blur-xl">
-                        <div className="flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0b1322]/90 px-4 py-3 sm:px-6">
+                    <div className="modal-box hsr-menu-panel flex h-[92dvh] max-h-[92dvh] w-[96vw] max-w-[1440px] flex-col overflow-hidden p-0 text-[#202630]">
+                        <div className="flex shrink-0 items-center justify-between border-b border-[#343b47] px-4 py-3 sm:px-6">
                             <div className="flex min-w-0 items-center gap-3">
-                                <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-white/5">
+                                <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-black/20 bg-white/60">
                                     <Image
                                         src={`${process.env.CDN_URL}/${avatarSelected.Image.AvatarIconPath}`}
                                         alt=""
@@ -560,10 +561,10 @@ export default function DetailPage() {
                                     />
                                 </span>
                                 <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                    <h3 id="character-art-title" className="truncate text-base font-bold text-white sm:text-lg">
+                                    <h3 id="character-art-title" className="truncate text-base font-bold sm:text-lg">
                                         <ParseText locale={locale} text={getNameChar(locale, transI18n, avatarSelected)} />
                                     </h3>
-                                    <span className="rounded-full border border-amber-300/25 bg-amber-300/10 px-2.5 py-1 text-[10px] font-bold tracking-wide text-amber-200">
+                                    <span className="rounded-full border border-[#777b84] bg-[#b7b8bc] px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#202630]">
                                         {calcRarity(avatarSelected.Rarity)}★
                                     </span>
                                 </div>
@@ -572,7 +573,7 @@ export default function DetailPage() {
                                 type="button"
                                 aria-label={transI18n("cancel")}
                                 onClick={() => setIsArtModalOpen(false)}
-                                className="btn btn-sm btn-circle border border-white/10 bg-white/5 text-white/70 hover:border-white/20 hover:bg-white/10 hover:text-white"
+                                className="btn btn-sm btn-circle border border-[#777b84] bg-white/60 text-[#202630] hover:bg-white"
                             >
                                 <X className="h-4 w-4" />
                             </button>
@@ -602,7 +603,7 @@ export default function DetailPage() {
                                 </div>
                             </section>
 
-                            <nav aria-label="Character artwork" className="flex shrink-0 gap-2 overflow-x-auto border-t border-white/10 bg-[#09111f]/95 p-2.5 sm:p-3 lg:w-60 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:border-l lg:border-t-0 lg:p-4">
+                            <nav aria-label="Character artwork" className="flex shrink-0 gap-2 overflow-x-auto border-t border-[#343b47] bg-[#d7d7da] p-2.5 sm:p-3 lg:w-60 lg:flex-col lg:overflow-y-auto lg:overflow-x-hidden lg:border-l lg:border-t-0 lg:p-4">
                                 {artOptions.map(({ value, label, Icon }) => {
                                     const isSelected = artType === value
                                     return (
@@ -613,14 +614,14 @@ export default function DetailPage() {
                                             onClick={() => setArtType(value)}
                                             className={`group flex min-w-[8.5rem] flex-1 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all duration-200 lg:min-w-0 lg:flex-none lg:px-3 lg:py-3 ${
                                                 isSelected
-                                                    ? "border-sky-200/40 bg-sky-300/10 text-white shadow-[0_0_24px_rgba(56,189,248,0.1)]"
-                                                    : "border-white/5 bg-white/[0.025] text-white/65 hover:border-white/15 hover:bg-white/[0.06] hover:text-white"
+                                                    ? "border-[#343b47] bg-[#b7b8bc] text-[#202630] shadow-sm"
+                                                    : "border-[#96989e] bg-white/55 text-[#343b47] hover:bg-white"
                                             }`}
                                         >
                                             <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg border ${
                                                 isSelected
-                                                    ? "border-sky-200/25 bg-sky-300/10 text-sky-100"
-                                                    : "border-white/10 bg-black/10 text-white/60 group-hover:text-white"
+                                                    ? "border-[#777b84] bg-[#d7d7da] text-[#202630]"
+                                                    : "border-[#b7b8bc] bg-white/60 text-[#343b47]"
                                             }`}>
                                                 <Icon className="h-4 w-4" />
                                             </span>

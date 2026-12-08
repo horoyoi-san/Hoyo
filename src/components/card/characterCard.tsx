@@ -39,7 +39,7 @@ function CharacterCard({ data, priority = false, compact = false }: CharacterCar
   return (
     <div
       className={`group relative flex flex-col items-center ${
-        compact ? "rounded-lg" : "rounded-xl"
+        compact ? "rounded-sm" : "rounded-xl"
       } overflow-hidden ${
         compact ? "border-0 bg-transparent" : "border border-base-content/10 bg-base-100"
       } shadow-sm hover:shadow-md cursor-pointer select-none h-full`}

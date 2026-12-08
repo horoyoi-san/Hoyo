@@ -53,9 +53,6 @@ export default function LightconeDetailPage() {
     const rankData = detail?.Skills.Level[String(lightcone?.rank ?? 1)];
     const pathName = detail ? transI18n(detail.BaseType.toLowerCase()).replace(/^the\s+/i, "") : "";
     const matchesPath = Boolean(detail && avatarSelected?.BaseType === detail.BaseType);
-    const pathRestriction = locale.startsWith("th")
-        ? `เอฟเฟกต์นี้ใช้ได้เฉพาะตัวละครสาย${pathName}`
-        : `The following effects only work on characters of the Path of ${pathName}.`;
     const abilityText = detail
         ? replaceByParam(getLocaleName(locale, detail.Skills.Desc), rankData?.Param)
         : "";
@@ -163,7 +160,7 @@ export default function LightconeDetailPage() {
                 </div>
             </section>
 
-            <aside className="relative flex min-w-0 flex-col gap-1.5 pb-20 pt-3 text-base lg:absolute lg:right-0 lg:top-0 lg:bottom-0 lg:z-20 lg:w-[21rem] xl:w-[25rem]">
+            <aside className="hsr-lightcone-panel relative flex min-w-0 flex-col gap-1 pb-20 pt-3 text-lg lg:absolute lg:right-0 lg:top-0 lg:bottom-0 lg:z-20 lg:w-[21rem] xl:w-[25rem]">
                 <div className="flex items-center justify-between gap-3">
                     <h1 className="min-w-0 truncate text-3xl font-bold leading-tight">
                         {detail ? getLocaleName(locale, detail.Name) : transI18n("noLightconeEquipped")}
@@ -171,7 +168,7 @@ export default function LightconeDetailPage() {
                     {detail && <LockKeyhole aria-hidden="true" className="h-6 w-6 shrink-0 text-white/85" />}
                 </div>
                 {detail && baseType[detail.BaseType] && (
-                    <div className="flex items-center gap-2 rounded-sm bg-white/10 px-2.5 py-1.5 text-base">
+                    <div className="hsr-character-path flex items-center gap-2 rounded-sm px-2.5 py-1 text-xl">
                         <Image
                             src={`${process.env.CDN_URL}/${baseType[detail.BaseType].Icon}`}
                             alt=""
@@ -199,7 +196,7 @@ export default function LightconeDetailPage() {
                     ))}
                 </div>
 
-                <div className="flex items-center justify-between border-b border-white/35 pb-2 text-lg text-white/85">
+                <div className="flex items-center justify-between border-b border-white/35 pb-2 text-2xl text-white/85">
                     <span>Lv. {lightcone?.level ?? 1} /80</span>
                 </div>
                 {isLevelSettingsOpen ? (
@@ -228,7 +225,7 @@ export default function LightconeDetailPage() {
                     )
                 ) : (
                     <>
-                        <div className="mt-2 border-y border-white/30 text-lg">
+                        <div className="mt-2 text-lg">
                             {[
                                 ["HP", transI18n("hp")],
                                 ["ATK", transI18n("atk")],
@@ -236,7 +233,7 @@ export default function LightconeDetailPage() {
                             ].map(([key, label]) => {
                                 const icon = mappingStats[statIcons[key as keyof typeof statIcons]]?.icon;
                                 return (
-                                    <div key={key} className="flex h-10 items-center justify-between gap-2 border-b border-white/10 last:border-b-0">
+                                    <div key={key} className="hsr-side-stat-row flex items-center justify-between gap-2">
                                         <span className="flex min-w-0 items-center gap-2">
                                             {icon && (
                                                 <Image
@@ -248,7 +245,7 @@ export default function LightconeDetailPage() {
                                                     className="h-5 w-5 object-contain"
                                                 />
                                             )}
-                                            <span className="uppercase">{label}</span>
+                                        <span className="uppercase">{label}</span>
                                         </span>
                                         <span className="font-mono">{Math.round(statValues[key] ?? 0).toLocaleString()}</span>
                                     </div>
@@ -256,10 +253,13 @@ export default function LightconeDetailPage() {
                             })}
                         </div>
 
-                        <p className="mt-3 border-t border-white/25 pt-2 text-xl font-semibold text-white/85">{transI18n("lightconeAbility")}</p>
+                <div className="mt-2 flex items-center gap-3 text-2xl font-semibold text-white/90">
+                    <p className="shrink-0">{transI18n("lightconeAbility")}</p>
+                    <span aria-hidden="true" className="h-px flex-1 bg-white/35" />
+                </div>
                         {detail && lightcone && (
-                            <div className="max-h-[min(38vh,24rem)] overflow-y-auto pr-2 text-base leading-relaxed text-white/90">
-                                <div className="mb-3 grid grid-cols-2 items-end gap-x-4 gap-y-1 text-sm text-white/80">
+                            <div className="max-h-[min(38vh,24rem)] overflow-y-auto pr-2 text-xl leading-[1.35] text-white/90">
+                                <div className="mb-2 grid grid-cols-2 items-end gap-x-3 gap-y-1 text-lg text-white/85">
                                     <div className="flex min-h-10 items-center gap-2 leading-tight">
                                         {baseType[detail.BaseType]?.Icon && (
                                             <Image
@@ -280,7 +280,7 @@ export default function LightconeDetailPage() {
                                             aria-label={transI18n("superimpositionRank")}
                                             value={lightcone.rank}
                                             onChange={(event) => updateLightcone({ rank: Number(event.target.value) })}
-                                            className="select select-sm h-9 min-h-0 w-full rounded-md border border-white/60 bg-[#101522]/90 px-3 py-0 text-base text-white shadow-[0_2px_10px_rgba(0,0,0,0.3)]"
+                                            className="hsr-character-select select select-sm h-8 min-h-0 w-full rounded-md border px-3 py-0 text-base shadow-[0_2px_10px_rgba(0,0,0,0.3)]"
                                         >
                                             {Array.from({ length: Math.min(detail.MaxRank, 5) }, (_, index) => index + 1).map((rank) => (
                                                 <option key={rank} value={rank}>S{rank}</option>
@@ -288,12 +288,16 @@ export default function LightconeDetailPage() {
                                         </select>
                                     </label>
                                 </div>
-                                <p className="mb-2 text-lg font-semibold text-white">{getLocaleName(locale, detail.Skills.Name)}</p>
-                                <p className={`mb-2 text-base font-semibold ${matchesPath ? "text-emerald-300" : "text-white/75"}`}>
-                                    {pathRestriction}
+                                <p className="mb-1.5 text-xl font-semibold text-white">{getLocaleName(locale, detail.Skills.Name)}</p>
+                                <p className={`mb-1.5 text-lg font-semibold ${matchesPath ? "text-emerald-300" : "text-white/75"}`}>
+                                    {locale.startsWith("th") ? (
+                                        <>เอฟเฟกต์นี้ใช้ได้เฉพาะตัวละครสาย<span className="text-orange-400">{pathName}</span></>
+                                    ) : (
+                                        <>The following effects only work on characters of the Path of <span className="text-orange-400">{pathName}</span>.</>
+                                    )}
                                 </p>
                                 <div
-                                    className={`text-lg leading-[1.45] ${matchesPath ? "text-emerald-300" : "text-white/85"}`}
+                                    className={`text-xl leading-[1.35] ${matchesPath ? "text-emerald-300" : "text-white/85"}`}
                                     dangerouslySetInnerHTML={{ __html: abilityText }}
                                 />
                             </div>
@@ -305,7 +309,7 @@ export default function LightconeDetailPage() {
                     <button
                         type="button"
                         onClick={openPicker}
-                        className="btn btn-md h-12 min-h-0 flex-1 rounded-full border border-white/80 bg-white/90 px-4 text-base font-bold text-black shadow-[0_4px_18px_rgba(0,0,0,0.35)] hover:bg-white"
+                        className="hsr-menu-button btn btn-md h-11 min-h-0 flex-1 rounded-full px-4 text-base font-bold"
                     >
                         {transI18n("equipLightcone")}
                     </button>
@@ -316,7 +320,7 @@ export default function LightconeDetailPage() {
                         title={transI18n("lightconeSettings")}
                         disabled={!lightcone}
                         onClick={() => setIsLevelSettingsOpen((show) => !show)}
-                        className="btn btn-md h-12 min-h-0 flex-1 rounded-full border border-white/80 bg-white px-4 text-base font-bold text-black shadow-[0_4px_18px_rgba(0,0,0,0.35)] hover:bg-white disabled:opacity-40"
+                        className="hsr-menu-button btn btn-md h-11 min-h-0 flex-1 rounded-full px-4 text-base font-bold disabled:opacity-40"
                     >
                         {transI18n("level")}
                     </button>

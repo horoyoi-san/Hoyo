@@ -160,7 +160,7 @@ export default function QuickViewBubble() {
           className="modal modal-open z-9995"
           open
         >
-          <div className="modal-box w-11/12 max-w-4xl max-h-[90vh] flex flex-col bg-base-100 text-base-content border border-base-content/10 shadow-2xl rounded-2xl p-0 overflow-hidden">
+          <div className="modal-box hsr-menu-panel w-11/12 max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
             <div className="sticky top-0 z-20 flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-base-content/10 bg-base-100 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-1.5 h-5 bg-linear-to-b from-primary to-accent rounded-full" />

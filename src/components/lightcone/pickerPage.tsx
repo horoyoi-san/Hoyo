@@ -327,20 +327,20 @@ export default function LightconePickerPage() {
                 </div>
             </section>
 
-            <aside className="absolute bottom-[5.5rem] left-5 right-5 top-[9rem] overflow-y-auto text-sm sm:left-auto sm:right-8 sm:top-[4.5rem] sm:w-[23rem]">
+            <aside className="hsr-lightcone-panel absolute bottom-[5.5rem] left-5 right-5 top-[9rem] overflow-y-auto text-base sm:left-auto sm:right-8 sm:top-[4.5rem] sm:w-[23rem]">
                 <div className="grid grid-cols-[minmax(0,1fr)_20px_minmax(0,1fr)] items-start gap-1.5">
                     <div className="min-w-0">
                         <p className="line-clamp-2 min-h-8 font-semibold leading-tight">
                             {selectedDetail ? getLocaleName(locale, selectedDetail.Name) : transI18n("noLightconeEquipped")}
                         </p>
-                        <p className="mt-1 text-white/70">Lv. {selectedItem?.level ?? 1} /80</p>
+                            <p className="mt-1 text-sm text-white/75">Lv. {selectedItem?.level ?? 1} /80</p>
                     </div>
                     <span className="pt-2 text-center text-lg font-bold text-white/80">›</span>
                     <div className="min-w-0">
                         <p className="line-clamp-2 min-h-8 font-semibold leading-tight">
                             {currentDetail ? getLocaleName(locale, currentDetail.Name) : transI18n("noLightconeEquipped")}
                         </p>
-                        <p className="mt-1 text-white/70">Lv. {currentLightcone?.level ?? 1} /80</p>
+                            <p className="mt-1 text-sm text-white/75">Lv. {currentLightcone?.level ?? 1} /80</p>
                     </div>
                 </div>
 
@@ -358,20 +358,20 @@ export default function LightconePickerPage() {
                     </div>
                 )}
 
-                <div className="mt-3 border-y border-white/35">
+                <div className="mt-2">
                     {(["ATK", "DEF", "HP"] as const).map((key) => {
                         const iconKey = key === "ATK" ? "AttackDelta" : key === "DEF" ? "DefenceDelta" : "HPDelta";
                         const icon = mappingStats[iconKey].icon;
                         return (
-                            <div key={key} className="grid h-7 grid-cols-[minmax(0,1fr)_auto_18px_auto] items-center gap-1 border-b border-white/10 text-[13px] last:border-b-0">
-                                <span className="flex items-center gap-1">
+                            <div key={key} className="hsr-side-stat-row grid grid-cols-[minmax(0,1fr)_auto_24px_auto] items-center gap-1.5">
+                                <span className="flex items-center gap-1.5">
                                     <Image
                                         src={`${process.env.CDN_URL}/${icon}`}
                                         alt=""
-                                        width={16}
-                                        height={16}
+                                        width={20}
+                                        height={20}
                                         unoptimized
-                                        className="h-4 w-4 object-contain"
+                                        className="h-5 w-5 object-contain"
                                     />
                                     {key}
                                 </span>
@@ -383,7 +383,10 @@ export default function LightconePickerPage() {
                     })}
                 </div>
 
-                <p className="mt-1 text-[11px] font-semibold text-white/80">{transI18n("lightconeAbility")}</p>
+                <div className="mt-2 flex items-center gap-2 text-base font-semibold text-white/90">
+                    <p className="shrink-0">{transI18n("lightconeAbility")}</p>
+                    <span aria-hidden="true" className="h-px flex-1 bg-white/35" />
+                </div>
                 {selectedDetail && (
                     <div className="mt-1 max-h-[45vh] overflow-y-auto leading-[1.4] text-white/90">
                         <div className="mb-1 flex items-center gap-1 text-white/75">
@@ -402,7 +405,7 @@ export default function LightconePickerPage() {
                     aria-label={transI18n("rarity")}
                     value={inventoryRarityFilter ?? ""}
                     onChange={(event) => setInventoryRarityFilter(event.target.value ? Number(event.target.value) : null)}
-                    className="h-7 min-w-[150px] rounded-full border border-white/80 bg-white/90 px-3 text-[11px] font-semibold text-black shadow-sm outline-none"
+                    className="h-9 min-w-[150px] rounded-full border border-white/80 bg-white/90 px-4 text-sm font-semibold text-black shadow-sm outline-none"
                 >
                     <option value="">{transI18n("rarity")}</option>
                     {[3, 4, 5].map((rarity) => <option key={rarity} value={rarity}>{rarity}★</option>)}
@@ -412,7 +415,7 @@ export default function LightconePickerPage() {
                     aria-label={transI18n("filter")}
                     title={transI18n("filter")}
                     onClick={() => setSortNewestFirst((current) => !current)}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border border-white/80 bg-white/90 shadow-sm"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-white/90 shadow-sm"
                 >
                     <Image
                         src="/theme/icon/icon-filter.png"
@@ -428,7 +431,7 @@ export default function LightconePickerPage() {
                         setIsPathFilterOpen(false);
                         setIsAddModalOpen(true);
                     }}
-                    className="flex h-7 items-center gap-1.5 rounded-full border border-white/80 bg-white/90 px-4 text-[11px] font-semibold text-black shadow-sm transition-colors hover:bg-white"
+                    className="flex h-9 items-center gap-1.5 rounded-full border border-white/80 bg-white/90 px-4 text-sm font-semibold text-black shadow-sm transition-colors hover:bg-white"
                 >
                     <Plus className="h-3.5 w-3.5" />
                     {transI18n("createNewLightcone")}
@@ -439,7 +442,7 @@ export default function LightconePickerPage() {
                 type="button"
                 disabled={!selectedItem || !userAvatar || !avatarProfile}
                 onClick={equipSelectedLightcone}
-                className="fixed bottom-5 right-5 z-10 h-7 w-[220px] rounded-full border border-white/80 bg-white/90 text-[11px] font-semibold text-black shadow-sm transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 sm:right-8"
+                className="fixed bottom-5 right-5 z-10 h-9 w-[220px] rounded-full border border-white/80 bg-white/90 text-sm font-semibold text-black shadow-sm transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 sm:right-8"
             >
                 {transI18n("equipLightcone")}
             </button>
@@ -454,33 +457,33 @@ export default function LightconePickerPage() {
                         if (event.target === event.currentTarget) setIsDeleteConfirmOpen(false);
                     }}
                 >
-                    <section className="w-full max-w-md overflow-hidden rounded-xl border border-amber-200/35 bg-[#111a2b]/95 text-white shadow-[0_20px_70px_rgba(0,0,0,0.65)]">
-                        <header className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-rose-300/30 bg-rose-400/10 text-rose-300">
+                    <section className="hsr-menu-panel w-full max-w-md overflow-hidden">
+                        <header className="flex items-center gap-3 border-b border-black/20 px-5 py-4">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/20 bg-black/5 text-[#202630]">
                                 <Trash2 className="h-5 w-5" />
                             </span>
-                            <h2 id="delete-lightcone-title" className="text-lg font-bold text-amber-100">
+                            <h2 id="delete-lightcone-title" className="text-lg font-bold text-[#202630]">
                                 {transI18n("confirmDelete")}
                             </h2>
                         </header>
                         <div className="px-5 py-5">
-                            <p className="text-sm leading-relaxed text-white/75">{transI18n("removeLightcone")}</p>
-                            <p className="mt-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 font-semibold text-white">
+                            <p className="text-sm leading-relaxed text-[#343b47]">{transI18n("removeLightcone")}</p>
+                            <p className="mt-2 border border-black/15 bg-white/50 px-3 py-2 font-semibold text-[#202630]">
                                 {getLocaleName(locale, selectedDetail.Name)}
                             </p>
                         </div>
-                        <footer className="flex justify-end gap-3 border-t border-white/10 bg-black/15 px-5 py-4">
+                        <footer className="flex justify-end gap-3 border-t border-black/20 bg-black/5 px-5 py-4">
                             <button
                                 type="button"
                                 onClick={() => setIsDeleteConfirmOpen(false)}
-                                className="h-10 min-w-24 rounded-full border border-white/25 bg-white/5 px-5 text-sm font-semibold text-white/85 transition-colors hover:bg-white/10"
+                                className="hsr-menu-button h-10 min-w-24 rounded-full px-5 text-sm font-semibold transition-colors"
                             >
                                 {transI18n("cancel")}
                             </button>
                             <button
                                 type="button"
                                 onClick={deleteSelectedLightcone}
-                                className="h-10 min-w-24 rounded-full border border-rose-300/70 bg-rose-400 px-5 text-sm font-bold text-slate-950 transition-colors hover:bg-rose-300"
+                                className="h-10 min-w-24 rounded-full border border-[#272d37] bg-[#4c5564] px-5 text-sm font-bold text-white transition-colors hover:bg-[#3b4350]"
                             >
                                 {transI18n("confirmDelete")}
                             </button>
@@ -491,7 +494,7 @@ export default function LightconePickerPage() {
 
             {isAddModalOpen && (
                 <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="create-lightcone-title">
-                    <div className="flex max-h-[82vh] w-full max-w-[640px] flex-col overflow-hidden rounded-lg border border-black/20 bg-[#e5e5e5] text-[#171717] shadow-2xl">
+                    <div className="hsr-menu-panel flex max-h-[82vh] w-full max-w-[640px] flex-col overflow-hidden rounded-lg text-[#171717]">
                         <div className="flex h-10 shrink-0 items-center justify-between border-b border-black/20 px-4">
                             <h2 id="create-lightcone-title" className="text-[17px] font-bold">{transI18n("createNewLightcone")}</h2>
                             <button
@@ -644,7 +647,7 @@ export default function LightconePickerPage() {
                             )}
                         </div>
 
-                        <footer className="flex shrink-0 justify-center gap-4 bg-[#252525] px-4 py-3">
+                        <footer className="flex shrink-0 justify-center gap-4 border-t border-black/15 bg-[#d9dce2] px-4 py-3">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -656,7 +659,7 @@ export default function LightconePickerPage() {
                                         setIsAddModalOpen(false);
                                     }
                                 }}
-                                className="h-7 min-w-[150px] rounded-full bg-white px-5 text-[11px] font-semibold text-black hover:bg-gray-100"
+                                className="hsr-menu-button h-7 min-w-[150px] rounded-full px-5 text-[11px] font-semibold"
                             >
                                 {transI18n("cancel")}
                             </button>
@@ -664,7 +667,7 @@ export default function LightconePickerPage() {
                                 type="button"
                                 disabled={!isPathFilterOpen && newLightconeId === null}
                                 onClick={isPathFilterOpen ? applyPathFilter : addSelectedLightcone}
-                                className="h-7 min-w-[150px] rounded-full bg-white px-5 text-[11px] font-semibold text-black hover:bg-gray-100 disabled:opacity-50"
+                                className="hsr-menu-button h-7 min-w-[150px] rounded-full px-5 text-[11px] font-semibold disabled:opacity-50"
                             >
                                 {transI18n("save")}
                             </button>

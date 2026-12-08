@@ -1,7 +1,7 @@
 import { PSConnectType } from "@/types"
 
 const FIREFLYGO_SYNC_URL = "http://localhost:21000/sync"
-const ROBINSR_SYNC_URL = "http://localhost:21000/srtools"
+const ROBINSR_SYNC_URL = "http://localhost:21000/SRTools"
 
 const PATH_SUFFIX: Record<string, string> = {
     [PSConnectType.March7thHoney]: "/sr-tools",

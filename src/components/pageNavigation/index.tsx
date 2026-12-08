@@ -36,7 +36,7 @@ export default function PageNavigation() {
   };
 
   return (
-    <div className="flex h-full w-full flex-col gap-4 px-3 py-4 md:px-1 md:py-6">
+      <div className="flex h-full w-full flex-col gap-4 px-3 py-4 md:px-1 md:py-6">
       {avatarSelected && (
         <div className="flex min-h-18 items-center gap-4.5 px-6">
           {baseType?.[avatarSelected.BaseType]?.Icon && (
@@ -50,10 +50,10 @@ export default function PageNavigation() {
             />
           )}
           <div className="min-w-0">
-            <p className="text-base font-semibold tracking-wide text-primary">
+            <p className="text-lg font-semibold tracking-wide text-primary md:text-xl">
               {transI18n(currentPath === "lightcone-picker" ? "lightconePicker" : currentPath === "lightcone" ? "lightcone" : currentPath === "monster-setting" ? "monsterSetting" : "characterInformation")}
             </p>
-            <p className="truncate text-sm font-medium text-base-content/85">
+            <p className="truncate text-base font-medium text-base-content/85 md:text-lg">
               {transI18n(avatarSelected.BaseType.toLowerCase())} / {getNameChar(locale, transI18n, avatarSelected)}
             </p>
           </div>
@@ -61,7 +61,7 @@ export default function PageNavigation() {
       )}
       <nav
         aria-label="Page navigation"
-        className="ml-2 mt-2 flex w-[calc(100%-3rem)] flex-col gap-3 md:ml-[136px] md:w-[calc(100%-9rem)] xl:w-[calc(100%-10rem)]"
+        className="ml-2 mt-2 flex w-[calc(100%-3rem)] flex-col gap-3 md:ml-[136px] md:w-[calc(100%-8rem)] xl:w-[calc(100%-8rem)]"
       >
         {detailMenu.map((item) => {
           const isLightconePage = item.path === "lightcone" && currentPath === "lightcone-picker";
@@ -74,7 +74,7 @@ export default function PageNavigation() {
                 navigate(item.path);
               }}
               aria-current={isActive ? "page" : undefined}
-                className={`flex w-full items-center gap-4 rounded-xl px-4 py-2 text-left text-lg font-semibold transition-colors ${
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-base font-semibold transition-colors md:text-lg ${
                 isActive
                   ? "bg-transparent text-primary"
                   : "bg-transparent text-base-content/75 hover:bg-base-100/10 hover:text-base-content"
@@ -83,7 +83,7 @@ export default function PageNavigation() {
               <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full ${isActive ? "border border-primary/80 bg-primary/10 shadow-[0_0_16px_rgba(255,220,140,0.2)]" : ""}`}>
                 <Image src={item.icon} alt="" width={36} height={36} className="h-9 w-9 object-contain" />
               </span>
-              <span>{transI18n(item.label)}</span>
+              <span className="whitespace-nowrap">{transI18n(item.label)}</span>
             </button>
           );
         })}

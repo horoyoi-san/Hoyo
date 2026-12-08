@@ -62,7 +62,7 @@ describe('buildConnectUrl', () => {
 
   it('keeps the built-in endpoints for FireflyGo and RobinSR', () => {
     assert.equal(buildConnectUrl('FireflyGo', 'ignored'), 'http://localhost:21000/sync');
-    assert.equal(buildConnectUrl('RobinSR', 'ignored'), 'http://localhost:21000/srtools');
+    assert.equal(buildConnectUrl('RobinSR', 'ignored'), 'http://localhost:21000/SRTools');
   });
 
   it('appends /query_connection for Collapse without doubling it', () => {

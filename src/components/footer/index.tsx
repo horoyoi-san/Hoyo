@@ -4,7 +4,7 @@ export default function Footer() {
             <div className="flex items-center gap-2">
                 <span>© {new Date().getFullYear()}</span>
                 <span>•</span>
-                <span className="font-semibold text-base-content/80">Stellaron SrTools</span>
+                <span className="font-semibold text-base-content/80">Stellaron SRTools</span>
             </div>
         </footer>
     )

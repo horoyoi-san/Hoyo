@@ -869,7 +869,7 @@ export default function ProfileManagerModal() {
                     onClick={() => setConfirmDeleteIndex(null)}
                 >
                     <div
-                        className="bg-base-100 max-w-md w-full rounded-2xl border border-white/15 p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 m-auto"
+                        className="hsr-menu-panel max-w-md w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150 m-auto"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center gap-3">
@@ -917,7 +917,7 @@ export default function ProfileManagerModal() {
                     onClick={() => setConfirmBatchOpen(false)}
                 >
                     <div
-                        className="bg-base-100 max-w-md w-full rounded-2xl border border-white/15 p-5 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 m-auto"
+                        className="hsr-menu-panel max-w-md w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150 m-auto"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-start gap-3">

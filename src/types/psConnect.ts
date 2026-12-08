@@ -1,5 +1,5 @@
 import { ExtraData } from "./extraData";
-import { FreeSRJson } from "./srtools";
+import { FreeSRJson } from "./SRTools";
 
 export enum PSConnectType {
   FireflyGo = "FireflyGo",

@@ -272,12 +272,12 @@ export default function RelicsInfo() {
           </div>
         </div>
 
-        <aside className="absolute right-0 top-0 bottom-24 z-20 hidden w-[min(25rem,calc(100vw-2rem))] overflow-y-auto pt-1 text-right text-lg text-white lg:block">
+        <aside className="hsr-lightcone-panel absolute right-0 top-0 bottom-24 z-20 hidden w-[min(25rem,calc(100vw-2rem))] overflow-y-auto pt-1 text-right text-xl text-white lg:block">
           {(["HP", "ATK", "DEF"] as const).map((key) => {
             const stat = relicStats?.[key];
             return stat ? (
-              <div key={key} className="flex h-11 items-center justify-between border-b border-white/15">
-                <span className="flex items-center gap-2">
+              <div key={key} className="hsr-side-stat-row flex items-center justify-between">
+                <span className="flex items-center gap-2 uppercase">
                   <Image src={`${process.env.CDN_URL}/${stat.icon}`} alt="" width={22} height={22} unoptimized className="h-[22px] w-[22px] object-contain" />
                   {stat.name}
                 </span>
@@ -285,20 +285,23 @@ export default function RelicsInfo() {
               </div>
             ) : null;
           })}
-          <p className="mt-5 border-b border-white/25 pb-2 text-left text-2xl font-semibold">{transI18n("setEffects")}</p>
+          <div className="mt-2 flex items-center gap-3 text-left text-2xl font-semibold">
+            <p className="shrink-0">{transI18n("setEffects")}</p>
+            <span aria-hidden="true" className="h-px flex-1 bg-white/35" />
+          </div>
           <div className="max-h-[55vh] overflow-y-auto text-left">
             {relicEffects.map((setEffect) => {
               const relicInfo = mapRelicSet[setEffect.key];
               if (!relicInfo) return null;
               return (
-                <div key={setEffect.key} className="py-2">
+                <div key={setEffect.key} className="py-1.5">
                   <p className="text-xl font-bold leading-snug text-amber-300">
                     {getLocaleName(locale, relicInfo.Name)} ({setEffect.count})
                   </p>
                   {Object.entries(relicInfo.Skills).map(([requireNum, value]) => {
                     if (Number(requireNum) > setEffect.count) return null;
                     return (
-                      <p key={requireNum} className="mt-2 text-lg leading-[1.45] text-emerald-300">
+                      <p key={requireNum} className="mt-1 text-xl leading-[1.3] text-emerald-300">
                         {replaceByParam(getLocaleName(locale, value.Desc), value.Param || [])}
                       </p>
                     );
@@ -336,7 +339,7 @@ export default function RelicsInfo() {
       </div>
 
       <dialog id="delete_relic_confirm_modal" className={`modal modal-bottom sm:modal-middle ${relicSlotToDelete ? "modal-open" : ""}`} open={Boolean(relicSlotToDelete)}>
-        <div className="modal-box max-w-md bg-base-100/95 border border-white/10 shadow-2xl rounded-2xl p-6 overflow-hidden relative">
+        <div className="modal-box hsr-menu-panel max-w-md p-6 overflow-hidden relative">
           <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-32 h-32 bg-rose-500/15 rounded-full" />
 
           <div className="relative z-10 text-center space-y-4">

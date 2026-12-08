@@ -26,23 +26,23 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Stellaron SrTools",
-  description: "Stellaron SrTools for Honkai: Star Rail",
+  title: "Stellaron SRTools",
+  description: "Stellaron SRTools for Honkai: Star Rail",
   icons: {
     icon: "/Stellaron_Hunters.png",
     apple: "/Stellaron_Hunters.png",
   },
   openGraph: {
-    title: "Stellaron SrTools",
-    description: "Stellaron SrTools for Honkai: Star Rail",
-    url: "https://srtools.punklorde.org",
-    siteName: "Stellaron SrTools",
+    title: "Stellaron SRTools",
+    description: "Stellaron SRTools for Honkai: Star Rail",
+    url: "https://SRTools.punklorde.org",
+    siteName: "Stellaron SRTools",
     images: [
       {
-        url: "https://srtools.punklorde.org/Stellaron_Hunters.png",
+        url: "https://SRTools.punklorde.org/Stellaron_Hunters.png",
         width: 128,
         height: 128,
-        alt: "Stellaron SrTools logo",
+        alt: "Stellaron SRTools logo",
       },
     ],
     locale: "en_US",
@@ -50,9 +50,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Stellaron SrTools",
-    description: "Stellaron SrTools for Honkai: Star Rail",
-    images: ["https://srtools.punklorde.org/Stellaron_Hunters.png"],
+    title: "Stellaron SRTools",
+    description: "Stellaron SRTools for Honkai: Star Rail",
+    images: ["https://SRTools.punklorde.org/Stellaron_Hunters.png"],
   },
 };
 

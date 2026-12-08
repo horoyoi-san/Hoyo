@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { mappingRelicSlot, mappingStats } from "@/constant/constant";
-import useCurrentDataStore from "@/stores/currentDataStore";
 import useDetailDataStore from "@/stores/detailDataStore";
 import useLocaleStore from "@/stores/localeStore";
 import useRelicMakerStore from "@/stores/relicMakerStore";
@@ -25,10 +24,16 @@ type RolledStat = {
 
 const MAX_SELECTED_SUB_STATS = 4;
 
+const getRelicStatLabel = (property: string) => {
+    const stat = mappingStats[property];
+    if (!stat) return property;
+    if (stat.unit === "%" && ["HP", "ATK", "DEF"].includes(stat.name)) return `${stat.name} Percentage`;
+    return stat.name;
+};
+
 export default function RelicMakerPage() {
     const router = useRouter();
     const transI18n = useTranslations("DataPage");
-    const avatarSelected = useCurrentDataStore((state) => state.avatarSelected);
     const locale = useLocaleStore((state) => state.locale);
     const { mapRelicSet, mainAffix, subAffix } = useDetailDataStore(
         useShallow((state) => ({
@@ -300,48 +305,66 @@ export default function RelicMakerPage() {
 
     return (
         <main className="bg-ambient-mesh fixed inset-0 z-[90] overflow-hidden text-white">
-            <header className="absolute left-5 top-4 z-10 sm:left-8 sm:top-3">
-                <p className="text-[11px] font-semibold text-amber-300">{transI18n("relicMaker")}</p>
-                <p className="mt-0.5 text-xs font-semibold">
-                    {avatarSelected ? getLocaleName(locale, avatarSelected.Name) : ""}
-                    {avatarSelected && ` · ${transI18n(slotIconMap[selectedRelicSlot]?.key || "HEAD")}`}
-                </p>
-            </header>
+            {!showSettings && <header className="absolute inset-x-0 top-0 z-20 flex h-[104px] items-center border-b border-white/10 bg-slate-950/45 px-8 backdrop-blur-md">
+                <div className="w-[27%] min-w-64">
+                    <div className="flex items-center gap-3">
+                        <Image src="/theme/icon/misc/IconAvatarRelic.png" alt="" width={48} height={48} unoptimized className="h-12 w-12 object-contain" />
+                        <div>
+                            <p className="text-base font-semibold text-amber-200">Synthesize</p>
+                            <p className="mt-0.5 text-lg font-semibold">Relic Crafting</p>
+                        </div>
+                    </div>
+                </div>
+                <div className="flex-1" />
+                <div className="flex w-[27%] min-w-64 justify-end">
+                    <button
+                        type="button"
+                        aria-label={transI18n("cancel")}
+                        onClick={handleBack}
+                        className="flex h-12 w-12 items-center justify-center transition-colors hover:bg-white/10"
+                    >
+                        <Image src="/theme/icon/misc/BtnCloseIcon.webp" alt="" width={38} height={38} unoptimized className="h-9 w-9 object-contain" />
+                    </button>
+                </div>
+            </header>}
 
-            <button
-                type="button"
-                aria-label={transI18n("cancel")}
-                onClick={handleBack}
-                className="absolute right-5 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-white/10 sm:right-8"
+            <section
+                className={`absolute inset-x-0 bottom-0 ${showSettings ? "top-0 overflow-hidden" : "top-[104px] overflow-hidden"}`}
+                style={showSettings ? { backgroundImage: "radial-gradient(ellipse at 46% 48%, rgba(190, 139, 110, 0.2), transparent 43%), radial-gradient(ellipse at 84% 64%, rgba(31, 125, 105, 0.18), transparent 40%)" } : undefined}
             >
-                <Image src="/theme/icon/arrow-back-1.png" alt="" width={24} height={24} unoptimized className="h-6 w-6 object-contain" />
-            </button>
-
-            <section className={`absolute inset-x-5 bottom-4 top-16 sm:inset-x-8 ${showSettings ? "overflow-y-auto" : "overflow-y-auto lg:overflow-hidden"}`}>
                 {showSettings ? (
-                    <div className="mx-auto grid min-h-full max-w-7xl gap-4 py-3 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
-                        <aside className="flex flex-col items-center rounded-xl border border-white/10 bg-black/20 p-4 text-center lg:sticky lg:top-3">
+                    <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(340px,27vw)_minmax(0,1fr)]">
+                        <aside className="flex min-h-0 flex-col items-center justify-center gap-5 px-8 py-8 text-center">
                             {selectedPart && (
-                                <Image
-                                    src={`${process.env.CDN_URL}/${selectedPart.Image.ItemFigureIconPath || selectedPart.Image.IconPath}`}
-                                    alt={getLocaleName(locale, selectedPart.Name)}
-                                    width={168}
-                                    height={168}
-                                    unoptimized
-                                    className="h-36 w-36 object-contain"
-                                />
+                                <div className="flex h-[min(27vw,300px)] w-[min(27vw,300px)] items-center justify-center rounded-full border border-amber-200/30 bg-[radial-gradient(circle,#f5c67b_0%,#d69d58_58%,rgba(70,51,54,0.22)_59%,transparent_72%)] shadow-[0_0_40px_rgba(236,191,121,0.2)]">
+                                    <Image
+                                        src={`${process.env.CDN_URL}/${selectedPart.Image.ItemFigureIconPath || selectedPart.Image.IconPath}`}
+                                        alt={getLocaleName(locale, selectedPart.Name)}
+                                        width={240}
+                                        height={240}
+                                        unoptimized
+                                        className="h-[72%] w-[72%] object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
+                                    />
+                                </div>
                             )}
-                            <p className="mt-2 text-base font-bold">{selectedSet ? getLocaleName(locale, selectedSet.Name) : ""}</p>
-                            <p className="text-sm text-white/65">{transI18n(slotIconMap[selectedRelicSlot]?.key || "HEAD")}</p>
+                            <div>
+                                <p className="text-xl font-semibold">{selectedSet ? getLocaleName(locale, selectedSet.Name) : ""}</p>
+                                <p className="mt-1 text-lg text-white/70">{transI18n(slotIconMap[selectedRelicSlot]?.key || "HEAD")}</p>
+                            </div>
                         </aside>
 
-                        <div className="space-y-3">
-                            <h1 className="text-center text-2xl font-bold sm:text-3xl">{transI18n("statsSelection")}</h1>
-                            <section className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
-                                <h2 className="bg-white/10 px-3 py-2.5 text-center text-base font-bold">{transI18n("mainStat")}</h2>
-                                <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-5 sm:px-8 lg:px-10 lg:pb-6 lg:pt-[86px]">
+                            <div className="shrink-0">
+                                <h1 className="flex items-center justify-center gap-3 text-3xl font-semibold sm:text-4xl">
+                                    {transI18n("statsSelection")}
+                                    <span aria-label="Info" title={transI18n("statsSelection")} className="text-2xl text-white/80">ⓘ</span>
+                                </h1>
+                                <div className="mt-2 h-px w-full bg-white/40" />
+                            </div>
+                            <section className="shrink-0 overflow-hidden border border-white/20 bg-slate-950/30">
+                                <h2 className="bg-white/15 px-3 py-1.5 text-center text-xl font-semibold sm:text-2xl">{transI18n("mainStat")}</h2>
+                                <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
                                     {mainStatOptions.map(([affixId, affix]) => {
-                                        const stat = mappingStats[affix.Property];
                                         const isSelected = selectedMainStat === affixId;
                                         return (
                                             <button
@@ -358,13 +381,13 @@ export default function RelicMakerPage() {
                                                         )
                                                     ));
                                                 }}
-                                                className={`flex min-h-12 items-center justify-between gap-3 border px-4 py-2.5 text-left text-base transition ${
+                                                className={`flex min-h-12 items-center justify-between gap-3 border border-white/35 px-3 py-2 text-left text-lg font-medium transition sm:text-xl ${
                                                     isSelected
-                                                        ? "border-amber-300 bg-amber-300/10 text-white"
-                                                        : "border-white/25 bg-black/20 text-white/80 hover:border-white/55"
+                                                        ? "bg-amber-300/10 text-white"
+                                                        : "bg-black/15 text-white/80 hover:border-white/65"
                                                 }`}
                                             >
-                                                <span>{stat ? `${stat.name}${stat.unit}` : affix.Property}</span>
+                                                <span>{getRelicStatLabel(affix.Property)}</span>
                                                 <span className={`h-5 w-5 shrink-0 rounded-full border ${
                                                     isSelected ? "border-amber-300 bg-amber-300 shadow-[inset_0_0_0_3px_rgba(15,23,42,1)]" : "border-white/35"
                                                 }`} />
@@ -374,13 +397,12 @@ export default function RelicMakerPage() {
                                 </div>
                             </section>
 
-                            <section className="overflow-hidden rounded-xl border border-white/10 bg-black/20">
-                                <h2 className="bg-white/10 px-3 py-2.5 text-center text-base font-bold">
+                            <section className="shrink-0 overflow-hidden border border-white/20 bg-slate-950/30">
+                                <h2 className="bg-white/15 px-3 py-1.5 text-center text-xl font-semibold sm:text-2xl">
                                     {transI18n("subStats")} ({displayedSubStatIds.length}/{MAX_SELECTED_SUB_STATS})
                                 </h2>
-                                <div className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-2 xl:grid-cols-3">
+                                <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
                                     {subStatOptions.map(([affixId, affix]) => {
-                                        const stat = mappingStats[affix.Property];
                                         const isSelected = displayedSubStatIds.includes(affixId);
                                         const isLimitReached = displayedSubStatIds.length >= MAX_SELECTED_SUB_STATS && !isSelected;
                                         return (
@@ -390,13 +412,13 @@ export default function RelicMakerPage() {
                                                 aria-pressed={isSelected}
                                                 disabled={isLimitReached}
                                                 onClick={() => toggleSubStat(affixId)}
-                                                className={`flex min-h-12 items-center justify-between gap-3 border px-4 py-2.5 text-left text-base transition ${
+                                                className={`flex min-h-12 items-center justify-between gap-3 border border-white/35 px-3 py-2 text-left text-lg font-medium transition sm:text-xl ${
                                                     isSelected
-                                                        ? "border-amber-300 bg-amber-300/10 text-white"
-                                                        : "border-white/25 bg-black/20 text-white/80 hover:border-white/55 disabled:cursor-not-allowed disabled:opacity-40"
+                                                        ? "bg-amber-300/10 text-white"
+                                                        : "bg-black/15 text-white/80 hover:border-white/65 disabled:cursor-not-allowed disabled:opacity-40"
                                                 }`}
                                             >
-                                                <span>{stat ? `${stat.name}${stat.unit}` : affix.Property}</span>
+                                            <span>{getRelicStatLabel(affix.Property)}</span>
                                                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center border ${
                                                     isSelected ? "border-amber-300 bg-amber-300 text-black" : "border-white/35"
                                                 }`}>{isSelected ? "✓" : ""}</span>
@@ -407,7 +429,7 @@ export default function RelicMakerPage() {
                             </section>
 
                             {displayedRolledStats && displayedRolledStats.length > 0 && (
-                                <section className="rounded-xl border border-white/10 bg-black/20 p-3">
+                                <section className="shrink-0 rounded-xl border border-white/10 bg-black/20 p-3">
                                     <h2 className="mb-2 text-center text-base font-bold">{transI18n("subStats")}</h2>
                                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                                         {displayedRolledStats.map((sub) => {
@@ -446,18 +468,26 @@ export default function RelicMakerPage() {
                                 </section>
                             )}
 
-                            <div className="flex flex-wrap justify-center gap-2 pb-3">
+                            <div className="mt-auto flex shrink-0 flex-wrap items-center justify-center gap-3 pb-1 pt-4">
+                                <button
+                                    type="button"
+                                    onClick={handleBack}
+                                    className="btn h-14 min-h-0 min-w-[220px] rounded-full border border-white/80 bg-white px-10 text-xl font-semibold text-slate-950 shadow-sm hover:bg-white/90"
+                                >
+                                    {transI18n("cancel")}
+                                </button>
+                                <div className="flex flex-wrap justify-center gap-3">
                                 <button
                                     type="button"
                                     onClick={randomizeStats}
-                                    className="btn h-11 min-h-0 rounded-full border border-blue-400/60 bg-black/20 px-6 text-base text-white hover:bg-white/10"
+                                    className="btn h-14 min-h-0 rounded-full border border-white/50 bg-slate-900/30 px-6 text-base text-white hover:bg-white/10"
                                 >
                                     {transI18n("randomizeStats")}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={randomizeUpgrade}
-                                    className="btn h-11 min-h-0 rounded-full border border-fuchsia-400/60 bg-black/20 px-6 text-base text-white hover:bg-white/10"
+                                    className="btn h-14 min-h-0 rounded-full border border-white/50 bg-slate-900/30 px-6 text-base text-white hover:bg-white/10"
                                 >
                                     {transI18n("randomizeRolls")}
                                 </button>
@@ -465,23 +495,24 @@ export default function RelicMakerPage() {
                                     type="button"
                                     onClick={saveRelic}
                                     disabled={displayedRolledStats?.length !== 4}
-                                    className="btn h-11 min-h-0 rounded-full border border-white/80 bg-white px-8 text-base font-bold text-black shadow-sm hover:bg-white/90 disabled:opacity-40"
+                                    className="btn h-14 min-h-0 min-w-[220px] rounded-full border border-white/80 bg-white px-10 text-xl font-semibold text-slate-950 shadow-sm hover:bg-white/90 disabled:opacity-40"
                                 >
                                     {transI18n("save")}
                                 </button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 ) : (
-                    <div className="grid min-h-full grid-cols-1 gap-4 lg:h-full lg:min-h-0 lg:grid-cols-[minmax(280px,0.32fr)_minmax(0,1fr)] lg:gap-5">
-                        <aside className="scrollbar-hidden max-h-[42vh] space-y-3 overflow-y-auto rounded-xl border border-white/10 bg-black/25 p-3 lg:h-full lg:max-h-none lg:min-h-0">
+                    <div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(400px,26.5vw)_minmax(0,1fr)]">
+                        <aside className="scrollbar-hidden min-h-0 space-y-5 overflow-y-auto border-r border-white/20 bg-slate-950/15 px-6 pb-24 pt-6">
                             {[
-                                { title: transI18n("relics"), sets: cavernSets },
-                                { title: transI18n("planarOrnamentSynthesis"), sets: planarSets },
+                                { title: "◆  Cavern Relic Synthesis", sets: cavernSets },
+                                { title: "◆  Planar Ornament Synthesis", sets: planarSets },
                             ].map(({ title, sets }) => sets.length > 0 && (
                                 <section key={title}>
-                                    <h2 className="mb-2 border-b border-white/20 pb-1 text-sm font-bold text-amber-200">{title}</h2>
-                                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-3">
+                                    <h2 className="mb-3 bg-white/55 px-2 py-1 text-base font-bold text-slate-950">{title}</h2>
+                                    <div className="grid grid-cols-3 gap-x-3 gap-y-3">
                                         {sets.map(([setId, set]) => (
                                             <button
                                                 key={setId}
@@ -489,23 +520,24 @@ export default function RelicMakerPage() {
                                                 aria-pressed={displayedSetId === setId}
                                                 title={getLocaleName(locale, set.Name)}
                                                 onClick={() => setSelectedRelicSet(setId)}
-                                                className={`flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
+                                                className={`relative flex min-h-[142px] min-w-0 flex-col items-center justify-center overflow-hidden border p-2 text-center transition ${
                                                     displayedSetId === setId
-                                                        ? "border-amber-200 bg-white/15 shadow-[0_0_14px_rgba(253,230,138,0.2)]"
-                                                        : "border-white/10 bg-white/5 hover:border-white/35 hover:bg-white/10"
+                                                        ? "border-2 border-amber-100 bg-amber-100/20 shadow-[0_0_18px_rgba(253,230,138,0.28)]"
+                                                        : "border border-white/15 bg-gradient-to-b from-orange-200/20 to-amber-100/10 hover:border-white/45"
                                                 }`}
                                             >
                                                 <Image
                                                     src={`${process.env.CDN_URL}/${set.Image.SetIconPath}`}
                                                     alt=""
-                                                    width={80}
-                                                    height={80}
+                                                    width={100}
+                                                    height={100}
                                                     unoptimized
-                                                    className="h-16 w-16 object-contain"
+                                                    className="h-[102px] w-[102px] object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.55)]"
                                                 />
-                                                <span className="mt-1 line-clamp-2 text-xs font-semibold leading-tight">
-                                                    {getLocaleName(locale, set.Name)}
+                                                <span className="mt-auto text-xs leading-none tracking-[0.12em] text-amber-300 drop-shadow-md">
+                                                    ★★★★★
                                                 </span>
+                                                <span className="sr-only">{getLocaleName(locale, set.Name)}</span>
                                             </button>
                                         ))}
                                     </div>
@@ -513,25 +545,30 @@ export default function RelicMakerPage() {
                             ))}
                         </aside>
 
-                        <section className="flex min-h-[420px] flex-col rounded-xl border border-white/10 bg-black/20 p-4 sm:p-6 lg:h-full lg:min-h-0">
+                        <section
+                            className="relative flex min-h-0 flex-col overflow-y-auto bg-black/10 px-8 pb-8 pt-8 lg:overflow-hidden"
+                            style={{ backgroundImage: "radial-gradient(ellipse at 24% 42%, rgba(193, 145, 180, 0.18), transparent 34%), radial-gradient(ellipse at 68% 52%, rgba(38, 136, 107, 0.2), transparent 38%), radial-gradient(ellipse at 92% 30%, rgba(211, 150, 62, 0.14), transparent 30%)" }}
+                        >
                             {selectedSet && featuredPart ? (
                                 <>
-                                    <div className="grid flex-1 grid-cols-1 items-center gap-4 sm:grid-cols-[minmax(170px,0.8fr)_minmax(0,1.2fr)]">
-                                        <div className="flex min-h-52 items-center justify-center">
+                                    <div className="grid min-h-0 flex-1 grid-cols-1 items-center gap-8 sm:grid-cols-[minmax(300px,0.42fr)_minmax(0,0.9fr)]">
+                                        <div className="flex min-h-[300px] items-center justify-center">
+                                            <div className="flex h-[min(30vw,320px)] w-[min(30vw,320px)] items-center justify-center rounded-full border border-amber-200/30 bg-[radial-gradient(circle,#f5c67b_0%,#d69d58_62%,rgba(70,51,54,0.22)_63%,transparent_72%)] shadow-[0_0_34px_rgba(236,191,121,0.18)]">
                                             <Image
                                                 src={`${process.env.CDN_URL}/${featuredPart.part.Image.ItemFigureIconPath || featuredPart.part.Image.IconPath}`}
                                                 alt={getLocaleName(locale, featuredPart.part.Name)}
                                                 width={256}
                                                 height={256}
                                                 unoptimized
-                                                className="h-52 w-52 object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.4)] sm:h-60 sm:w-60"
+                                                className="h-[72%] w-[72%] object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.5)]"
                                             />
+                                            </div>
                                         </div>
                                         <div className="min-w-0">
-                                            <h1 className="border-b border-white/25 pb-2 text-xl font-bold sm:text-2xl">
+                                            <h1 className="border-b border-white/25 pb-2 text-3xl font-medium tracking-wide sm:text-4xl">
                                                 {getLocaleName(locale, selectedSet.Name)}
                                             </h1>
-                                            <div className="mt-2 max-h-40 space-y-2 overflow-y-auto text-base leading-relaxed text-white/85">
+                                            <div className="mt-2 max-h-[30vh] space-y-0.5 overflow-y-auto text-2xl leading-[1.2] text-white/85">
                                                 {Object.entries(selectedSet.Skills).map(([count, skill]) => (
                                                     <p key={count}>
                                                         <span className="font-semibold text-amber-200">
@@ -548,11 +585,11 @@ export default function RelicMakerPage() {
                                         </div>
                                     </div>
 
-                                    <div className="mt-4 border-t border-white/15 pt-4">
-                                        <h2 className="mb-4 text-center text-base font-bold text-white/85">
+                                    <div className="mx-auto w-full max-w-[1080px] pb-8 pt-4">
+                                        <h2 className="mb-8 flex items-center justify-center gap-6 text-2xl font-semibold text-white/85 before:h-px before:flex-1 before:bg-white/25 after:h-px after:flex-1 after:bg-white/25">
                                             {transI18n("selectPartToSynthesize")}
                                         </h2>
-                                        <div className={`mx-auto grid max-w-3xl gap-3 ${selectedSet.IsPlanarSuit ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"}`}>
+                                        <div className={`mx-auto grid max-w-[900px] gap-6 ${selectedSet.IsPlanarSuit ? "grid-cols-2 max-w-[520px]" : "grid-cols-2 sm:grid-cols-4"}`}>
                                             {availableParts.map(({ slot, part }) => {
                                                 const slotInfo = slotIconMap[slot];
                                                 const isSelected = selectedRelicSlot === slot;
@@ -563,8 +600,8 @@ export default function RelicMakerPage() {
                                                         onClick={() => selectPart(slot)}
                                                         className="group flex flex-col items-center gap-2 rounded-xl p-2 transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-200"
                                                     >
-                                                        <span className={`flex h-20 w-20 items-center justify-center rounded-full border-2 bg-black/20 p-2 transition sm:h-24 sm:w-24 ${
-                                                            isSelected ? "border-amber-200 shadow-[0_0_16px_rgba(253,230,138,0.3)]" : "border-white/25 group-hover:border-white/70"
+                                                        <span className={`flex h-32 w-32 items-center justify-center rounded-full border-2 bg-white/10 p-3 transition ${
+                                                            isSelected ? "border-amber-200 shadow-[0_0_18px_rgba(253,230,138,0.42)]" : "border-white/30 group-hover:border-white/70"
                                                         }`}>
                                                             <Image
                                                                 src={`${process.env.CDN_URL}/${part.Image.ItemFigureIconPath || part.Image.IconPath}`}
@@ -575,7 +612,7 @@ export default function RelicMakerPage() {
                                                                 className="h-full w-full object-contain"
                                                             />
                                                         </span>
-                                                        <span className="text-center text-xs font-semibold text-white/90">
+                                                        <span className="text-center text-xl font-semibold text-white/90">
                                                             {slotInfo ? transI18n(slotInfo.key) : getLocaleName(locale, part.Name)}
                                                         </span>
                                                     </button>

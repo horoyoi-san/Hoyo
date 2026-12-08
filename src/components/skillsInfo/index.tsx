@@ -14,6 +14,17 @@ import { StatusAdd } from '@/types/avatarDetail';
 import { SkillDescription } from "./skillDescription";
 import { useShallow } from "zustand/react/shallow";
 
+const traceImageAspectRatios: Record<string, number> = {
+    Elation: 183.59126 / 156.10414,
+    Knight: 201.11581 / 166.53984,
+    Mage: 188.68997 / 153.96432,
+    Memory: 194.24968 / 173.09489,
+    Rogue: 185.86696 / 163.51877,
+    Shaman: 183.62683 / 169.66634,
+    Warlock: 203.55307 / 159.61894,
+    Warrior: 199.8233 / 160.60191,
+};
+
 export default function SkillsInfo() {
     const transI18n = useTranslations("DataPage")
     const [isDetailOpen, setIsDetailOpen] = useState(false)
@@ -31,6 +42,9 @@ export default function SkillsInfo() {
             setAvatar: state.setAvatar,
         }))
     )
+    const traceImageAspectRatio = avatarSelected
+        ? traceImageAspectRatios[avatarSelected.BaseType] ?? 1
+        : 1
     const traceButtons = useMemo(() => {
         if (!avatarSelected) return
         return traceButtonsInfo[avatarSelected.BaseType]
@@ -132,10 +146,29 @@ export default function SkillsInfo() {
             <div className="flex flex-col items-center gap-4">
                 <div className="flex w-full justify-center">
                     {traceButtons && avatarSelected && (
-                        <div className="relative -mt-1 w-full max-w-[56rem] aspect-square select-none lg:-mt-8">
+                        <div className="relative -mt-1 aspect-square w-[min(56rem,calc(100dvh_-_14.5rem))] max-w-full select-none">
+                            <div
+                                className="absolute left-1/2 top-1/2 select-none"
+                                style={{
+                                    width: "100%",
+                                    aspectRatio: traceImageAspectRatio,
+                                    transform: "translate(-50%, -50%)",
+                                }}
+                            >
                                     <Image
                                         unoptimized
-                                        src={`/skilltree/${avatarSelected?.BaseType?.toUpperCase()}.webp`}
+                                        src={`/icon/${avatarSelected.BaseType.toLowerCase()}.webp`}
+                                        alt=""
+                                        aria-hidden="true"
+                                        width={512}
+                                        height={512}
+                                        className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.07]"
+                                    />
+                                    <Image
+                                        unoptimized
+                                        src={avatarSelected?.BaseType === "Priest"
+                                            ? "/skilltree/PRIEST.webp"
+                                            : `/traces/${avatarSelected?.BaseType}.svg`}
                                         alt={transI18n("skillTree")}
                                         width={312}
                                         priority={true}
@@ -143,7 +176,7 @@ export default function SkillsInfo() {
                                         style={{
                                             filter: "none"
                                         }}
-                                        className="w-full h-full object-contain pointer-events-none"
+                                        className="relative z-[1] w-full h-full object-contain pointer-events-none"
                                     />
                                     {traceButtons.map((btn, index) => {
                                         if (!avatarSelected?.SkillTrees?.[btn.id]) {
@@ -159,15 +192,15 @@ export default function SkillsInfo() {
                                                 key={`${btn.id}-${index}`}
                                                 id={btn.id}
                                                 className={`
-                                                    absolute rounded-full border border-black/70 cursor-pointer transition-all duration-150 ease-out flex justify-center items-center select-none overflow-visible
-                                                    ${btn.size === "small" ? "w-[7%] h-[7%] bg-white" : ""}
-                                                    ${btn.size === "medium" ? "w-[9.6%] h-[9.6%] bg-white" : ""}
-                                                    ${btn.size === "big" ? "w-[10%] h-[10%] bg-black" : ""}
-                                                    ${btn.size === "special" ? "w-[10%] h-[10%] bg-white" : ""}
-                                                    ${btn.size === "memory" ? "w-[10%] h-[10%] bg-black" : ""}
-                                                    ${btn.size === "elation" ? "w-[10%] h-[10%] bg-black" : ""}
+                                                    absolute rounded-full border cursor-pointer transition-all duration-150 ease-out flex justify-center items-center select-none overflow-visible
+                                                    ${btn.size === "small" ? "aspect-square w-[7%] border-black/70 bg-white" : ""}
+                                                    ${btn.size === "medium" ? "aspect-square w-[9.6%] border-black/70 bg-white" : ""}
+                                                    ${btn.size === "big" ? "aspect-square w-[10%] border-[#9c8960]/90 bg-[#302d29]/95 shadow-[inset_0_0_0_2px_rgba(181,158,110,0.22),0_2px_5px_rgba(0,0,0,0.5)]" : ""}
+                                                    ${btn.size === "special" ? "aspect-square w-[10%] border-black/70 bg-white" : ""}
+                                                    ${btn.size === "memory" ? "aspect-square w-[10%] border-[#9c8960]/90 bg-[#302d29]/95 shadow-[inset_0_0_0_2px_rgba(181,158,110,0.22),0_2px_5px_rgba(0,0,0,0.5)]" : ""}
+                                                    ${btn.size === "elation" ? "aspect-square w-[10%] border-[#9c8960]/90 bg-[#302d29]/95 shadow-[inset_0_0_0_2px_rgba(181,158,110,0.22),0_2px_5px_rgba(0,0,0,0.5)]" : ""}
                                                     ${isSelected ? "ring-3 ring-cyan-400 ring-offset-2 ring-offset-base-100 shadow-[0_0_12px_rgba(34,211,238,0.8)] z-20" : "hover:ring-2 hover:ring-primary/40 z-10"}
-                                                    ${!isLearned ? "opacity-40 grayscale" : "shadow-[0_0_6px_rgba(255,255,255,0.4)]"}
+                                                    ${!isLearned ? "opacity-40 grayscale" : isMajor ? "shadow-[0_0_4px_rgba(183,158,105,0.18)]" : "shadow-[0_0_6px_rgba(255,255,255,0.4)]"}
                                                 `}
                                                 onClick={() => {
                                                     const nextSkillID = btn.id === skillIDSelected ? null : btn.id
@@ -190,7 +223,9 @@ export default function SkillsInfo() {
                                                     style={{
                                                         objectFit: "contain",
                                                         padding: "2px",
-                                                        filter: !isMajor ? "brightness(0%)" : ""
+                                                        filter: btn.size === "big"
+                                                            ? "brightness(0) saturate(100%) invert(82%) sepia(17%) saturate(612%) hue-rotate(5deg) brightness(92%) contrast(88%)"
+                                                            : !isMajor ? "brightness(0%)" : ""
                                                     }}
                                                 />
 
@@ -210,7 +245,7 @@ export default function SkillsInfo() {
                                                         style={{
                                                             backgroundColor: "#9a89ff",
                                                             mixBlendMode: "screen",
-                                                            opacity: 0.45,
+                                                            opacity: 0.12,
                                                         }}
                                                     />
                                                 )}
@@ -220,7 +255,7 @@ export default function SkillsInfo() {
                                                         style={{
                                                             backgroundColor: "#ff8c00",
                                                             mixBlendMode: "screen",
-                                                            opacity: 0.5,
+                                                            opacity: 0.15,
                                                         }}
                                                     />
                                                 )}
@@ -230,7 +265,7 @@ export default function SkillsInfo() {
                                                         style={{
                                                             backgroundColor: "#f5e4b0",
                                                             mixBlendMode: "screen",
-                                                            opacity: 0.35,
+                                                            opacity: 0.08,
                                                         }}
                                                     />
                                                 )}
@@ -243,11 +278,12 @@ export default function SkillsInfo() {
                                             </div>
                                         )
                                     })}
+                            </div>
                         </div>
                     )}
                 </div>
 
-                <div className="flex w-full max-w-[56rem] justify-end gap-2">
+                <div className="-mt-8 flex w-full max-w-[56rem] justify-end gap-2">
                     <button
                         className="btn btn-sm btn-primary rounded-xl font-bold shadow-xs active-press"
                         onClick={handlerMaxAll}

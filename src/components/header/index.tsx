@@ -334,7 +334,7 @@ export default function Header() {
                         </div>
                         <ul
                             tabIndex={0}
-                            className="menu menu-sm dropdown-content bg-base-100/70 backdrop-blur-xl rounded-2xl z-50 mt-3 w-56 p-2 shadow-xl border border-base-content/10"
+                            className="hsr-dropdown-menu menu menu-sm dropdown-content z-50 mt-3 w-56 p-2"
                         >
                             <li>
                                 <details>
@@ -428,7 +428,7 @@ export default function Header() {
                         <li>
                             <details className="dropdown dropdown-top">
                                 <summary className="px-3 py-1.5 hover:bg-base-100/25 rounded-lg transition-all duration-200">{transI18n("loadData")}</summary>
-                                <ul className="dropdown-content p-2 bg-base-100/70 backdrop-blur-xl rounded-xl shadow-xl border border-base-content/10 space-y-1 w-44 z-50">
+                                <ul className="hsr-dropdown-menu dropdown-content p-2 space-y-1 w-44 z-50">
                                     <li><button type="button" className="rounded-md" onClick={() => {
                                         setImportModal("freesr")
                                         setIsOpenImport(true)
@@ -468,7 +468,7 @@ export default function Header() {
                         <li>
                             <details className="dropdown dropdown-top">
                                 <summary className="px-3 py-1.5 hover:bg-base-100/25 rounded-lg transition-all duration-200">{transI18n("exportData")}</summary>
-                                <ul className="dropdown-content p-2 bg-base-100/70 backdrop-blur-xl rounded-xl shadow-xl border border-base-content/10 space-y-1 w-44 z-50">
+                                <ul className="hsr-dropdown-menu dropdown-content p-2 space-y-1 w-44 z-50">
                                     <li><button type="button" className="rounded-md" onClick={handleExportFreeSR}>{transI18n("freeSr")}</button></li>
                                     <li><button type="button" className="rounded-md" onClick={handleExportDatabase}>{transI18n("database")}</button></li>
                                     <li><button type="button" className="rounded-md" onClick={() => setIsOpenConfigJson(true)}>{transI18n("configJson")}</button></li>
@@ -552,7 +552,7 @@ export default function Header() {
 
                         <ul
                             tabIndex={0}
-                            className="dropdown-content z-50 menu p-1.5 shadow-2xl bg-base-100 rounded-xl w-48 mt-2 border border-base-content/15 space-y-0.5"
+                            className="hsr-dropdown-menu dropdown-content z-50 menu p-1.5 w-48 mt-2 space-y-0.5"
                         >
                             {Object.entries(listCurrentLanguage).map(([key, value]) => (
                                 <li key={key}>
@@ -587,7 +587,7 @@ export default function Header() {
                             : id === 'changelog_modal'
                             ? 'w-11/12 max-w-[95vw] sm:max-w-2xl md:max-w-3xl lg:max-w-4xl h-[85vh]'
                             : 'w-11/12 max-w-[92vw] sm:max-w-[88vw] max-h-[90vh]'
-                    } max-h-[90vh] my-auto flex flex-col bg-base-100 text-base-content border border-base-content/10 shadow-2xl rounded-2xl p-0 overflow-hidden`}>
+                    } max-h-[90vh] my-auto flex flex-col bg-base-100 text-base-content border border-base-content/10 shadow-2xl rounded-2xl p-0 overflow-hidden hsr-menu-panel ${id === 'connect_modal' ? 'hsr-connect-dialog' : ''} ${id === 'import_modal' ? 'hsr-import-dialog' : ''}`}>
                         <div className="sticky top-0 z-20 flex items-center justify-between px-4 py-3 sm:px-6 sm:py-4 border-b border-base-content/10 bg-base-100 shrink-0">
                             <h3 className="font-bold text-lg sm:text-xl tracking-tight bg-clip-text text-transparent bg-linear-to-r from-primary via-accent to-secondary">
                                 {title}

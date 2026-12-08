@@ -10,7 +10,7 @@ import useDetailDataStore from "@/stores/detailDataStore"
 import useCurrentDataStore from '@/stores/currentDataStore';
 import { calcRarity, getDamageTypeIconPath, getNameChar } from "@/helper"
 import { useShallow } from "zustand/react/shallow";
-import { Search, X } from "lucide-react"
+import { ArrowDownWideNarrow, ArrowUpWideNarrow, Search, X } from "lucide-react"
 
 interface AvatarBarProps {
     onClose?: () => void;
@@ -52,6 +52,7 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
     )
     const transI18n = useTranslations("DataPage")
     const [isFilterOpen, setIsFilterOpen] = useState(false)
+    const [isSortAscending, setIsSortAscending] = useState(false)
     const { locale } = useLocaleStore(
         useShallow((state) => ({ locale: state.locale }))
     )
@@ -89,18 +90,31 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
         }
 
         list.sort((a, b) => {
-            const r = calcRarity(b.Rarity) - calcRarity(a.Rarity)
+            const r = (calcRarity(b.Rarity) - calcRarity(a.Rarity)) * (isSortAscending ? -1 : 1)
             if (r !== 0) return r
             return b.ID - a.ID
         })
 
         return list
-    }, [mapAvatar, mapAvatarElementActive, mapAvatarPathActive, avatarSearch, locale, transI18n, layout])
+    }, [mapAvatar, mapAvatarElementActive, mapAvatarPathActive, avatarSearch, locale, transI18n, layout, isSortAscending])
+
+    const orderedDamageTypes = Object.entries(damageType)
+        .filter(([key]) => key !== "")
+        .sort(([a], [b]) => {
+            const order = ["Physical", "Fire", "Ice", "Thunder", "Wind", "Quantum", "Imaginary"]
+            return order.indexOf(a) - order.indexOf(b)
+        })
+    const orderedPaths = Object.entries(baseType)
+        .filter(([key]) => key !== "")
+        .sort(([a], [b]) => {
+            const order = ["Warrior", "Rogue", "Mage", "Shaman", "Warlock", "Knight", "Priest", "Memory", "Elation"]
+            return order.indexOf(a) - order.indexOf(b)
+        })
 
     if (layout === "strip" && (pathname === "/monster-setting" || pathname === "/settings")) return null
 
     return (
-        <div className={`${layout === "strip" ? "flex flex-col gap-1 px-2 py-1" : compact ? "flex h-full flex-col gap-4 px-9 pb-6 pt-7" : "flex flex-col h-full gap-2 p-2"}`}>
+        <div className={`${layout === "strip" ? "flex flex-col gap-1 px-2 py-1" : compact ? "flex h-full flex-col gap-4 px-8 pb-6 pt-14" : "flex flex-col h-full gap-2 p-2"}`}>
             <div className={
                 layout === "strip"
                     ? "flex min-w-0 items-center gap-2"
@@ -108,7 +122,7 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                         ? "flex flex-col gap-2"
                         : "contents"
             }>
-            {layout !== "strip" && <label className={`input input-bordered flex w-full items-center gap-2 px-3 shadow-xs transition-colors focus-within:border-primary/60 ${
+            {layout !== "strip" && !compact && <label className={`input input-bordered flex w-full items-center gap-2 px-3 shadow-xs transition-colors focus-within:border-primary/60 ${
                 compact
                     ? "h-10 rounded-full border-base-content/20 bg-base-100/20 shadow-[0_0_18px_rgba(255,255,255,0.12)]"
                     : "input-sm h-8.5 rounded-xl border-base-300 bg-base-200/90"
@@ -208,7 +222,7 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
             </div>
 
             {compact && (
-                <h2 className="flex shrink-0 items-center gap-3 text-sm font-bold text-base-content/90 before:h-px before:flex-1 before:bg-base-content/20 before:content-[''] after:h-px after:flex-1 after:bg-base-content/20 after:content-['']">
+                <h2 className="flex shrink-0 items-center gap-3 text-2xl font-semibold text-white/95 before:h-px before:flex-1 before:bg-white/35 before:content-[''] after:h-px after:flex-1 after:bg-white/35 after:content-['']">
                     Character Catalog
                 </h2>
             )}
@@ -266,7 +280,7 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                 <>
                     <div className="min-h-0 flex-1 overflow-y-auto pr-0.5 scrollbar-thin">
                         <ul className={`grid ${
-                            compact ? "grid-cols-4 gap-x-4 gap-y-5 auto-rows-max" : "grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 auto-rows-fr"
+                            compact ? "grid-cols-4 gap-x-3.5 gap-y-5 auto-rows-max" : "grid-cols-3 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 auto-rows-fr"
                         }`}>
                             {listAvatar.map((item, index) => (
                                 <li key={item.ID} className="h-full flex flex-col">
@@ -291,85 +305,86 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                         </ul>
                     </div>
                     {compact && (
-                        <div className="flex shrink-0 items-center justify-between border-t border-base-content/10 pt-2">
+                        <div className="flex shrink-0 items-center gap-3 border-t border-white/20 pt-3">
                             <button
                                 type="button"
                                 aria-label={transI18n("filter")}
                                 aria-expanded={isFilterOpen}
                                 title={transI18n("filter")}
                                 onClick={() => setIsFilterOpen((open) => !open)}
-                                className="flex h-9 w-9 items-center justify-center rounded-full bg-white shadow-sm transition-transform hover:scale-105 active:scale-95"
+                                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/80 bg-[#e4e5e9] shadow-[0_2px_8px_rgba(0,0,0,.35)] transition-transform hover:scale-105 active:scale-95"
                             >
                                 <Image
                                     src="/theme/icon/icon-filter.png"
                                     alt=""
                                     width={20}
                                     height={20}
-                                    className="h-5 w-5 object-contain brightness-0"
+                                    className="h-6 w-6 object-contain brightness-0"
                                 />
                             </button>
-                            {onClose && (
+                            <div className="flex h-12 min-w-0 flex-1 items-center overflow-hidden rounded-full border border-white/90 bg-[#e4e5e9] text-[#20232a] shadow-[0_2px_8px_rgba(0,0,0,.35)]">
+                                <span className="flex-1 px-5 text-xl font-medium">{transI18n("rarity")}</span>
                                 <button
                                     type="button"
-                                    aria-label={transI18n("cancel")}
-                                    title={transI18n("cancel")}
-                                    onClick={onClose}
-                                    className="flex h-9 w-9 items-center justify-center rounded-full border border-base-content/20 bg-base-100/40 text-base-content/75 transition-colors hover:bg-base-100/70"
+                                    aria-label={isSortAscending ? "Sort rarity descending" : "Sort rarity ascending"}
+                                    title={isSortAscending ? "Sort rarity descending" : "Sort rarity ascending"}
+                                    onClick={() => setIsSortAscending((ascending) => !ascending)}
+                                    className="flex h-full w-12 shrink-0 items-center justify-center border-l border-[#a8a9ae] hover:bg-black/5"
                                 >
-                                    <X className="h-4 w-4" />
+                                    {isSortAscending ? <ArrowUpWideNarrow className="h-5 w-5" /> : <ArrowDownWideNarrow className="h-5 w-5" />}
                                 </button>
-                            )}
+                            </div>
                         </div>
                     )}
                 </>
             )}
 
             {compact && isFilterOpen && typeof document !== "undefined" && createPortal(
-                <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
                     <button
                         type="button"
                         aria-label={transI18n("cancel")}
                         onClick={() => setIsFilterOpen(false)}
-                        className="absolute inset-0 bg-black/70"
+                        className="absolute inset-0 bg-black/35 backdrop-blur-md"
                     />
                     <section
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="character-filter-title"
-                        style={{ maxHeight: "min(420px, 82vh)" }}
-                        className="relative z-10 flex max-h-[82vh] w-full max-w-[640px] flex-col overflow-hidden border border-black/40 bg-[#d7d7da] text-[#171717] shadow-2xl"
+                        style={{ width: "min(1200px, calc(100vw - 2rem))", height: "min(660px, 72vh)" }}
+                        className="hsr-menu-panel relative z-10 flex max-w-none flex-col overflow-hidden text-[#171717]"
                     >
-                        <header className="flex h-11 shrink-0 items-center justify-between border-b border-black/30 px-4">
-                            <h2 id="character-filter-title" className="text-base font-bold">
-                                {transI18n("filter")}
+                        <header className="flex h-[5.4rem] shrink-0 items-center justify-between border-b border-black/30 px-12">
+                            <h2 id="character-filter-title" className="text-2xl font-bold">
+                                Filter Rules
                             </h2>
                             <button
                                 type="button"
                                 aria-label={transI18n("cancel")}
                                 onClick={() => setIsFilterOpen(false)}
-                                className="flex h-8 w-8 items-center justify-center rounded-md text-black transition-colors hover:bg-black/10"
+                                className="flex h-12 w-12 items-center justify-center rounded-md text-black transition-colors hover:bg-black/10"
                             >
-                                <X className="h-5 w-5" />
+                                <X className="h-9 w-9" />
                             </button>
                         </header>
 
-                        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+                        <div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-12 py-6">
                             <fieldset>
-                                <legend className="mb-1.5 text-xs font-semibold">{transI18n("type")}</legend>
-                                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                                    {Object.entries(damageType).filter(([key]) => key !== "").map(([key, value]) => (
+                                <legend className="mb-3 text-xl font-semibold">•&nbsp; {transI18n("type")}</legend>
+                                <div className="mx-[7.5%] grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                    {orderedDamageTypes.map(([key, value]) => (
                                         <label
                                             key={key}
-                                            className="flex min-h-9 cursor-pointer items-center justify-between gap-3 border border-black/10 bg-white/75 px-2.5 py-1 text-sm font-semibold shadow-sm transition-colors hover:bg-white"
+                                            className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border border-black/10 bg-white/75 px-3 py-1 text-xl font-semibold shadow-sm transition-colors hover:bg-white"
                                         >
                                             <span className="flex min-w-0 items-center gap-2">
                                                 <Image
                                                     src={getDamageTypeIconPath(key)}
                                                     alt=""
                                                     unoptimized
-                                                    width={24}
-                                                    height={24}
-                                                    className="h-6 w-6 shrink-0 object-contain"
+                                                    width={36}
+                                                    height={36}
+                                                    className="h-9 w-9 shrink-0 object-contain"
                                                 />
                                                 <span className="truncate">{(locale && value.Name?.[locale]) || key}</span>
                                             </span>
@@ -380,7 +395,7 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                                                     ...mapAvatarElementActive,
                                                     [key]: !mapAvatarElementActive[key],
                                                 })}
-                                                className="checkbox checkbox-sm rounded-sm border-black/50 [--chkbg:#222] [--chkfg:white]"
+                                                className="checkbox h-6 w-6 rounded-sm border-black/50 [--chkbg:#222] [--chkfg:white]"
                                             />
                                         </label>
                                     ))}
@@ -388,21 +403,21 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                             </fieldset>
 
                             <fieldset>
-                                <legend className="mb-1.5 text-xs font-semibold">{transI18n("path")}</legend>
-                                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                                    {Object.entries(baseType).filter(([key]) => key !== "").map(([key, value]) => (
+                                <legend className="mb-3 text-xl font-semibold">•&nbsp; {transI18n("path")}</legend>
+                                <div className="mx-[7.5%] grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                    {orderedPaths.map(([key, value]) => (
                                         <label
                                             key={key}
-                                            className="flex min-h-9 cursor-pointer items-center justify-between gap-3 border border-black/10 bg-white/75 px-2.5 py-1 text-sm font-semibold shadow-sm transition-colors hover:bg-white"
+                                            className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border border-black/10 bg-white/75 px-3 py-1 text-xl font-semibold shadow-sm transition-colors hover:bg-white"
                                         >
                                             <span className="flex min-w-0 items-center gap-2">
                                                 <Image
                                                     src={`${process.env.CDN_URL}/${value.Icon}`}
                                                     alt=""
                                                     unoptimized
-                                                    width={24}
-                                                    height={24}
-                                                    className="h-6 w-6 shrink-0 object-contain brightness-0 opacity-70"
+                                                    width={36}
+                                                    height={36}
+                                                    className="h-9 w-9 shrink-0 object-contain brightness-0 opacity-70"
                                                 />
                                                 <span className="truncate">{(locale && value.Text?.[locale]) || key}</span>
                                             </span>
@@ -413,7 +428,7 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                                                     ...mapAvatarPathActive,
                                                     [key]: !mapAvatarPathActive[key],
                                                 })}
-                                                className="checkbox checkbox-sm rounded-sm border-black/50 [--chkbg:#222] [--chkfg:white]"
+                                                className="checkbox h-6 w-6 rounded-sm border-black/50 [--chkbg:#222] [--chkfg:white]"
                                             />
                                         </label>
                                     ))}
@@ -421,21 +436,21 @@ export default function AvatarBar({ onClose, layout = "grid", compact = false }:
                             </fieldset>
                         </div>
 
-                        <footer className="flex shrink-0 justify-center gap-3 bg-[#262626] px-4 py-3 sm:gap-6">
+                        <footer className="flex h-[7.1rem] shrink-0 items-center justify-center gap-6 bg-[#262626] px-12 py-4 sm:gap-14">
                             <button
                                 type="button"
                                 onClick={() => {
                                     setMapAvatarElementActive({});
                                     setMapAvatarPathActive({});
                                 }}
-                                className="btn btn-sm h-8 min-h-8 w-full max-w-[220px] rounded-full border-0 bg-white text-xs font-medium text-black shadow-none hover:bg-gray-100"
+                                className="btn h-14 min-h-14 w-full max-w-[360px] rounded-full border-0 bg-white text-xl font-semibold text-black shadow-none hover:bg-gray-100"
                             >
                                 {transI18n("clearAll")}
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setIsFilterOpen(false)}
-                                className="btn btn-sm h-8 min-h-8 w-full max-w-[220px] rounded-full border-0 bg-white text-xs font-medium text-black shadow-none hover:bg-gray-100"
+                                className="btn h-14 min-h-14 w-full max-w-[360px] rounded-full border-0 bg-white text-xl font-semibold text-black shadow-none hover:bg-gray-100"
                             >
                                 {transI18n("confirm")}
                             </button>

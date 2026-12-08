@@ -39,10 +39,24 @@ function sameRelic(a: RelicInventoryItem, b: RelicInventoryItem) {
         });
 }
 
+function toRelicStore(item: RelicInventoryItem) {
+    return {
+        level: item.level,
+        relic_id: item.relic_id,
+        relic_set_id: item.relic_set_id,
+        main_affix_id: item.main_affix_id,
+        sub_affixes: item.sub_affixes.map((sub) => ({ ...sub })),
+    };
+}
+
 function getRelicRarity(relicId: number) {
     const firstDigit = Number(String(relicId)[0]);
     return firstDigit === 6 ? 5 : firstDigit;
 }
+
+type PickerRelicItem = RelicInventoryItem & {
+    equippedBy?: { avatarId: string; profileIndex: number };
+};
 
 export default function RelicPickerPage() {
     const router = useRouter();
@@ -80,26 +94,30 @@ export default function RelicPickerPage() {
     const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
     const [rarityFilter, setRarityFilter] = useState<number | null>(null);
     const [newestFirst, setNewestFirst] = useState(true);
+    const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
     const raritySelectRef = useRef<HTMLSelectElement>(null);
 
     const userAvatar = avatars[avatarSelected?.ID ?? ""];
     const profileIndex = userAvatar?.profileList?.[userAvatar.profileSelect] ? userAvatar.profileSelect : 0;
     const avatarProfile = userAvatar?.profileList?.[profileIndex];
 
-    const inventoryItems = useMemo<RelicInventoryItem[]>(() => {
-        const equipped = avatarSelected
-            ? Object.entries(avatarProfile?.relics ?? {}).flatMap(([slot, relic]) => (
+    const inventoryItems = useMemo<PickerRelicItem[]>(() => {
+        const equipped = Object.entries(avatars).flatMap(([avatarId, avatar]) => {
+            const selectedProfileIndex = avatar.profileList?.[avatar.profileSelect] ? avatar.profileSelect : 0;
+            const profile = avatar.profileList?.[selectedProfileIndex];
+            return Object.entries(profile?.relics ?? {}).flatMap(([slot, relic]) => (
                 isRelicInventorySlot(slot)
                     ? [{
                         ...relic,
                         slot,
-                        instanceId: `equipped-${avatarSelected.ID}-${profileIndex}-${slot}-${relic.relic_id}`,
+                        instanceId: `equipped-${avatarId}-${selectedProfileIndex}-${slot}-${relic.relic_id}`,
+                        equippedBy: { avatarId, profileIndex: selectedProfileIndex },
                     }]
                     : []
-            ))
-            : [];
+            ));
+        });
         return [...equipped, ...storedRelics];
-    }, [avatarProfile, avatarSelected, profileIndex, storedRelics]);
+    }, [avatars, storedRelics]);
 
     const visibleItems = useMemo(() => {
         return inventoryItems
@@ -153,7 +171,7 @@ export default function RelicPickerPage() {
 
     const copySelectedRelic = () => {
         if (!selectedItem) return;
-        const instanceId = addRelic(activeSlot, selectedItem);
+        const instanceId = addRelic(activeSlot, toRelicStore(selectedItem));
         setSelectedInstanceId(instanceId);
         toast.success(transI18n("copied"));
     };
@@ -162,36 +180,44 @@ export default function RelicPickerPage() {
         if (!selectedItem) return;
         const instanceId = storedRelics.some((item) => item.instanceId === selectedItem.instanceId)
             ? selectedItem.instanceId
-            : addRelic(activeSlot, selectedItem);
+            : addRelic(activeSlot, toRelicStore(selectedItem));
         router.push(`/relic-maker?slot=${activeSlot}&edit=${encodeURIComponent(instanceId)}`, { scroll: false });
     };
 
     const deleteSelectedRelic = () => {
-        if (!selectedItem || !window.confirm(`${transI18n("deleteRelicConfirm")} ${transI18n(slotIconMap[activeSlot].key)}?`)) {
-            return;
-        }
+        if (!selectedItem) return;
 
         if (storedRelics.some((item) => item.instanceId === selectedItem.instanceId)) {
             removeRelic(selectedItem.instanceId);
-        } else if (userAvatar && avatarProfile) {
-            const profileList = [...userAvatar.profileList];
-            const relics = { ...avatarProfile.relics };
-            delete relics[activeSlot];
-            profileList[profileIndex] = { ...avatarProfile, relics };
-            setAvatar({ ...userAvatar, profileList });
+        } else if ((selectedItem as PickerRelicItem).equippedBy) {
+            const { avatarId, profileIndex: equippedProfileIndex } = (selectedItem as PickerRelicItem).equippedBy!;
+            const equippedAvatar = avatars[avatarId];
+            const equippedProfile = equippedAvatar?.profileList?.[equippedProfileIndex];
+            if (equippedAvatar && equippedProfile) {
+                const profileList = [...equippedAvatar.profileList];
+                const relics = { ...equippedProfile.relics };
+                delete relics[activeSlot];
+                profileList[equippedProfileIndex] = { ...equippedProfile, relics };
+                setAvatar({ ...equippedAvatar, profileList });
+            }
         }
 
         setSelectedInstanceId(null);
+        setIsDeleteConfirmOpen(false);
         toast.success(transI18n("relicDeletedSuccessfully"));
     };
 
     const equipSelectedRelic = () => {
         if (!selectedItem || !userAvatar || !avatarProfile || selectedItem.slot !== activeSlot) return;
+        const source = selectedItem as PickerRelicItem;
         const previous = avatarProfile.relics?.[activeSlot];
         const isCurrentItem = previous && sameRelic(
             { ...previous, slot: activeSlot, instanceId: "current" },
             selectedItem
-        );
+        ) && (!source.equippedBy || (
+            source.equippedBy.avatarId === avatarSelected.ID &&
+            source.equippedBy.profileIndex === profileIndex
+        ));
         if (isCurrentItem) {
             router.push("/relics-info", { scroll: false });
             return;
@@ -205,6 +231,18 @@ export default function RelicPickerPage() {
             };
             const alreadyStored = storedRelics.some((item) => sameRelic(item, oldInventoryItem));
             if (!alreadyStored) addRelic(activeSlot, previous);
+        }
+
+        if (source.equippedBy && source.equippedBy.avatarId !== avatarSelected.ID) {
+            const sourceAvatar = avatars[source.equippedBy.avatarId];
+            const sourceProfile = sourceAvatar?.profileList?.[source.equippedBy.profileIndex];
+            if (sourceAvatar && sourceProfile) {
+                const profileList = [...sourceAvatar.profileList];
+                const relics = { ...sourceProfile.relics };
+                delete relics[activeSlot];
+                profileList[source.equippedBy.profileIndex] = { ...sourceProfile, relics };
+                setAvatar({ ...sourceAvatar, profileList });
+            }
         }
 
         const profileList = [...userAvatar.profileList];
@@ -232,21 +270,36 @@ export default function RelicPickerPage() {
         `${process.env.CDN_URL}/spriteoutput/relicfigures/iconrelic_${item.relic_set_id}_${item.slot}.webp`;
 
     const getWearerIcon = (item: RelicInventoryItem) => {
-        const wearerEntry = Object.entries(avatars).find(([, avatar]) =>
-            avatar.profileList?.some((profile) => {
-                const relic = profile.relics?.[item.slot];
-                return relic?.relic_id === item.relic_id &&
-                    relic.relic_set_id === item.relic_set_id &&
-                    relic.main_affix_id === item.main_affix_id;
-            })
-        );
-        const wearer = wearerEntry ? mapAvatar[wearerEntry[0]] : undefined;
+        const equippedItem = item as PickerRelicItem;
+        if (!equippedItem.equippedBy) return null;
+        const wearer = mapAvatar[equippedItem.equippedBy.avatarId];
         return wearer?.Image?.AvatarSideIconPath || wearer?.Image?.DefaultAvatarHeadIconPath || null;
+    };
+
+    const renderSlotTab = (slot: RelicInventorySlot) => {
+        const active = activeSlot === slot;
+        const slotInfo = slotIconMap[slot];
+        return (
+            <button
+                key={slot}
+                type="button"
+                aria-pressed={active}
+                title={transI18n(slotInfo.key)}
+                onClick={() => {
+                    setActiveSlot(slot);
+                    setSelectedInstanceId(null);
+                    router.replace(`/relic-picker?slot=${slot}`, { scroll: false });
+                }}
+                className={`relative z-10 flex h-11 ${RELIC_INVENTORY_SLOTS.indexOf(slot) < 4 ? "w-[clamp(56px,4.63vw,76px)]" : "w-[clamp(56px,4.27vw,70px)]"} shrink-0 items-center justify-center border-b-2 transition-colors ${active ? "border-white text-white" : "border-transparent text-white/55 hover:text-white"}`}
+            >
+                <Image src={slotInfo.icon} alt={transI18n(slotInfo.key)} width={28} height={28} className="h-7 w-7 object-contain brightness-0 invert" />
+            </button>
+        );
     };
 
     return (
         <main className="bg-ambient-mesh fixed inset-0 z-[90] overflow-y-auto text-white">
-            <header className="absolute left-5 top-4 z-10 flex items-center gap-3 sm:left-8 sm:top-4">
+            <header className="absolute left-6 top-4 z-10 flex items-center gap-3 sm:left-10 sm:top-4">
                 {avatarSelected && baseType[avatarSelected.BaseType]?.Icon && (
                     <Image
                         src={`${process.env.CDN_URL}/${baseType[avatarSelected.BaseType].Icon}`}
@@ -276,30 +329,18 @@ export default function RelicPickerPage() {
                 <Image src="/theme/icon/arrow-back-1.png" alt="" width={24} height={24} unoptimized className="h-6 w-6 object-contain" />
             </button>
 
-            <nav aria-label={transI18n("slot")} className="absolute left-5 right-5 top-[4.4rem] flex h-11 items-center gap-2 overflow-x-auto border-b border-white/30 sm:left-8 sm:right-auto sm:w-[min(26rem,28vw)]">
-                {RELIC_INVENTORY_SLOTS.map((slot) => {
-                    const active = activeSlot === slot;
-                    const slotInfo = slotIconMap[slot];
-                    return (
-                        <button
-                            key={slot}
-                            type="button"
-                            aria-pressed={active}
-                            title={transI18n(slotInfo.key)}
-                            onClick={() => {
-                                setActiveSlot(slot);
-                                setSelectedInstanceId(null);
-                                router.replace(`/relic-picker?slot=${slot}`, { scroll: false });
-                            }}
-                            className={`flex h-10 w-12 shrink-0 items-center justify-center border-b-2 transition-colors ${active ? "border-white text-white" : "border-transparent text-white/55 hover:text-white"}`}
-                        >
-                            <Image src={slotInfo.icon} alt={transI18n(slotInfo.key)} width={28} height={28} className="h-7 w-7 object-contain brightness-0 invert" />
-                        </button>
-                    );
-                })}
+            <nav aria-label={transI18n("slot")} className="absolute left-6 top-[4.4rem] flex h-11 w-fit max-w-[calc(100vw-3rem)] items-center gap-2 overflow-x-auto sm:left-6 sm:w-[min(28.25rem,30vw)] sm:max-w-none">
+                <div className="relative flex h-11 shrink-0">
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-white/30" />
+                    {RELIC_INVENTORY_SLOTS.slice(0, 4).map(renderSlotTab)}
+                </div>
+                <div className="relative flex h-11 shrink-0">
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-white/30" />
+                    {RELIC_INVENTORY_SLOTS.slice(4).map(renderSlotTab)}
+                </div>
             </nav>
 
-            <section className={`absolute left-5 right-5 top-[9rem] overflow-y-auto ${selectedItem ? "bottom-[calc(56%+1rem)]" : "bottom-16"} sm:bottom-16 sm:right-auto sm:w-[min(26rem,28vw)] sm:left-8`}>
+            <section className={`absolute left-4 right-4 top-[9rem] overflow-y-auto ${selectedItem ? "bottom-[calc(56%+1rem)]" : "bottom-16"} sm:bottom-16 sm:right-auto sm:w-[min(27rem,28vw)] sm:left-[30px]`}>
                 {visibleItems.length > 0 ? (
                     <div className="grid grid-cols-4 gap-2">
                         {visibleItems.map((item) => {
@@ -371,9 +412,9 @@ export default function RelicPickerPage() {
                         </div>
                     </section>
 
-                    <section className="absolute bottom-16 left-5 right-5 top-[calc(56%+1rem)] overflow-y-auto text-base sm:bottom-16 sm:left-auto sm:right-8 sm:top-20 sm:w-[20rem]">
-                    <h2 className="text-xl font-bold leading-tight">{getLocaleName(locale, selectedPart.Name)}</h2>
-                    <p className="text-sm text-white/70">+{selectedItem.level} · {transI18n(slotIconMap[activeSlot].key)}</p>
+                    <section className="hsr-lightcone-panel absolute bottom-16 left-5 right-5 top-[calc(56%+1rem)] overflow-y-auto text-lg sm:bottom-16 sm:left-auto sm:right-8 sm:top-20 sm:w-[22rem]">
+                    <h2 className="text-2xl font-bold leading-tight">{getLocaleName(locale, selectedPart.Name)}</h2>
+                    <p className="text-base text-white/70">+{selectedItem.level} · {transI18n(slotIconMap[activeSlot].key)}</p>
                     <div className="mt-2 flex items-center gap-4">
                         <button
                             type="button"
@@ -397,16 +438,16 @@ export default function RelicPickerPage() {
                             type="button"
                             aria-label={transI18n("deleteRelic")}
                             title={transI18n("deleteRelic")}
-                            onClick={deleteSelectedRelic}
+                            onClick={() => setIsDeleteConfirmOpen(true)}
                             className="text-rose-400 transition-colors hover:text-rose-300"
                         >
                             <Trash2 className="h-5 w-5" />
                         </button>
                     </div>
 
-                    <div className="mt-3 border-y border-white/35">
+                    <div className="mt-2">
                         {statRows.map((stat, index) => (
-                            <div key={`${stat.name}-${index}`} className={`grid min-h-8 grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-2 border-b border-white/10 px-1 py-1 last:border-0 ${index === 0 ? "bg-white/20" : ""}`}>
+                            <div key={`${stat.name}-${index}`} className="hsr-side-stat-row grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-2">
                                 <Image src={`${process.env.CDN_URL}/${stat.icon}`} alt="" width={18} height={18} unoptimized className="h-4.5 w-4.5 object-contain" />
                                 <span className="truncate">{stat.name}</span>
                                 <span className="font-mono">{stat.value}</span>
@@ -414,9 +455,12 @@ export default function RelicPickerPage() {
                         ))}
                     </div>
 
-                    <p className="mt-3 text-sm font-semibold text-white/80">{transI18n("setEffects")}</p>
-                    <p className="mt-1 text-base font-bold text-amber-300">{getLocaleName(locale, selectedSet.Name)}</p>
-                    <div className="mt-1.5 space-y-2 leading-relaxed text-white/90">
+                    <div className="mt-2 flex items-center gap-2 text-lg font-semibold text-white/80">
+                        <p className="shrink-0">{transI18n("setEffects")}</p>
+                        <span aria-hidden="true" className="h-px flex-1 bg-white/35" />
+                    </div>
+                    <p className="mt-1 text-lg font-bold text-amber-300">{getLocaleName(locale, selectedSet.Name)}</p>
+                    <div className="mt-1.5 space-y-2 text-lg leading-[1.4] text-white/90">
                         {Object.entries(selectedSet.Skills).map(([threshold, skill]) => (
                             <p key={threshold}>
                                 <span className="font-semibold text-emerald-300">{transI18n("pieceBonus", { count: threshold })}: </span>
@@ -490,6 +534,48 @@ export default function RelicPickerPage() {
             >
                 {transI18n("equipRelic")}
             </button>
+
+            {isDeleteConfirmOpen && selectedItem && (
+                <div
+                    className="fixed inset-0 z-[130] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="delete-relic-picker-title"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) setIsDeleteConfirmOpen(false);
+                    }}
+                >
+                    <section className="hsr-menu-panel w-full max-w-md overflow-hidden">
+                        <header className="flex items-center gap-3 border-b border-black/20 px-5 py-4">
+                            <Trash2 className="h-5 w-5 text-[#202630]" />
+                            <h2 id="delete-relic-picker-title" className="text-lg font-bold">
+                                {transI18n("deleteRelic")}
+                            </h2>
+                        </header>
+                        <div className="px-5 py-5">
+                            <p className="text-sm leading-relaxed">
+                                {transI18n("deleteRelicConfirm")} {transI18n(slotIconMap[activeSlot].key)}?
+                            </p>
+                        </div>
+                        <footer className="flex justify-end gap-3 border-t border-black/20 bg-black/5 px-5 py-4">
+                            <button
+                                type="button"
+                                onClick={() => setIsDeleteConfirmOpen(false)}
+                                className="hsr-menu-button h-10 min-w-24 rounded-full px-5 text-sm font-semibold"
+                            >
+                                {transI18n("cancel")}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={deleteSelectedRelic}
+                                className="h-10 min-w-24 rounded-full border border-[#272d37] bg-[#4c5564] px-5 text-sm font-bold text-white hover:bg-[#3b4350]"
+                            >
+                                {transI18n("confirmDelete")}
+                            </button>
+                        </footer>
+                    </section>
+                </div>
+            )}
         </main>
     );
 }

@@ -115,7 +115,7 @@ export default function CeBar() {
                     </button>
                 </div>
                 {showSearchStage && (
-                    <div onClick={(e) => e.stopPropagation()} className="absolute top-full mt-2 w-full z-50 rounded-2xl border border-base-content/15 bg-base-200/95 p-4 shadow-2xl backdrop-blur-xl">
+                    <div onClick={(e) => e.stopPropagation()} className="hsr-dropdown-menu absolute top-full mt-2 w-full z-50 p-4">
                         <div className="flex items-center gap-2 mb-2">
 
                             <label className="input w-full">
@@ -394,7 +394,7 @@ export default function CeBar() {
                                     </button>
 
                                     {showSearchWaveId === waveIndex && (
-                                        <div className="absolute top-full mt-2 z-50 w-72 rounded-2xl border border-base-content/15 bg-base-200/95 p-4 shadow-2xl backdrop-blur-xl">
+                                        <div className="hsr-dropdown-menu absolute top-full mt-2 z-50 w-72 p-4">
                                             <div className="flex items-center gap-2 mb-2">
 
                                                 <label className="input w-full">

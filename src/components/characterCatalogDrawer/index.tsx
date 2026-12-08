@@ -49,18 +49,18 @@ export default function CharacterCatalogDrawer() {
       )}
 
       {isOpen && (
-        <div className="fixed inset-0 z-50">
+        <div className="fixed inset-0 z-[80]">
           <button
             type="button"
             aria-label={transI18n("cancel")}
             onClick={() => setIsOpen(false)}
-            className="absolute inset-0 bg-black/10"
+            className="absolute inset-0 bg-transparent"
           />
           <aside
             role="dialog"
             aria-modal="true"
             aria-label={transI18n("avatars")}
-            className="absolute inset-y-0 left-0 flex w-[min(31vw,595px)] max-w-[88vw] flex-col border-r border-base-content/15 bg-base-100/90 shadow-2xl backdrop-blur-xl"
+            className="hsr-character-catalog-panel absolute inset-y-0 left-0 flex w-[min(31vw,595px)] max-w-[88vw] flex-col overflow-hidden"
           >
             <div className="min-h-0 flex-1 overflow-hidden">
               <AvatarBar compact onClose={() => setIsOpen(false)} />

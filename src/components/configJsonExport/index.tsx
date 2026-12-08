@@ -165,7 +165,7 @@ export default function ConfigJsonExport({ open, onClose }: ConfigJsonExportProp
             <div
                 role="dialog"
                 aria-modal="true"
-                className="w-full max-w-4xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col rounded-2xl bg-base-100 text-base-content border border-base-content/10 shadow-2xl overflow-hidden"
+                className="hsr-menu-panel w-full max-w-4xl max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden"
                 onClick={(event) => event.stopPropagation()}
             >
                 <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-6 sm:py-4 border-b border-base-content/10 shrink-0">

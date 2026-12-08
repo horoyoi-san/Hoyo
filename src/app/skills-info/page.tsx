@@ -5,7 +5,7 @@ import { NeedAvatarDetail } from "@/components/requireData";
 
 export default function SkillsInfoPage() {
   return (
-    <div className="w-full">
+    <div className="skills-info-page-lock min-h-0 w-full overflow-hidden">
       <NeedAvatarDetail variant="page">
         <SkillsInfo></SkillsInfo>
       </NeedAvatarDetail>

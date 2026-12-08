@@ -16,7 +16,7 @@ export default function BrandLogo({ size = "compact" }: BrandLogoProps) {
       >
         <span className="block h-full w-full overflow-hidden rounded-full border border-[#151020] bg-[#151020]">
           <Image
-            src="/Stellaron-srtools-avatar.png"
+            src="/Stellaron-SRTools-avatar.png"
             alt=""
             width={128}
             height={128}
@@ -45,7 +45,7 @@ export default function BrandLogo({ size = "compact" }: BrandLogoProps) {
             isLarge ? "text-lg tracking-[0.3em] sm:text-xl" : "text-[10px] tracking-[0.28em]"
           }`}
         >
-          SrTools
+          SRTools
         </span>
       </span>
     </span>

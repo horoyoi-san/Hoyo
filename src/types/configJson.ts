@@ -1,5 +1,5 @@
 /**
- * Shape of the `config.json` that SRTools (srtools.neonteam.dev) loads from its
+ * Shape of the `config.json` that SRTools (SRTools.neonteam.dev) loads from its
  * export menu. Field names are theirs, not ours: renaming anything here makes
  * the file unusable over there.
  */

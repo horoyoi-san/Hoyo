@@ -176,7 +176,7 @@ export default function AbilityGrid({ skills, skillLevels, locale, ultimateCost,
                         </div>
                     )}
                     <div
-                        className="px-5 py-4 text-lg leading-[1.45] text-white/90"
+                className="px-5 py-4 text-xl leading-[1.4] text-white/90"
                         dangerouslySetInnerHTML={{ __html: replaceByParam(activeDescription, activeParams) }}
                     />
                 </div>,

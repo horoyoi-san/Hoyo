@@ -181,7 +181,7 @@ export default function ExtraSettingBar() {
                   {showSearchStage && (
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="absolute top-full mt-2 left-0 right-0 z-50 bg-base-100 border border-white/15 rounded-2xl p-3 shadow-2xl space-y-2.5"
+                      className="hsr-dropdown-menu absolute top-full mt-2 left-0 right-0 z-50 p-3 space-y-2.5"
                     >
                       <div className="relative">
                         <input

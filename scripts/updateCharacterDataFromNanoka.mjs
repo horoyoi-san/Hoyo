@@ -6,6 +6,7 @@ import process from "node:process";
 const DATA_DIR = path.resolve("data");
 const API_ROOT = "https://static.nanoka.cc";
 const LANGUAGES = ["en", "zh", "ja", "ko"];
+const DETAIL_LANGUAGES = ["zh", "ja", "ko"];
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has("--dry-run");
 const requestedVersion = process.argv.slice(2).find((arg) => arg.startsWith("--version="))?.split("=")[1] ?? "latest";
@@ -23,7 +24,7 @@ const writeBrotliJson = async (file, value) => {
 };
 
 async function fetchJson(url) {
-  const response = await fetch(url, { headers: { "user-agent": "Stellaron-SrTools character data updater" } });
+  const response = await fetch(url, { headers: { "user-agent": "Stellaron-SRTools character data updater" } });
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}: ${url}`);
   return response.json();
 }
@@ -52,6 +53,19 @@ const nanokaLocalized = (source, previous = {}) => ({
   ...(source?.ja ? { jp: source.ja } : {}),
   ...(source?.ko ? { kr: source.ko } : {}),
 });
+const mergeLocale = (target, translated, language) => {
+  if (!target || !translated || typeof target !== "object" || typeof translated !== "object") return;
+  const localeKeys = language === "zh" ? ["cn", "cht"] : language === "ja" ? ["jp"] : ["kr"];
+  if (typeof translated.en === "string") {
+    for (const key of localeKeys) target[key] = translated.en;
+  }
+  for (const [key, value] of Object.entries(translated)) {
+    if (value && typeof value === "object" && target[key] && typeof target[key] === "object") {
+      if (Array.isArray(value) && Array.isArray(target[key])) value.forEach((entry, index) => mergeLocale(target[key][index], entry, language));
+      else if (!Array.isArray(value) && !Array.isArray(target[key])) mergeLocale(target[key], value, language);
+    }
+  }
+};
 const record = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
 const number = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 const idPath = (id) => String(id);
@@ -153,8 +167,14 @@ function convertRanks(ranks, previous = {}) {
 function convertSkills(skills, previous = {}) {
   const old = record(previous);
   const entries = Object.entries(record(skills));
-  const treeIdsBySkill = new Map();
-  for (const [, raw] of entries) treeIdsBySkill.set(String(raw.id), []);
+  const abilityTypes = {
+    Normal: "Normal",
+    BPSkill: "BPSkill",
+    Ultra: "Ultra",
+    Maze: "Maze",
+    MazeNormal: "MazeNormal",
+    Talent: "Unknown",
+  };
   return Object.fromEntries(entries.map(([key, raw]) => {
     const skill = record(raw);
     const type = String(skill.type ?? "");
@@ -182,7 +202,7 @@ function convertSkills(skills, previous = {}) {
       BPNeed: skill.bp_need ?? null,
       BPAdd: skill.bp_add ?? null,
       StanceDamageType: skill.stance_damage_type ?? null,
-      AttackType: skill.tag ?? type,
+      AttackType: abilityTypes[type] ?? "Unknown",
       SkillEffect: skill.skill_effect ?? "",
     }];
   }));
@@ -316,7 +336,12 @@ const currentIndex = await readBrotliJson(path.join(DATA_DIR, "avatar_index.json
 const detailResults = await fetchPool(Object.entries(nanokaIndex), 8, async ([id, listing]) => {
     const detailUrl = `${API_ROOT}/hsr/${version}/en/character/${id}.json`;
     try {
-      return { id, listing, detail: await fetchJson(detailUrl) };
+      const detail = await fetchJson(detailUrl);
+      const translations = Object.fromEntries(await Promise.all(DETAIL_LANGUAGES.map(async (language) => {
+        try { return [language, await fetchJson(`${API_ROOT}/hsr/${version}/${language}/character/${id}.json`)]; }
+        catch { return [language, null]; }
+      })));
+      return { id, listing, detail, translations };
     } catch (error) {
       if (currentIndex[id]) return { id, listing, detail: null, error };
       throw error;
@@ -327,7 +352,7 @@ const nextIndex = { ...currentIndex };
 const detailsToWrite = [];
 const skipped = [];
 for (const result of detailResults) {
-  const { id, listing, detail } = result;
+  const { id, listing, detail, translations } = result;
   if (!detail) {
     skipped.push(`${id} (no detail; kept existing copy)`);
     continue;
@@ -336,6 +361,9 @@ for (const result of detailResults) {
   const previousHeavy = await readBrotliJson(path.join(DATA_DIR, "avatar_detail", `${id}.json.br`)).catch(() => ({}));
   const indexEntry = toIndexEntry(id, listing, detail, previousIndex);
   const heavy = toHeavyDetail(detail, previousHeavy);
+  for (const [language, translated] of Object.entries(translations ?? {})) {
+    if (translated) mergeLocale(heavy, toHeavyDetail(translated, previousHeavy), language);
+  }
   nextIndex[id] = indexEntry;
   detailsToWrite.push({ id, heavy });
 }

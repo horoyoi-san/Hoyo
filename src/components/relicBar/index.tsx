@@ -1104,7 +1104,7 @@ export default function RelicMaker({
                             initial={{ opacity: 0, scale: 0.95, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                            className="relative w-full max-w-lg bg-base-100 border border-base-content/15 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[85vh] overflow-y-auto"
+                            className="hsr-menu-panel relative w-full max-w-lg p-4 sm:p-5 space-y-3.5 max-h-[85vh] overflow-y-auto"
                         >
                             <div className="flex items-center justify-between pb-3 border-b border-base-content/10">
                                 <div className="flex items-center gap-2.5">
@@ -1362,7 +1362,7 @@ export default function RelicMaker({
                             initial={{ opacity: 0, scale: 0.95, y: 10 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                            className="relative w-full max-w-md bg-base-100 border border-base-content/15 rounded-2xl p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+                            className="hsr-menu-panel relative w-full max-w-md p-5 space-y-4 max-h-[85vh] overflow-y-auto"
                         >
                             <div className="flex items-center justify-between pb-3 border-b border-base-content/10">
                                 <h3 className="font-bold text-base text-base-content flex items-center gap-2">
