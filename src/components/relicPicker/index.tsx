@@ -208,14 +208,14 @@ export default function RelicPickerPage() {
     };
 
     const equipSelectedRelic = () => {
-        if (!selectedItem || !userAvatar || !avatarProfile || selectedItem.slot !== activeSlot) return;
+        if (!selectedItem || !avatarSelected || !userAvatar || !avatarProfile || selectedItem.slot !== activeSlot) return;
         const source = selectedItem as PickerRelicItem;
         const previous = avatarProfile.relics?.[activeSlot];
         const isCurrentItem = previous && sameRelic(
             { ...previous, slot: activeSlot, instanceId: "current" },
             selectedItem
         ) && (!source.equippedBy || (
-            source.equippedBy.avatarId === avatarSelected.ID &&
+            source.equippedBy.avatarId === String(avatarSelected.ID) &&
             source.equippedBy.profileIndex === profileIndex
         ));
         if (isCurrentItem) {
@@ -233,7 +233,7 @@ export default function RelicPickerPage() {
             if (!alreadyStored) addRelic(activeSlot, previous);
         }
 
-        if (source.equippedBy && source.equippedBy.avatarId !== avatarSelected.ID) {
+        if (source.equippedBy && source.equippedBy.avatarId !== String(avatarSelected.ID)) {
             const sourceAvatar = avatars[source.equippedBy.avatarId];
             const sourceProfile = sourceAvatar?.profileList?.[source.equippedBy.profileIndex];
             if (sourceAvatar && sourceProfile) {
