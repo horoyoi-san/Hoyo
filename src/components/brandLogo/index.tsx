@@ -16,7 +16,7 @@ export default function BrandLogo({ size = "compact" }: BrandLogoProps) {
       >
         <span className="block h-full w-full overflow-hidden rounded-full border border-[#151020] bg-[#151020]">
           <Image
-            src="/kafka-srtools-avatar.png"
+            src="/Stellaron-srtools-avatar.png"
             alt=""
             width={128}
             height={128}
@@ -38,7 +38,7 @@ export default function BrandLogo({ size = "compact" }: BrandLogoProps) {
             isLarge ? "text-3xl sm:text-4xl" : "text-sm"
           }`}
         >
-          Kafka
+          Stellaron
         </span>
         <span
           className={`mt-1 bg-linear-to-r from-fuchsia-200 via-violet-200 to-amber-200 bg-clip-text font-bold uppercase text-transparent ${

@@ -10,7 +10,7 @@ const MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 const MAX_CLIENT_CACHE_SECONDS = 300
 // enka.network sits behind Cloudflare: requests without an identifying User-Agent
 // are answered with a "Just a moment..." challenge page instead of JSON.
-const USER_AGENT = 'kafka-srtools/1.0 (+https://github.com/firefly-tools)'
+const USER_AGENT = 'Stellaron-srtools/1.0 (+https://github.com/firefly-tools)'
 
 type EnkaUpstreamBody = {
   detailInfo?: unknown

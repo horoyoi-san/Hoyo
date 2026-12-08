@@ -23,7 +23,7 @@ const writeBrotliJson = async (file, value) => {
 };
 
 async function fetchJson(url) {
-  const response = await fetch(url, { headers: { "user-agent": "Kafka-SrTools character data updater" } });
+  const response = await fetch(url, { headers: { "user-agent": "Stellaron-SrTools character data updater" } });
   if (!response.ok) throw new Error(`${response.status} ${response.statusText}: ${url}`);
   return response.json();
 }

@@ -1,11 +1,11 @@
-# Kafka SrTools
+# Stellaron SrTools
 
 ![Next.js](https://img.shields.io/badge/Next.js-black?style=for-the-badge&logo=next.js&logoColor=white)
 ![Bun](https://img.shields.io/badge/Bun-%23000000.svg?style=for-the-badge&logo=bun&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 
-**Kafka SrTools** is a modern toolkit for Honkai: Star Rail, built with **Next.js** and **Bun.js**.
+**Stellaron SrTools** is a modern toolkit for Honkai: Star Rail, built with **Next.js** and **Bun.js**.
 
 ---
 
