@@ -32,12 +32,18 @@ const SimpleAvatarCardComponent = ({ data, isSelected, onClick, showRemoveHover 
       }`}
     >
       <div
-        className={`relative w-full h-full rounded-xl overflow-hidden flex items-center justify-center bg-linear-to-b ${
-          is5Star
-            ? "from-yellow-400 via-amber-500/85 to-amber-700/70"
-            : "from-purple-400 via-purple-600/80 to-purple-800/60"
-        }`}
+        className="relative w-full h-full rounded-xl overflow-hidden flex items-center justify-center bg-transparent"
       >
+        <Image
+          src={`/theme/icon/frame/FrameIconRarity${is5Star ? "05" : "04"}.webp`}
+          alt=""
+          aria-hidden="true"
+          width={376}
+          height={512}
+          unoptimized
+          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-fill"
+        />
+        <div className="absolute inset-x-0.5 top-0.5 bottom-2 z-10 overflow-hidden">
         <Image
           width={80}
           height={80}
@@ -47,8 +53,9 @@ const SimpleAvatarCardComponent = ({ data, isSelected, onClick, showRemoveHover 
           className="w-full h-full object-contain transition-transform duration-200 group-hover:scale-105"
           alt="Avatar"
         />
+        </div>
         {damageType?.[data.DamageType]?.Icon && (
-          <div className="absolute top-0.5 left-0.5 w-4 h-4 sm:w-5 sm:h-5 bg-black/60 rounded-full flex items-center justify-center p-0.5 border border-white/10">
+          <div className="absolute top-0.5 left-0.5 z-20 w-4 h-4 sm:w-5 sm:h-5 bg-black/60 rounded-full flex items-center justify-center p-0.5 border border-white/10">
             <Image
               width={20}
               height={20}
@@ -61,7 +68,7 @@ const SimpleAvatarCardComponent = ({ data, isSelected, onClick, showRemoveHover 
           </div>
         )}
         {baseType?.[data.BaseType]?.Icon && (
-          <div className="absolute top-0.5 right-0.5 w-4 h-4 sm:w-5 sm:h-5 bg-black/60 rounded-full flex items-center justify-center p-0.5 border border-white/10">
+          <div className="absolute top-0.5 right-0.5 z-20 w-4 h-4 sm:w-5 sm:h-5 bg-black/60 rounded-full flex items-center justify-center p-0.5 border border-white/10">
             <Image
               width={20}
               height={20}
@@ -75,7 +82,7 @@ const SimpleAvatarCardComponent = ({ data, isSelected, onClick, showRemoveHover 
         )}
 
         {showRemoveHover && (
-          <div className="absolute inset-0 bg-error/90 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="absolute inset-0 z-30 bg-error/90 rounded-xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
             <X className="h-6 w-6 text-white" />
           </div>
         )}

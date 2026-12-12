@@ -140,31 +140,42 @@ const FreeSRCharacterCard = memo(function FreeSRCharacterCard({
 
                 <div
                     onClick={() => onToggleAllProfiles(character.avatar_id)}
-                    className={`relative mb-2.5 aspect-4/5 rounded-xl overflow-hidden bg-linear-to-b ${
+                    className={`relative mb-2.5 aspect-4/5 rounded-xl overflow-hidden bg-transparent ${
                         is5Star
-                            ? "from-amber-500/20 via-amber-700/10 to-base-300/40 border border-amber-500/20"
+                            ? "border border-amber-500/20"
                             : is4Star
-                            ? "from-purple-500/20 via-purple-700/10 to-base-300/40 border border-purple-500/20"
-                            : "from-sky-500/20 via-blue-700/10 to-base-300/40 border border-white/10"
+                            ? "border border-purple-500/20"
+                            : "border border-white/10"
                     } flex items-center justify-center cursor-pointer group-hover:border-white/25 transition-all`}
                 >
                     {avatar && (
                         <>
                             <Image
-                                unoptimized
+                                src={`/theme/icon/frame/FrameIconRarity${is5Star ? "05" : "04"}.webp`}
+                                alt=""
+                                aria-hidden="true"
                                 width={376}
                                 height={512}
-                                src={`${process.env.CDN_URL}/${avatar.Image?.AvatarIconPath}`}
-                                alt={getLocaleName(locale, avatar.Name)}
-                                loading="lazy"
-                                className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
-                                onError={(e) => {
-                                    if (avatar.Image?.DefaultAvatarHeadIconPath) {
-                                        (e.currentTarget as HTMLImageElement).src = `${process.env.CDN_URL}/${avatar.Image.DefaultAvatarHeadIconPath}`;
-                                    }
-                                }}
+                                unoptimized
+                                className="pointer-events-none absolute inset-0 z-0 h-full w-full object-fill"
                             />
-                            <div className="absolute top-2 left-2 flex items-center gap-1.5 z-10">
+                            <div className="absolute inset-x-[3px] top-[3px] bottom-[10px] z-10 overflow-hidden">
+                                <Image
+                                    unoptimized
+                                    width={376}
+                                    height={512}
+                                    src={`${process.env.CDN_URL}/${avatar.Image?.AvatarIconPath}`}
+                                    alt={getLocaleName(locale, avatar.Name)}
+                                    loading="lazy"
+                                    className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-105"
+                                    onError={(e) => {
+                                        if (avatar.Image?.DefaultAvatarHeadIconPath) {
+                                            (e.currentTarget as HTMLImageElement).src = `${process.env.CDN_URL}/${avatar.Image.DefaultAvatarHeadIconPath}`;
+                                        }
+                                    }}
+                                />
+                            </div>
+                            <div className="absolute top-2 left-2 flex items-center gap-1.5 z-20">
                                 {damageType?.[avatar.DamageType]?.Icon && (
                                     <div
                                         className="p-1 rounded-lg bg-black/65 border border-white/15 shadow-sm"
@@ -197,7 +208,7 @@ const FreeSRCharacterCard = memo(function FreeSRCharacterCard({
                                 )}
                             </div>
 
-                            <div className="absolute bottom-2 left-2 flex items-center gap-1 z-10">
+                            <div className="absolute bottom-2 left-2 flex items-center gap-1 z-20">
                                 <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-black/70 text-white border border-white/10">
                                     Lv.{character.level}
                                 </span>
@@ -207,7 +218,7 @@ const FreeSRCharacterCard = memo(function FreeSRCharacterCard({
                             </div>
 
                             {profiles.length > 1 && (
-                                <div className="absolute bottom-2 right-2 z-10">
+                                <div className="absolute bottom-2 right-2 z-20">
                                     <span className={`px-1.5 py-0.5 text-[10px] font-mono font-bold rounded-md flex items-center gap-1 border ${
                                         selectedProfileIds.length > 0
                                             ? "bg-cyan-600/90 text-white shadow-md border-cyan-400/30"

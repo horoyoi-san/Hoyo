@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { getRelicSetId } from "../helper/getRelicSetId";
 
 export const subAffixSchema = z.object({
     sub_affix_id: z.number(),
@@ -14,7 +15,10 @@ export const relicJsonSchema = z.object({
     sub_affixes: z.array(subAffixSchema).nullish().transform((v) => v ?? []),
     internal_uid: z.number().nullish().transform((v) => v ?? 0),
     equip_avatar: z.number().nullish().transform((v) => v ?? 0)
-});
+}).transform((relic) => ({
+    ...relic,
+    relic_set_id: getRelicSetId(relic.relic_id, relic.relic_set_id),
+}));
 
 export const lightconeJsonSchema = z.object({
     level: z.number(),

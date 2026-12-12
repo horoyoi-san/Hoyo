@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { getRelicSetId } from "../helper/getRelicSetId";
 
 export const avatarDataStoreSchema = z.object({
     rank: z.number(),
@@ -25,7 +26,10 @@ export const relicStoreSchema = z.object({
     relic_set_id: z.number(),
     main_affix_id: z.number(),
     sub_affixes: z.array(subAffixStoreSchema)
-});
+}).transform((relic) => ({
+    ...relic,
+    relic_set_id: getRelicSetId(relic.relic_id, relic.relic_set_id),
+}));
 
 export const avatarProfileStoreSchema = z.object({
     profile_name: z.string(),

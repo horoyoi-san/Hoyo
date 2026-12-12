@@ -12,6 +12,7 @@ import {
     parseFreeSRProfiles,
     converterFreeSRProfileToAvatarStore,
 } from "../src/helper";
+import { relicJsonSchema, relicStoreSchema } from "../src/zod";
 
 const readData = (name) => JSON.parse(zlib.brotliDecompressSync(fs.readFileSync(`data/${name}.json.br`)).toString("utf8"));
 const metaData = readData("metadata_core");
@@ -19,6 +20,27 @@ const relicData = JSON.parse(zlib.brotliDecompressSync(fs.readFileSync("data/rel
 // Each avatar is its index entry plus its detail, as the client merges them once the detail is loaded.
 const avatarIndex = readData("avatar_index");
 const avatarData = Object.fromEntries(Object.entries(avatarIndex).map(([id, avatar]) => [id, { ...avatar, ...readData(`avatar_detail/${id}`) }]));
+
+describe("Relic set id recovery", () => {
+    it("derives missing set ids for imported and persisted relics", () => {
+        const importedRelic = relicJsonSchema.parse({
+            level: 15,
+            relic_id: 61151,
+            main_affix_id: 1,
+        });
+        const storedRelic = relicStoreSchema.parse({
+            level: 15,
+            relic_id: 61151,
+            relic_set_id: 0,
+            main_affix_id: 1,
+            sub_affixes: [],
+        });
+
+        expect(importedRelic.relic_set_id).toBe(115);
+        expect(storedRelic.relic_set_id).toBe(115);
+        expect(relicStoreSchema.parse({ ...storedRelic, relic_set_id: 102 }).relic_set_id).toBe(102);
+    });
+});
 
 describe("Importer Calculations and Formulas", () => {
     it("calculates promotions correctly using existing calcPromotion", () => {
