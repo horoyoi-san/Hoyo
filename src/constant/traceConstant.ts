@@ -83,7 +83,7 @@ export const traceButtonsInfo: Record<string, { id: string, size: string, left: 
         { id: 'Point09', size: 'small', left: '21%', top: '49%' },
         { id: 'Point10', size: 'small', left: '24%', top: '32%' },
         { id: 'Point11', size: 'small', left: '24%', top: '64%' },
-        { id: 'Point21', size: 'special', left: '71.4%', top: '34%'}
+        { id: 'Point21', size: 'special', left: '69%', top: '25%'}
     ],
     Priest: [
         { id: 'Point03', size: 'big', left: '50%', top: '54%' },
