@@ -165,7 +165,7 @@ export default function EidolonsInfo() {
                         className="fixed z-10 overflow-hidden"
                         style={sceneBounds ? {
                             left: typeof window !== "undefined" && window.innerWidth >= 1280
-                                ? hasSelectedEidolon ? 120 : 280
+                                ? hasSelectedEidolon ? 320 : 480
                                 : sceneBounds.left,
                             top: sceneBounds.top,
                             width: sceneBounds.width,
