@@ -15,14 +15,14 @@ import { SkillDescription } from "./skillDescription";
 import { useShallow } from "zustand/react/shallow";
 
 const traceImageAspectRatios: Record<string, number> = {
-    Elation: 183.59126 / 156.10414,
-    Knight: 201.11581 / 166.53984,
-    Mage: 188.68997 / 153.96432,
-    Memory: 194.24968 / 173.09489,
-    Rogue: 185.86696 / 163.51877,
-    Shaman: 183.62683 / 169.66634,
-    Warlock: 203.55307 / 159.61894,
-    Warrior: 199.8233 / 160.60191,
+    Elation: 150 / 100,
+    Knight: 150 / 100,
+    Mage: 150 / 100,
+    Memory: 150 / 100,
+    Rogue: 150 / 100,
+    Shaman: 150 / 100,
+    Warlock: 150 / 100,
+    Warrior: 150 / 100,
 };
 
 export default function SkillsInfo() {
@@ -146,13 +146,13 @@ export default function SkillsInfo() {
             <div className="flex flex-col items-center gap-4">
                 <div className="flex w-full justify-center">
                     {traceButtons && avatarSelected && (
-                        <div className="relative -mt-1 aspect-square w-[min(56rem,calc(100dvh_-_14.5rem))] max-w-full select-none">
+                        <div className="relative mt-10 aspect-square w-[min(50rem,calc(100dvh_-_10rem))] max-w-full select-none">
                             <div
                                 className="absolute left-1/2 top-1/2 select-none"
                                 style={{
                                     width: "100%",
                                     aspectRatio: traceImageAspectRatio,
-                                    transform: "translate(-50%, -50%)",
+                                    transform: "translate(-50%, -50%)", 
                                 }}
                             >
                                     <Image
@@ -162,21 +162,22 @@ export default function SkillsInfo() {
                                         aria-hidden="true"
                                         width={512}
                                         height={512}
-                                        className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[70%] w-[70%] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.07]"
+                                        className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[80%] w-[80%] -translate-x-1/2 -translate-y-1/2 object-contain opacity-[0.07]"
                                     />
                                     <Image
                                         unoptimized
                                         src={avatarSelected?.BaseType === "Priest"
-                                            ? "/skilltree/PRIEST.webp"
+                                            ? "/traces/Priest.svg"
                                             : `/traces/${avatarSelected?.BaseType}.svg`}
                                         alt={transI18n("skillTree")}
-                                        width={312}
+                                        width={512}
                                         priority={true}
-                                        height={312}
+                                        height={512}
                                         style={{
-                                            filter: "none"
+                                            filter: "none",
+                                            transform: "translateY(0%)",
                                         }}
-                                        className="relative z-[1] w-full h-full object-contain pointer-events-none"
+                                        className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[80%] w-[80%] -translate-x-1/2 -translate-y-1/2 object-contain"
                                     />
                                     {traceButtons.map((btn, index) => {
                                         if (!avatarSelected?.SkillTrees?.[btn.id]) {
@@ -193,12 +194,12 @@ export default function SkillsInfo() {
                                                 id={btn.id}
                                                 className={`
                                                     absolute rounded-full border cursor-pointer transition-all duration-150 ease-out flex justify-center items-center select-none overflow-visible
-                                                    ${btn.size === "small" ? "aspect-square w-[7%] border-black/70 bg-white" : ""}
-                                                    ${btn.size === "medium" ? "aspect-square w-[9.6%] border-black/70 bg-white" : ""}
-                                                    ${btn.size === "big" ? "aspect-square w-[10%] border-[#9c8960]/90 bg-[#302d29]/95 shadow-[inset_0_0_0_2px_rgba(181,158,110,0.22),0_2px_5px_rgba(0,0,0,0.5)]" : ""}
-                                                    ${btn.size === "special" ? "aspect-square w-[10%] border-black/70 bg-white" : ""}
-                                                    ${btn.size === "memory" ? "aspect-square w-[10%] border-[#9c8960]/90 bg-[#302d29]/95 shadow-[inset_0_0_0_2px_rgba(181,158,110,0.22),0_2px_5px_rgba(0,0,0,0.5)]" : ""}
-                                                    ${btn.size === "elation" ? "aspect-square w-[10%] border-[#9c8960]/90 bg-[#302d29]/95 shadow-[inset_0_0_0_2px_rgba(181,158,110,0.22),0_2px_5px_rgba(0,0,0,0.5)]" : ""}
+                                                    ${btn.size === "small" ? "aspect-square w-[5%] border-black/70 bg-white" : ""}
+                                                    ${btn.size === "medium" ? "aspect-square w-[8.3%] border-black/70 bg-white" : ""}
+                                                    ${btn.size === "big" ? "aspect-square w-[8%] border-[#9c8960]/90 bg-[#302d29]/95 shadow-[inset_0_0_0_2px_rgba(181,158,110,0.22),0_2px_5px_rgba(0,0,0,0.5)]" : ""}
+                                                    ${btn.size === "special" ? "aspect-square w-[8%] border-black/70 bg-white" : ""}
+                                                    ${btn.size === "memory" ? "aspect-square w-[8%] border-[#9c8960]/90 bg-[#302d29]/95 shadow-[inset_0_0_0_2px_rgba(181,158,110,0.22),0_2px_5px_rgba(0,0,0,0.5)]" : ""}
+                                                    ${btn.size === "elation" ? "aspect-square w-[8%] border-[#9c8960]/90 bg-[#302d29]/95 shadow-[inset_0_0_0_2px_rgba(181,158,110,0.22),0_2px_5px_rgba(0,0,0,0.5)]" : ""}
                                                     ${isSelected ? "ring-3 ring-cyan-400 ring-offset-2 ring-offset-base-100 shadow-[0_0_12px_rgba(34,211,238,0.8)] z-20" : "hover:ring-2 hover:ring-primary/40 z-10"}
                                                     ${!isLearned ? "opacity-40 grayscale" : isMajor ? "shadow-[0_0_4px_rgba(183,158,105,0.18)]" : "shadow-[0_0_6px_rgba(255,255,255,0.4)]"}
                                                 `}
@@ -253,7 +254,7 @@ export default function SkillsInfo() {
                                                     <div
                                                         className="absolute inset-0 rounded-full pointer-events-none"
                                                         style={{
-                                                            backgroundColor: "#ff8c00",
+                                                            backgroundColor: "#000000",
                                                             mixBlendMode: "screen",
                                                             opacity: 0.15,
                                                         }}
@@ -263,7 +264,7 @@ export default function SkillsInfo() {
                                                     <div
                                                         className="absolute inset-0 rounded-full pointer-events-none"
                                                         style={{
-                                                            backgroundColor: "#f5e4b0",
+                                                            backgroundColor: "#030303",
                                                             mixBlendMode: "screen",
                                                             opacity: 0.08,
                                                         }}
