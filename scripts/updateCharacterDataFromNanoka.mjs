@@ -69,6 +69,10 @@ const mergeLocale = (target, translated, language) => {
 const record = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
 const number = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 const idPath = (id) => String(id);
+const skillIconAvatarId = (iconName, pointId) => {
+  const iconId = iconName.match(/^skillicon_(\d+)_/)?.[1];
+  return iconId ? iconId.replace(/^1(?=8\d{3}$)/, "") : String(pointId).slice(0, -3);
+};
 const imagePaths = (id) => ({
   DefaultAvatarHeadIconPath: `spriteoutput/avataricon/avatar/${id}.webp`,
   AvatarSideIconPath: `spriteoutput/avatarroundicon/avatar/${id}.webp`,
@@ -219,7 +223,7 @@ function convertSkillTrees(trees, previous = {}) {
       const iconName = point.icon ? String(point.icon).toLowerCase().replace(/\.png$/, ".webp") : "";
       const iconPath = iconName
         ? (/^skillicon_/.test(iconName)
-          ? `spriteoutput/skillicons/avatar/${String(point.point_id).slice(0, -3)}/${iconName}`
+          ? `spriteoutput/skillicons/avatar/${skillIconAvatarId(iconName, point.point_id)}/${iconName}`
           : `spriteoutput/ui/avatar/icon/${iconName}`)
         : before.Icon ?? "";
       return [level, {

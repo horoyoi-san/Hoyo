@@ -224,9 +224,7 @@ export default function SkillsInfo() {
                                                     style={{
                                                         objectFit: "contain",
                                                         padding: "2px",
-                                                        filter: btn.size === "big"
-                                                            ? "brightness(0) saturate(100%) invert(82%) sepia(17%) saturate(612%) hue-rotate(5deg) brightness(92%) contrast(88%)"
-                                                            : !isMajor ? "brightness(0%)" : ""
+                                                        filter: !isMajor ? "brightness(0%)" : "none"
                                                     }}
                                                 />
 
