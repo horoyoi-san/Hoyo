@@ -192,10 +192,10 @@ export default function RelicsInfo() {
   const relicSlots = [
     { slot: "1", left: "26%", top: "18%" },
     { slot: "2", left: "19%", top: "72%" },
-    { slot: "3", left: "78%", top: "80%" },
-    { slot: "4", left: "83%", top: "27%" },
-    { slot: "5", left: "58%", top: "65%" },
-    { slot: "6", left: "44%", top: "39%" },
+    { slot: "3", left: "70%", top: "80%" },
+    { slot: "4", left: "80%", top: "27%" },
+    { slot: "5", left: "58%", top: "64%" },
+    { slot: "6", left: "50%", top: "46%" },
   ];
 
   return (
@@ -205,23 +205,44 @@ export default function RelicsInfo() {
           <div className="relative aspect-square w-full max-w-[740px] select-none lg:-translate-x-8 lg:-translate-y-12">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-[7%] rounded-full border-2 border-blue-100/90 shadow-[0_0_22px_rgba(147,197,253,0.8),inset_0_0_24px_rgba(96,165,250,0.3)]"
+              className="pointer-events-none absolute inset-[13%] rounded-full border-2 border-blue-100/90 shadow-[0_0_22px_rgba(147,197,253,0.8),inset_0_0_24px_rgba(96,165,250,0.3)]"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-[11%] rounded-full border border-white/20"
+              className="pointer-events-none absolute inset-[16%] rounded-full border border-white/20"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-[17%] rounded-full bg-[radial-gradient(circle,rgba(49,87,159,0.18),rgba(17,24,39,0.04)_72%,transparent)]"
+              className="pointer-events-none absolute inset-[17%] rounded-full bg-[radial-gradient(circle,rgb(159, 152, 49),rgb(133, 115, 14)_72%,transparent)]"
             />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[38%] w-[38%] -translate-x-1/2 -translate-y-1/2"
+            >
+              {Array.from({ length: 82 }, (_, index) => {
+                const angle = (index / 82) * Math.PI * 2;
+                return (
+                  <span
+                    key={index}
+                    className="absolute h-[18px] w-[2px] rounded-full bg-white shadow-[0_0_4px_rgba(255,255,255,1),0_0_10px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.75)]"
+                    style={{
+                      left: `${50 + Math.cos(angle) * 50}%`,
+                      top: `${50 + Math.sin(angle) * 50}%`,
+                      transform: `translate(-50%, -50%) rotate(${(angle * 180) / Math.PI + 90}deg)`,
+                    }}
+                  />
+                );
+              })}
+            </div>
             {relicSlots.map(({ slot, left, top }) => {
               const equipped = getRelic(slot);
               const slotInfo = slotIconMap[slot];
+              const isPlanarSphere = slot === "5";
+              const isLinkRope = slot === "6";
               return (
                 <div
                   key={slot}
-                  className="group absolute -translate-x-1/2 -translate-y-1/2"
+                  className={`group absolute -translate-x-1/2 -translate-y-1/2 ${isPlanarSphere ? "z-20" : isLinkRope ? "z-10" : ""}`}
                   style={{ left, top }}
                 >
                   <button
@@ -229,10 +250,14 @@ export default function RelicsInfo() {
                     title={transI18n(slotInfo.key)}
                     aria-label={`${transI18n(slotInfo.key)}${equipped ? ` +${equipped.level}` : ""}`}
                     onClick={() => handlerChangeRelic(slot)}
-                    className={`relative flex h-32 w-32 items-center justify-center rounded-full border-[3px] transition hover:scale-105 ${
-                      equipped
-                        ? "border-amber-200 bg-slate-950/65 shadow-[0_0_18px_rgba(253,230,138,0.55)]"
-                        : "border-amber-200/80 bg-slate-950/45 shadow-[0_0_14px_rgba(253,230,138,0.22)]"
+                    className={`relative flex items-center justify-center rounded-full transition hover:scale-105 ${
+                      isLinkRope || isPlanarSphere
+                        ? `${isLinkRope ? "h-64 w-64" : "h-40 w-40"} border-0 bg-transparent shadow-none`
+                        : `h-32 w-32 border-[3px] ${
+                            equipped
+                              ? "border-amber-200/80 bg-slate-950/65 shadow-[0_0_18px_rgba(253,230,138,0.55)]"
+                              : "border-amber-200/80 bg-slate-950/45 shadow-[0_0_14px_rgba(253,230,138,0.22)]"
+                          }`
                     }`}
                   >
                     {equipped ? (
@@ -242,12 +267,12 @@ export default function RelicsInfo() {
                         width={64}
                         height={64}
                         unoptimized
-                        className="h-24 w-24 object-contain"
+                        className={`object-contain ${isLinkRope ? "pointer-events-none h-96 w-96 max-w-none" : "h-128 w-128"}`}
                       />
                     ) : (
                       <span className="text-3xl font-light text-white">+</span>
                     )}
-                    <span className="absolute -bottom-5 flex items-center gap-1.5 rounded-full bg-black/90 px-3 py-1 text-lg font-bold text-white shadow">
+                    <span className={`absolute ${isLinkRope ? "top-13" : "-bottom-10"} flex items-center gap-1.5 rounded-full bg-black/90 px-3 py-1 text-lg font-bold text-white shadow`}>
                       <span className="h-4 w-4 rounded-full border-[3px] border-amber-300" />
                       +{equipped?.level ?? 0}
                     </span>

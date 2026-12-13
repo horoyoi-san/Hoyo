@@ -148,11 +148,10 @@ export default function SkillsInfo() {
                     {traceButtons && avatarSelected && (
                         <div className="relative mt-10 aspect-square w-[min(50rem,calc(100dvh_-_10rem))] max-w-full select-none">
                             <div
-                                className="absolute left-1/2 top-1/2 select-none"
+                                className={`absolute left-1/2 top-1/2 select-none -translate-x-1/2 -translate-y-1/2 xl:scale-[135%] ${!isDetailOpen ? "xl:left-[calc(50%_-_1rem)] xl:top-[calc(50%_-_3rem)]" : ""}`}
                                 style={{
                                     width: "100%",
                                     aspectRatio: traceImageAspectRatio,
-                                    transform: "translate(-50%, -50%)", 
                                 }}
                             >
                                     <Image
