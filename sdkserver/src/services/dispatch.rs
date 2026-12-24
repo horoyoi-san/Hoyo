@@ -55,7 +55,7 @@ pub async fn query_gateway(
         ip: String::from("127.0.0.1"),
         port: 23301,
         asset_bundle_url: config.asset_bundle_url.clone(),
-        asset_bundle_url_android: config.asset_bundle_url_android.clone(),
+        asset_bundle_url_b: config.asset_bundle_url_b.clone(),
         ex_resource_url,
         lua_url: config.lua_url.clone(),
         ifix_version: String::from("0"),

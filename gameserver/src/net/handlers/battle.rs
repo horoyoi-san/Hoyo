@@ -517,6 +517,7 @@ pub async fn on_start_challenge_tierce_cs_req(
         mpkmikbfehg: req.mpkmikbfehg,
         challenge_id: req.challenge_id,
         stage_index: req.stage_index,
+        iihfedlhopi: None,
         lineup_list: tierce_lineups
             .iter()
             .enumerate()

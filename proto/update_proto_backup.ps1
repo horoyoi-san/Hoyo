@@ -14,7 +14,7 @@ if ([string]::IsNullOrWhiteSpace($BasePath)) {
     $BasePath = Join-Path $PSScriptRoot 'StarRail.proto'
 }
 if ([string]::IsNullOrWhiteSpace($SamplePath)) {
-    $SamplePath = Join-Path $PSScriptRoot 'StarRail4.7.51.proto'
+    $SamplePath = Join-Path $PSScriptRoot 'StarRail4.8.51.proto'
 }
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     $OutputPath = Join-Path $PSScriptRoot 'StarRail.backup.candidate.proto'

@@ -25,7 +25,6 @@ FIELD_LINE_RE = re.compile(
 ENUM_VALUE_LINE_RE = re.compile(
     r"(?m)^([ \t]*)([A-Za-z_]\w*)([ \t]*=[ \t]*)(-?\d+)(\b[^;\r\n]*;)"
 )
-VERSION_RE = re.compile(r"labeled\s+([A-Za-z0-9._-]+)", re.IGNORECASE)
 SCALAR_TYPES = {
     "double",
     "float",
@@ -43,6 +42,47 @@ SCALAR_TYPES = {
     "string",
     "bytes",
 }
+
+# ชื่อในไฟล์เดิม -> ชื่อใน raw (จับคู่จากโครงสร้าง ของ 4.8.51) เพิ่ม/แก้ได้เมื่อเปลี่ยนเวอร์ชัน
+RENAMES = {
+    "PlayingState": "DIHJILNECAD",
+    "ItemCostList": "ItemCostData",
+    "PlayerAssistInfo": "HCBHBJEOCHL",
+    "BigDataAvatarRelicRecommend": "GDFKJKDLEPM",
+    "BasicModuleSync": "IAIDGGGMBPJ",
+    "PlayerBoardModuleSync": "NHGJGMAEBCI",
+    "MissionSync": "EOJCKAGKGBM",
+    "PveBattleResultScRsp": "PVEBattleResultScRsp",
+    "QuickStartCocoonStageCsReq": "StartQuickCocoonStageCsReq",
+    "QuickStartCocoonStageScRsp": "StartQuickCocoonStageRsp",
+    "GroupRefreshInfo": "SceneGroupRefreshInfo",
+    "GateServer": "Gateserver",
+}
+# message ที่โครงสร้างต่างจากเดิมมาก: ใช้ตาม raw ทั้งก้อน ไม่เดาชื่อฟิลด์
+USE_RAW_AS_IS = {"GateServer"}
+CMD_ID_RE = re.compile(
+    r"//[ \t]*CmdID:[ \t]*(\d+)[^\n]*\n(?:[ \t]*//[^\n]*\n|[ \t]*\n)*"
+    r"[ \t]*message[ \t]+(\w+)"
+)
+
+
+def apply_renames(raw_text: str) -> str:
+    declared = {name for _, name in DECLARATION_RE.findall(raw_text)}
+    for old, new in RENAMES.items():
+        if new in declared and old not in declared:
+            raw_text = re.sub(rf"\b{new}\b", old, raw_text)
+    return raw_text
+
+
+def referenced_types(block: str) -> list[str]:
+    if not block.lstrip().startswith("message"):
+        return []
+    return [
+        word
+        for _, field_type, _, _ in FIELD_RE.findall(block)
+        for word in re.findall(r"[A-Za-z_]\w*", field_type)
+        if word not in SCALAR_TYPES and word != "map"
+    ]
 
 
 def find_block_end(text: str, opening_brace: int) -> int:
@@ -167,6 +207,7 @@ def update_message_names(
     raw_declaration: str,
     base_declaration: str,
     known_types: set[str],
+    guesses: list[str] | None = None,
 ) -> str:
     raw_fields = list(FIELD_LINE_RE.finditer(raw_declaration))
     base_fields = list(FIELD_LINE_RE.finditer(base_declaration))
@@ -188,8 +229,23 @@ def update_message_names(
         for index in sorted(available_base)
         if is_readable_field_name(base_fields[index].group(4))
     ]
-    for raw_index, base_index in zip(remaining_raw, readable_base):
+    # เดาตามลำดับได้เฉพาะฟิลด์ที่ชนิดตรงกัน
+    pairs = []
+    for raw_index in remaining_raw:
+        for base_index in readable_base:
+            if raw_fields[raw_index].group(3) == base_fields[base_index].group(3):
+                pairs.append((raw_index, base_index))
+                readable_base.remove(base_index)
+                break
+
+    for raw_index, base_index in pairs:
         raw_to_base[raw_index] = base_index
+        if guesses is not None:
+            guesses.append(
+                f"  {DECLARATION_RE.search(base_declaration).group(2)}: "
+                f"{raw_fields[raw_index].group(4)} -> "
+                f"{base_fields[base_index].group(4)}"
+            )
 
     base_to_raw = {base_index: raw_index for raw_index, base_index in raw_to_base.items()}
     raw_tags = {int(field.group(5)) for field in raw_fields}
@@ -421,31 +477,64 @@ def compare_declarations(
 
 
 def make_output(
+    version: str,
+    base_text: str,
     raw_text: str,
     base: dict[tuple[str, str], str],
     raw: dict[tuple[str, str], str],
-) -> str:
-    version_match = VERSION_RE.search(raw_text)
-    version = version_match.group(1).rstrip(".") if version_match else "raw"
-    header = f'syntax = "proto3"; // GameVersion: {version}'
-
-    known_types = {name for _, name in base}
+) -> tuple[str, list[str]]:
+    base_ids = {name: number for number, name in CMD_ID_RE.findall(base_text)}
+    raw_ids = {name: number for number, name in CMD_ID_RE.findall(raw_text)}
+    known_types = {name for _, name in base.keys() | raw.keys()}
+    guesses: list[str] = []
+    notes: list[str] = []
     blocks = []
+    names = []
+
     for key in base:
+        kind, name = key
         if key not in raw:
             blocks.append(base[key])
-        elif key[0] == "message":
+            notes.append(f"  {kind} {name}: not found in raw, kept old layout")
+        elif name in USE_RAW_AS_IS:
+            blocks.append(strip_dump_comments(raw[key]))
+            notes.append(f"  {name}: copied from raw, check the code that uses it")
+        elif kind == "message":
             blocks.append(
                 strip_dump_comments(
-                    update_message_names(raw[key], base[key], known_types)
+                    update_message_names(raw[key], base[key], known_types, guesses)
                 )
             )
         else:
             blocks.append(
                 strip_dump_comments(update_enum_names(raw[key], base[key]))
             )
+        names.append(name)
+
+    # ดึงชนิดข้อมูลใหม่ที่ส่วนที่ใช้อ้างถึง (รวมที่อ้างต่อกันเป็นทอด ๆ)
+    raw_by_name = {name: (kind, name) for kind, name in raw}
+    present = set(names)
+    index = 0
+    while index < len(blocks):
+        for name in referenced_types(blocks[index]):
+            if name not in present and name in raw_by_name:
+                blocks.append(strip_dump_comments(raw[raw_by_name[name]]))
+                names.append(name)
+                present.add(name)
+                notes.append(f"  {name}: added as a new dependency")
+        index += 1
+
     blocks = qualify_duplicate_enum_values(blocks)
-    return header + "\n\n" + "\n\n".join(blocks) + "\n"
+    for position, (name, block) in enumerate(zip(names, blocks)):
+        if name in raw_ids and ("message", name) in raw:
+            blocks[position] = f"// CmdID: {raw_ids[name]}\n{block}"
+        elif name in base_ids:
+            blocks[position] = f"// CmdID: {base_ids[name]} (old, unverified)\n{block}"
+            notes.append(f"  {name}: CmdID {base_ids[name]} is from the old file")
+
+    header = f'syntax = "proto3"; // GameVersion: {version}'
+    notes += ["", "Field names paired by order (check these):", *(guesses or ["  (none)"])]
+    return header + "\n\n" + "\n\n".join(blocks) + "\n", notes
 
 
 def sha256(path: Path) -> str:
@@ -478,13 +567,13 @@ def make_report(
         f"Changed same-name declarations: {stats['changed']}",
         f"Base-only declarations kept unchanged: {stats['base_only']}",
         f"Raw-only declarations ignored: {stats['raw_only']}",
-        f"Total output declarations:       {stats['output']}",
+        f"Base declarations in output:     {stats['output']}",
         "",
         "The output keeps exactly the declarations from the base file, in their",
         "original order. Matching declarations use raw field/value numbers, while",
         "existing readable field and enum value names are retained where possible.",
         "Unavailable raw field types fall back to the existing type or bytes;",
-        "base-only declarations remain unchanged and raw-only declarations are ignored.",
+        "base-only declarations remain unchanged; raw types they depend on are added.",
         "",
         "New obfuscated enum values are qualified to avoid protobuf's global",
         "enum-value name collisions. Field tags/types may still change meaning;",
@@ -513,7 +602,7 @@ def main() -> int:
     parser.add_argument(
         "--source",
         type=Path,
-        default=proto_dir / "StarRail.obfuscated4.7.51.proto",
+        default=proto_dir / "StarRail4_8_51.proto",
     )
     parser.add_argument(
         "--output",
@@ -524,6 +613,10 @@ def main() -> int:
         "--report",
         type=Path,
         default=proto_dir / "StarRail.raw.update-report.txt",
+    )
+    parser.add_argument(
+        "--version",
+        help="GameVersion for the header (default: taken from the source file name)",
     )
     args = parser.parse_args()
 
@@ -538,17 +631,22 @@ def main() -> int:
 
     try:
         base_text = base_path.read_text(encoding="utf-8-sig")
-        raw_text = source_path.read_text(encoding="utf-8-sig")
+        raw_text = apply_renames(source_path.read_text(encoding="utf-8-sig"))
         base = extract_declarations(base_text)
         raw = extract_declarations(raw_text)
         if not base or not raw:
             raise ValueError("could not find message or enum declarations")
 
         details, stats = compare_declarations(base, raw)
-        output = make_output(raw_text, base, raw)
+        name_version = re.search(r"(\d+)[._](\d+)[._](\d+)", source_path.stem)
+        version = args.version or (
+            ".".join(name_version.groups()) if name_version else "raw"
+        )
+        output, notes = make_output(version, base_text, raw_text, base, raw)
         report = make_report(
             base_path, source_path, output_path, base, raw, details, stats
         )
+        report += "\nNeeds review:\n" + "\n".join(notes) + "\n"
         output_path.parent.mkdir(parents=True, exist_ok=True)
         report_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_text(output, encoding="utf-8")

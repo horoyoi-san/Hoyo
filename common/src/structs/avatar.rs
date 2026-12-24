@@ -23,6 +23,8 @@ pub enum MultiPathAvatar {
     FemaleRemembrance = 8008,
     MaleElation = 8009,
     FemaleElation = 8010,
+    MaleFinality = 80011,
+    FemaleFinality = 80012,
     MarchHunt = 1224,
     MarchPreservation = 1001,
     #[default]
@@ -42,6 +44,8 @@ impl From<u32> for MultiPathAvatar {
             8008 => Self::FemaleRemembrance,
             8009 => Self::MaleElation,
             8010 => Self::FemaleElation,
+            80011 => Self::MaleFinality,
+            80012 => Self::FemaleFinality,
             1224 => Self::MarchHunt,
             1001 => Self::MarchPreservation,
             _ => Self::Unk,
@@ -62,6 +66,8 @@ impl From<MultiPathAvatar> for u32 {
             MultiPathAvatar::FemaleRemembrance => 8008,
             MultiPathAvatar::MaleElation => 8009,
             MultiPathAvatar::FemaleElation => 8010,
+            MultiPathAvatar::MaleFinality => 80011,
+            MultiPathAvatar::FemaleFinality => 80012,
             MultiPathAvatar::MarchHunt => 1224,
             MultiPathAvatar::MarchPreservation => 1001,
             MultiPathAvatar::Unk => 8006,
@@ -96,6 +102,8 @@ impl MultiPathAvatar {
             MultiPathAvatar::FemaleRemembrance => MultiPathAvatarType::GirlMemoryType,
             MultiPathAvatar::MaleElation => MultiPathAvatarType::BoyElationType,
             MultiPathAvatar::FemaleElation => MultiPathAvatarType::GirlElationType,
+            MultiPathAvatar::MaleFinality => MultiPathAvatarType::BoyFinalityType,
+            MultiPathAvatar::FemaleFinality => MultiPathAvatarType::GirlFinalityType,
         }
     }
 
@@ -117,6 +125,8 @@ impl MultiPathAvatar {
             Self::FemaleElation,
             Self::MarchHunt,
             Self::MarchPreservation,
+            Self::MaleFinality,
+            Self::FemaleFinality,
         ]
     }
 }
