@@ -944,6 +944,7 @@ pub async fn on_scene_cast_skill_cs_req(
     res: &mut SceneCastSkillScRsp,
 ) {
     res.cast_entity_id = req.cast_entity_id;
+    let mut spawned_target_entity_id = None;
 
     let target_position = req
         .target_motion
@@ -1064,6 +1065,7 @@ pub async fn on_scene_cast_skill_cs_req(
             );
         }
         if let Some((entity_id, monster_id)) = spawned_target {
+            spawned_target_entity_id = Some(entity_id);
             if player.spawned_battle_config.is_none() {
                 player.spawned_battle_config = Some(player.battle_config.clone());
             }
@@ -1105,9 +1107,44 @@ pub async fn on_scene_cast_skill_cs_req(
     }
 
     let battle_info = create_battle_info(session, req.attacked_by_entity_id, req.skill_index).await;
+    let battle_target_ids =
+        scene_monster_battle_target_ids(&targets, spawned_target_entity_id);
+    tracing::info!(
+        "Scene cast battle response: stage_id={}, avatar_count={}, waves={:?}, monster_targets={:?}",
+        battle_info.stage_id,
+        battle_info.battle_avatar_list.len(),
+        battle_info
+            .monster_wave_list
+            .iter()
+            .map(|wave| wave
+                .monster_list
+                .iter()
+                .map(|monster| monster.monster_id)
+                .collect::<Vec<_>>())
+            .collect::<Vec<_>>(),
+        battle_target_ids
+    );
 
     res.cast_entity_id = req.cast_entity_id;
     res.battle_info = Some(battle_info);
+    res.monster_battle_info = battle_target_ids
+        .into_iter()
+        .map(|entity_id| HitMonsterBattleInfo {
+            target_monster_entity_id: entity_id,
+            ..Default::default()
+        })
+        .collect();
+}
+
+fn scene_monster_battle_target_ids(
+    targets: &[&u32],
+    spawned_target_entity_id: Option<u32>,
+) -> Vec<u32> {
+    if let Some(entity_id) = spawned_target_entity_id {
+        vec![entity_id]
+    } else {
+        targets.iter().map(|&&entity_id| entity_id).collect()
+    }
 }
 
 async fn create_battle_info(
@@ -1518,4 +1555,28 @@ async fn create_battle_info(
     }
 
     battle_info
+}
+
+#[cfg(test)]
+mod scene_cast_tests {
+    use super::scene_monster_battle_target_ids;
+
+    #[test]
+    fn spawned_monster_target_replaces_unrelated_assist_targets() {
+        let assist_target = 30_017;
+        assert_eq!(
+            scene_monster_battle_target_ids(&[&assist_target], Some(30_019)),
+            vec![30_019]
+        );
+    }
+
+    #[test]
+    fn scene_cast_reports_all_requested_targets_without_a_spawned_monster() {
+        let hit_target = 30_017;
+        let assist_target = 30_018;
+        assert_eq!(
+            scene_monster_battle_target_ids(&[&hit_target, &assist_target], None),
+            vec![30_017, 30_018]
+        );
+    }
 }

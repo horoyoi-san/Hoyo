@@ -3276,7 +3276,7 @@ pub struct Giihhkdloba {
     pub eeldjndkkml: ::core::option::Option<Ihebjjkgboh>,
 }
 #[derive(proto_derive::CmdID)]
-#[cmdid(183)]
+#[cmdid(108)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PveBattleResultCsReq {
     #[prost(bool, tag = "14")]
@@ -3295,8 +3295,6 @@ pub struct PveBattleResultCsReq {
     pub ljkmpimkomo: u32,
     #[prost(bytes = "vec", tag = "1")]
     pub turn_snapshot_hash: ::prost::alloc::vec::Vec<u8>,
-    #[prost(message, repeated, tag = "13")]
-    pub op_list: ::prost::alloc::vec::Vec<BattleOp>,
     #[prost(string, tag = "15")]
     pub debug_extra_info: ::prost::alloc::string::String,
     #[prost(uint32, tag = "3")]
@@ -3702,14 +3700,14 @@ pub struct ChallengeStageInfo {
     pub boss_info: ::core::option::Option<ChallengeBossInfo>,
 }
 #[derive(proto_derive::CmdID)]
-#[cmdid(3983)]
+#[cmdid(3908)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SendMsgCsReq {
     #[prost(uint32, repeated, tag = "3")]
     pub target_list: ::prost::alloc::vec::Vec<u32>,
-    #[prost(enumeration = "ChatType", tag = "11")]
+    #[prost(enumeration = "ChatType", tag = "6")]
     pub chat_type: i32,
-    #[prost(message, optional, tag = "15")]
+    #[prost(message, optional, tag = "5")]
     pub message_datas: ::core::option::Option<MessageChatData>,
 }
 #[derive(proto_derive::CmdID)]

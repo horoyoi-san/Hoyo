@@ -29,6 +29,7 @@ const SERVER_CHAT_HISTORY: &[&str] = &[
     "'ex {on/off}' เปิด/ปิด EX RANK ระหว่างต่อสู้ (ตัวละครที่ปลดล็อกแล้ว)",
     "'sw {on/off}' enable/disable silver wolf global buff",
     "'castorice {on/off}' enable/disable castorice global buff",
+    "'t max' เพิ่มเลเวล Trace ของตัวละครทุกตัวให้เต็ม",
     "'sync' เมื่ออัพไฟล์ json แล้วให้ใช้คำสั่งนี้เพื่อซิงค์ข้อมูล",
     "'mc {mc_id}' mc_id ใสไอดี 8001 ถึง 8008 (สำหรับตัวละครหลัก) หรือ 1001 ถึง 1006 (สำหรับตัวละครเสริม) หรือ 1101 ถึง 1108 (สำหรับตัวละครพิเศษ) ตัวอย่างเช่น 'mc 8001' จะเปลี่ยนตัวละครหลักเป็น 8001 ใช้สำสั่ง mc 8009",
     "'march {march_id}' march_id ใส่ไอดี 1001 or 1224 (สำหรับตัวละครหลัก) หรือ 1002 ถึง 1006 (สำหรับตัวละครเสริม) หรือ 1101 ถึง 1108 (สำหรับตัวละครพิเศษ) หรือ 1224 (สำหรับตัวละครพิเศษ)",
@@ -248,6 +249,105 @@ pub async fn on_send_msg_cs_req(
     if let Some((cmd, args)) = parse_command(msg) {
         let cmd = cmd.to_ascii_lowercase();
         match cmd.as_str() {
+            "t" => {
+                if !args
+                    .first()
+                    .is_some_and(|arg| arg.eq_ignore_ascii_case("max"))
+                {
+                    session
+                        .send(create_send_message(
+                            25,
+                            SERVER_UID,
+                            body.message_datas
+                                .as_ref()
+                                .map(|v| v.message_type)
+                                .unwrap_or_default(),
+                            body.chat_type,
+                            String::from("Usage: t max"),
+                        ))
+                        .await
+                        .unwrap();
+                    return;
+                }
+
+                let updated_avatars = json.avatars.len();
+                for avatar in json.avatars.values_mut() {
+                    for (&point_id, level) in &mut avatar.data.skills {
+                        *level = skill_level_cap(point_id);
+                    }
+                    for (&anchor_type, level) in &mut avatar.data.skills_by_anchor_type {
+                        *level = anchor_type_level_cap(anchor_type);
+                    }
+                }
+
+                // เติม Trace ที่ยังไม่มีในไฟล์ ตามตารางจาก make_max_traces.py
+                match fs::read_to_string("max_traces.json").await {
+                    Ok(text) => match serde_json::from_str::<
+                        BTreeMap<u32, BTreeMap<u32, u32>>,
+                    >(&text)
+                    {
+                        Ok(table) => {
+                            for avatar in json.avatars.values_mut() {
+                                let Some(points) = table.get(&avatar.avatar_id) else {
+                                    continue;
+                                };
+                                for (&point_id, &level) in points {
+                                    avatar.data.skills.insert(point_id, level);
+                                }
+                            }
+                        }
+                        Err(err) => tracing::warn!("Invalid max_traces.json: {err}"),
+                    },
+                    Err(err) => tracing::warn!("Could not read max_traces.json: {err}"),
+                }
+
+                let save_result = match serde_json::to_string_pretty(&*json) {
+                    Ok(data) => fs::write("freesr-data.json", data)
+                        .await
+                        .map_err(anyhow::Error::from),
+                    Err(err) => Err(anyhow::Error::from(err)),
+                };
+                if let Err(err) = save_result {
+                    tracing::error!("Failed to save maxed avatar traces: {err:#}");
+                    session
+                        .send(create_send_message(
+                            25,
+                            SERVER_UID,
+                            body.message_datas
+                                .as_ref()
+                                .map(|v| v.message_type)
+                                .unwrap_or_default(),
+                            body.chat_type,
+                            format!("Failed to save maxed traces: {err}"),
+                        ))
+                        .await
+                        .unwrap();
+                    return;
+                }
+
+                let message = match session.sync_player().await {
+                    Ok(()) => format!("Maxed traces for {updated_avatars} avatar(s)."),
+                    Err(err) => {
+                        tracing::error!("Failed to sync maxed avatar traces: {err:#}");
+                        format!(
+                            "Maxed traces for {updated_avatars} avatar(s) and saved them, but syncing failed: {err}"
+                        )
+                    }
+                };
+                session
+                    .send(create_send_message(
+                        25,
+                        SERVER_UID,
+                        body.message_datas
+                            .as_ref()
+                            .map(|v| v.message_type)
+                            .unwrap_or_default(),
+                        body.chat_type,
+                        message,
+                    ))
+                    .await
+                    .unwrap();
+            }
             "sync" => {
                 let sync_result = match json.update().await {
                     Ok(()) => session.sync_player().await,
@@ -1069,6 +1169,26 @@ pub async fn on_send_msg_cs_req(
     }
 }
 
+fn skill_level_cap(point_id: u32) -> u32 {
+    match point_id % 1000 {
+        1 => 6,
+        2..=4 => 10,
+        301 | 302 => 6, // memosprite skill / talent
+        420 | 428 => 10, // elation / finality skill
+        _ => 1,
+    }
+}
+
+fn anchor_type_level_cap(anchor_type: u32) -> u32 {
+    match anchor_type {
+        1 => 6,
+        2..=4 => 10,
+        19 | 20 => 6, // memosprite skill / talent
+        22 | 24 => 10, // elation / finality skill
+        _ => 1,
+    }
+}
+
 fn parse_command(command: &str) -> Option<(&str, Vec<&str>)> {
     // Chat clients commonly send commands with a leading slash. Accept that
     // form as well as the bare command listed in the server help.
@@ -1080,6 +1200,21 @@ fn parse_command(command: &str) -> Option<(&str, Vec<&str>)> {
     }
 
     Some((parts[0], parts[1..].to_vec()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{anchor_type_level_cap, skill_level_cap};
+
+    #[test]
+    fn trace_caps_match_gameplay_levels() {
+        assert_eq!(skill_level_cap(1204001), 6);
+        assert_eq!(skill_level_cap(1204002), 10);
+        assert_eq!(skill_level_cap(1204205), 1);
+        assert_eq!(anchor_type_level_cap(1), 6);
+        assert_eq!(anchor_type_level_cap(2), 10);
+        assert_eq!(anchor_type_level_cap(5), 1);
+    }
 }
 
 fn create_send_message(

@@ -67,7 +67,13 @@ CMD_ID_OVERRIDES = {
     "GetPlayerBoardDataCsReq": "2808",
     "GetPlayerBoardDataScRsp": "2801",
     "GetFriendListInfoScRsp": "2901",
+    "PVEBattleResultCsReq": "108",
+    "SendMsgCsReq": "3908",
 }
+# ฟิลด์ที่เลข/ชนิดใน raw ไม่ตรงกับข้อมูลจริง และ server ไม่ได้ใช้: ตัดออกให้ decoder ข้าม
+DROP_FIELDS = {"PVEBattleResultCsReq": {"op_list"}}
+# เลขฟิลด์ที่ได้จากข้อมูลจริงของ client 4.8.51 (raw ไม่มี message นี้)
+FIELD_TAGS = {"SendMsgCsReq": {"target_list": 3, "message_datas": 5, "chat_type": 6}}
 CMD_ID_RE = re.compile(
     r"//[ \t]*CmdID:[ \t]*(\d+)[^\n]*\n(?:[ \t]*//[^\n]*\n|[ \t]*\n)*"
     r"[ \t]*message[ \t]+(\w+)"
@@ -533,6 +539,16 @@ def make_output(
         index += 1
 
     blocks = qualify_duplicate_enum_values(blocks)
+    for position, name in enumerate(names):
+        for field, tag in FIELD_TAGS.get(name, {}).items():
+            blocks[position] = re.sub(
+                rf"(\b{field}\s*=\s*)\d+", rf"\g<1>{tag}", blocks[position]
+            )
+        for field in DROP_FIELDS.get(name, ()):
+            blocks[position] = re.sub(
+                rf"\n[^\n]*\b{field}\s*=\s*\d+[^\n]*", "", blocks[position]
+            )
+            notes.append(f"  {name}.{field}: dropped")
     for position, (name, block) in enumerate(zip(names, blocks)):
         if name in CMD_ID_OVERRIDES:
             blocks[position] = f"// CmdID: {CMD_ID_OVERRIDES[name]}\n{block}"
