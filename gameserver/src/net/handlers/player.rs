@@ -111,6 +111,8 @@ pub async fn on_get_player_board_data_cs_req(
         id: SERVER_AVATAR_ICON,
     }];
     res.current_head_icon_id = SERVER_AVATAR_ICON;
+    res.head_frame_info = Some(Default::default());
+    res.nbiejklenob = Some(Default::default());
 }
 
 pub async fn on_set_head_icon_cs_req(

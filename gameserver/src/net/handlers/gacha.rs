@@ -27,7 +27,7 @@ pub async fn on_do_gacha_cs_req(
     res.gacha_num = req.gacha_num;
 
     let item_ids = [
-        8001, 8002, 8003, 8004, 8005, 8006, 8007, 8008, 8009, 8010, 80011, 8012, 
+        8001, 8002, 8003, 8004, 8005, 8006, 8007, 8008, 8009, 8010, 8011, 8012, 
         //Avatars
         //The Preservation
         1104, 1001, 1208, 1304, 1414,

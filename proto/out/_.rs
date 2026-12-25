@@ -4300,7 +4300,7 @@ pub struct PlayerAssistInfo {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetFriendListInfoCsReq {}
 #[derive(proto_derive::CmdID)]
-#[cmdid(2954)]
+#[cmdid(2901)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetFriendListInfoScRsp {
     #[prost(message, repeated, tag = "12")]
@@ -4387,7 +4387,7 @@ pub struct GetFriendAssistListScRsp {
     pub target_side: u32,
 }
 #[derive(proto_derive::CmdID)]
-#[cmdid(1983)]
+#[cmdid(1908)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetGachaInfoCsReq {}
 #[derive(proto_derive::CmdID)]
@@ -4447,7 +4447,7 @@ pub struct GachaInfo {
     pub gacha_id: u32,
 }
 #[derive(proto_derive::CmdID)]
-#[cmdid(1954)]
+#[cmdid(1901)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetGachaInfoScRsp {
     #[prost(uint32, tag = "1")]
@@ -5542,11 +5542,11 @@ pub struct DisplayAvatarVec {
     pub is_display: bool,
 }
 #[derive(proto_derive::CmdID)]
-#[cmdid(2883)]
+#[cmdid(2808)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetPlayerBoardDataCsReq {}
 #[derive(proto_derive::CmdID)]
-#[cmdid(2854)]
+#[cmdid(2801)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetPlayerBoardDataScRsp {
     #[prost(uint32, tag = "3")]
@@ -7486,7 +7486,7 @@ pub enum MultiPathAvatarType {
     GirlMemoryType = 8008,
     BoyElationType = 8009,
     GirlElationType = 8010,
-    BoyFinalityType = 80011,
+    BoyFinalityType = 8011,
     GirlFinalityType = 8012,
 }
 impl MultiPathAvatarType {

@@ -60,6 +60,14 @@ RENAMES = {
 }
 # message ที่โครงสร้างต่างจากเดิมมาก: ใช้ตาม raw ทั้งก้อน ไม่เดาชื่อฟิลด์
 USE_RAW_AS_IS = {"GateServer"}
+# CmdID 4.8.51 ที่ไฟล์ raw ไม่มี (อนุมานจาก log และรูปแบบเลข) ลบ/แก้เมื่อเปลี่ยนเวอร์ชัน
+CMD_ID_OVERRIDES = {
+    "GetGachaInfoCsReq": "1908",
+    "GetGachaInfoScRsp": "1901",
+    "GetPlayerBoardDataCsReq": "2808",
+    "GetPlayerBoardDataScRsp": "2801",
+    "GetFriendListInfoScRsp": "2901",
+}
 CMD_ID_RE = re.compile(
     r"//[ \t]*CmdID:[ \t]*(\d+)[^\n]*\n(?:[ \t]*//[^\n]*\n|[ \t]*\n)*"
     r"[ \t]*message[ \t]+(\w+)"
@@ -526,7 +534,10 @@ def make_output(
 
     blocks = qualify_duplicate_enum_values(blocks)
     for position, (name, block) in enumerate(zip(names, blocks)):
-        if name in raw_ids and ("message", name) in raw:
+        if name in CMD_ID_OVERRIDES:
+            blocks[position] = f"// CmdID: {CMD_ID_OVERRIDES[name]}\n{block}"
+            notes.append(f"  {name}: CmdID {CMD_ID_OVERRIDES[name]} is inferred, not from raw")
+        elif name in raw_ids and ("message", name) in raw:
             blocks[position] = f"// CmdID: {raw_ids[name]}\n{block}"
         elif name in base_ids:
             blocks[position] = f"// CmdID: {base_ids[name]} (old, unverified)\n{block}"
