@@ -5,9 +5,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use crate::resources::resolve_endgame_node;
 use crate::structs::{
     // AllowedLanguages,
-    avatar::{AvatarJson, MultiPathAvatar},
+    avatar::{AVATAR_SKINS, AvatarJson, MultiPathAvatar},
     battle::BattleConfig,
     lightcone::Lightcone,
+    outfit::{default_player_outfits, validate_player_outfits},
     persistent::Persistent,
     relic::Relic,
     scene::{Position, Scene},
@@ -57,6 +58,8 @@ pub struct FreesrData {
     pub spawned_battle_config: Option<BattleConfig>,
     #[serde(skip_serializing, skip_deserializing)]
     pub spawned_battle_active: bool,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub player_outfits: Vec<u32>,
 }
 
 impl FreesrData {
@@ -64,6 +67,14 @@ impl FreesrData {
         let avatar = self.avatars.get(&avatar_id)?;
         let lightcone = self.lightcones.iter().find(|l| l.equip_avatar == avatar_id);
         Some(avatar.to_avatar_proto(lightcone, mc_id, march_id))
+    }
+
+    pub fn available_avatar_skin_ids(&self) -> Vec<u32> {
+        AVATAR_SKINS
+            .iter()
+            .filter(|(_, avatar_id)| self.avatars.contains_key(avatar_id))
+            .map(|(skin_id, _)| *skin_id)
+            .collect()
     }
 
     pub fn get_avatar_path_data_proto(&self, avatar_id: u32) -> Option<AvatarPathData> {
@@ -109,6 +120,26 @@ impl FreesrData {
         freesr_data.enable_castorice_global = persistent.enable_castorice_global;
         freesr_data.enable_ex_rank = persistent.enable_ex_rank;
         freesr_data.challenge_progress = persistent.challenge_progress.clone();
+        freesr_data.player_outfits = match validate_player_outfits(&persistent.player_outfits) {
+            Ok(()) => persistent.player_outfits.clone(),
+            Err(error) => {
+                tracing::warn!("Ignoring invalid saved player outfits: {error:?}");
+                default_player_outfits()
+            }
+        };
+        for (&avatar_id, &skin_id) in &persistent.dressed_skins {
+            if !AVATAR_SKINS.contains(&(skin_id, avatar_id)) {
+                tracing::warn!(
+                    "Ignoring saved unknown avatar skin {skin_id} for avatar {avatar_id}"
+                );
+                continue;
+            }
+            let Some(avatar) = freesr_data.avatars.get_mut(&avatar_id) else {
+                tracing::warn!("Ignoring saved skin {skin_id}; avatar {avatar_id} is unavailable");
+                continue;
+            };
+            avatar.dressed_skin_id = skin_id;
+        }
         freesr_data.challenge_origin_scene = persistent.challenge_origin_scene.clone();
         freesr_data.challenge_origin_position = persistent.challenge_origin_position.clone();
         freesr_data.challenge_origin_lineups = persistent.challenge_origin_lineups.clone();
@@ -312,6 +343,14 @@ impl FreesrData {
                     avatar.unlocked_enhanced_id.map(|id| (avatar_id, id))
                 })
                 .collect(),
+            dressed_skins: self
+                .avatars
+                .iter()
+                .filter_map(|(&avatar_id, avatar)| {
+                    (avatar.dressed_skin_id != 0).then_some((avatar_id, avatar.dressed_skin_id))
+                })
+                .collect(),
+            player_outfits: self.player_outfits.clone(),
             // game_language: self.game_language,
             // voice_language: self.voice_langauge,
         }) {

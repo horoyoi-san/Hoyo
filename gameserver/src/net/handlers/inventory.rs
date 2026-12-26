@@ -1,3 +1,4 @@
+use common::structs::outfit::player_outfit_item_ids;
 use common::{resources::GAME_RES, sr_tools::FreesrData};
 use prost::Message;
 use proto::{get_big_data_all_recommend_sc_rsp::RecommendType, *};
@@ -194,7 +195,14 @@ pub async fn on_get_bag_45_compat(session: &PlayerSession) -> anyhow::Result<()>
                 num: 67,
                 expire_time: 0,
             },
-        ],
+        ]
+        .into_iter()
+        .chain(player_outfit_item_ids().map(|tid| Material45 {
+            tid,
+            num: 1,
+            expire_time: 0,
+        }))
+        .collect(),
         relic_list: player
             .relics
             .iter()
@@ -348,7 +356,7 @@ pub async fn on_get_avatar_data_45_compat(
         avatar_path_data_info_list,
         avatar_list,
         unknown_avatar_data: 0,
-        skin_list: Vec::new(),
+        skin_list: player.available_avatar_skin_ids(),
         is_get_all: request.is_get_all,
         extra_avatar_type_list: Vec::new(),
     };
@@ -387,6 +395,12 @@ pub async fn on_get_bag_cs_req(
             ..Default::default()
         },
     ];
+    res.material_list
+        .extend(player_outfit_item_ids().map(|tid| Material {
+            tid,
+            num: 1,
+            ..Default::default()
+        }));
 }
 
 pub async fn on_get_archive_data_cs_req(

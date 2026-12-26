@@ -10,6 +10,19 @@ use crate::sr_tools::FreesrData;
 
 use super::{lightcone::Lightcone, relic::Relic};
 
+pub const AVATAR_SKINS: [(u32, u32); 10] = [
+    (1100101, 1001),
+    (1130301, 1303),
+    (1131001, 1310),
+    (1141501, 1415),
+    (1140701, 1407),
+    (1150101, 1501),
+    (1150501, 1505),
+    (1140901, 1409),
+    (1151101, 1511),
+    (1150201, 1502),
+];
+
 #[derive(Serialize, Deserialize, Clone, Debug, Copy, PartialEq, Eq, Default)]
 #[repr(u32)]
 pub enum MultiPathAvatar {
@@ -151,6 +164,8 @@ pub struct AvatarJson {
     pub enhanced_id: Option<u32>,
     #[serde(default)]
     pub unlocked_enhanced_id: Option<u32>,
+    #[serde(default)]
+    pub dressed_skin_id: u32,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -227,7 +242,7 @@ impl AvatarJson {
             // AvatarPathData tag 8 is the client's unlocked EX-rank ID list.
             igdehgikfja: self.unlocked_enhanced_id.into_iter().collect(),
             unlock_timestamp: 0,
-            dressed_skin_id: 0,
+            dressed_skin_id: self.dressed_skin_id,
             ..Default::default()
         }
     }

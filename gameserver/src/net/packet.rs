@@ -336,6 +336,9 @@ trait_handler! {
     GetBag;
     GetArchiveData;
     DressAvatar;
+    DressAvatarSkin;
+    TakeOffAvatarSkin;
+    SetPlayerOutfit;
     TakeOffEquipment;
     DressRelicAvatar;
     TakeOffRelic;

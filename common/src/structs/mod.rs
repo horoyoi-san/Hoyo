@@ -4,6 +4,7 @@ pub mod avatar;
 pub mod battle;
 pub mod lightcone;
 pub mod monster;
+pub mod outfit;
 pub mod persistent;
 pub mod relic;
 pub mod scene;

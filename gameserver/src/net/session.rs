@@ -12,7 +12,7 @@ use anyhow::Result;
 use common::sr_tools::FreesrData;
 use mhy_kcp::Kcp;
 use prost::Message;
-use proto::{AvatarSync, CmdID, CmdPlayerType, PlayerSyncScNotify};
+use proto::{AvatarSync, CmdID, CmdPlayerType, OutfitInfo, PlayerSyncScNotify};
 use tokio::{
     io::AsyncWrite,
     net::UdpSocket,
@@ -209,6 +209,9 @@ impl PlayerSession {
                         )
                     })
                     .collect::<Vec<_>>(),
+            }),
+            outfit_list: Some(OutfitInfo {
+                outfits: json.player_outfits.clone(),
             }),
             ..Default::default()
         })

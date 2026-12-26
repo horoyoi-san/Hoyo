@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     avatar::MultiPathAvatar,
     battle::BattleConfig,
+    outfit::{DEFAULT_PLAYER_OUTFITS, default_player_outfits},
     scene::{Position, Scene},
 };
 
@@ -66,6 +67,10 @@ pub struct Persistent {
     pub enable_ex_rank: Option<bool>,
     #[serde(default)]
     pub unlocked_ex_ranks: BTreeMap<u32, u32>,
+    #[serde(default)]
+    pub dressed_skins: BTreeMap<u32, u32>,
+    #[serde(default = "default_player_outfits")]
+    pub player_outfits: Vec<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -133,6 +138,49 @@ impl Default for Persistent {
             enable_castorice_global: Some(true),
             enable_ex_rank: Some(true),
             unlocked_ex_ranks: BTreeMap::new(),
+            dressed_skins: BTreeMap::new(),
+            player_outfits: DEFAULT_PLAYER_OUTFITS.to_vec(),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dressed_skins_persist_and_legacy_state_defaults_empty() {
+        let mut persistent = Persistent::default();
+        persistent.dressed_skins.insert(1502, 1150201);
+
+        let serialized = serde_json::to_value(&persistent).unwrap();
+        let loaded: Persistent = serde_json::from_value(serialized.clone()).unwrap();
+        assert_eq!(loaded.dressed_skins.get(&1502), Some(&1150201));
+
+        let mut legacy_state = serialized;
+        legacy_state
+            .as_object_mut()
+            .unwrap()
+            .remove("dressed_skins");
+        let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
+        assert!(loaded.dressed_skins.is_empty());
+    }
+
+    #[test]
+    fn player_outfits_persist_and_legacy_state_uses_defaults() {
+        let mut persistent = Persistent::default();
+        persistent.player_outfits = vec![1000, 2000, 2100, 2200, 2300, 2400, 2500, 3001, 4001];
+
+        let serialized = serde_json::to_value(&persistent).unwrap();
+        let loaded: Persistent = serde_json::from_value(serialized.clone()).unwrap();
+        assert_eq!(loaded.player_outfits, persistent.player_outfits);
+
+        let mut legacy_state = serialized;
+        legacy_state
+            .as_object_mut()
+            .unwrap()
+            .remove("player_outfits");
+        let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
+        assert_eq!(loaded.player_outfits, DEFAULT_PLAYER_OUTFITS);
     }
 }

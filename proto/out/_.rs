@@ -2938,6 +2938,50 @@ pub struct DressAvatarScRsp {
     pub retcode: u32,
 }
 #[derive(proto_derive::CmdID)]
+#[cmdid(345)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DressAvatarSkinCsReq {
+    #[prost(uint32, tag = "7")]
+    pub avatar_id: u32,
+    #[prost(uint32, tag = "13")]
+    pub avatar_skin_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(311)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DressAvatarSkinScRsp {
+    #[prost(uint32, tag = "1")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(368)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TakeOffAvatarSkinCsReq {
+    #[prost(uint32, tag = "2")]
+    pub avatar_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(306)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TakeOffAvatarSkinScRsp {
+    #[prost(uint32, tag = "3")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(355)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetPlayerOutfitCsReq {
+    #[prost(message, optional, tag = "15")]
+    pub outfit_list: ::core::option::Option<OutfitInfo>,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(386)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetPlayerOutfitScRsp {
+    #[prost(uint32, tag = "7")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
 #[cmdid(312)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TakeOffEquipmentCsReq {
