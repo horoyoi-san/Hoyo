@@ -9,6 +9,8 @@ use super::{
     scene::{Position, Scene},
 };
 
+pub type ScenePropStates = BTreeMap<u32, BTreeMap<u32, BTreeMap<u32, u32>>>;
+
 // #[derive(Serialize, Deserialize, Clone, Debug, Copy, PartialEq, Eq, Default)]
 // #[repr(u32)]
 // pub enum AllowedLanguages {
@@ -39,6 +41,20 @@ pub struct Persistent {
     pub lineups: BTreeMap<u32, u32>,
     #[serde(default)]
     pub challenge_progress: BTreeMap<u32, BTreeMap<u32, ChallengeProgress>>,
+    #[serde(default)]
+    pub peak_lineups: BTreeMap<u32, Vec<u32>>,
+    #[serde(default)]
+    pub peak_hard_modes: BTreeMap<u32, bool>,
+    #[serde(default)]
+    pub active_peak_id: u32,
+    #[serde(default)]
+    pub currency_wars_active: bool,
+    #[serde(default)]
+    pub currency_wars_division_id: u32,
+    #[serde(default)]
+    pub currency_wars_is_overlock: bool,
+    #[serde(default)]
+    pub currency_wars_unique_id: u32,
     #[serde(default)]
     pub challenge_origin_scene: Option<Scene>,
     #[serde(default)]
@@ -71,6 +87,8 @@ pub struct Persistent {
     pub dressed_skins: BTreeMap<u32, u32>,
     #[serde(default = "default_player_outfits")]
     pub player_outfits: Vec<u32>,
+    #[serde(default)]
+    pub scene_prop_states: ScenePropStates,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -122,6 +140,13 @@ impl Default for Persistent {
         Self {
             lineups: BTreeMap::from([(0, 1313), (1, 1006), (2, 8001), (3, 1405)]),
             challenge_progress: BTreeMap::new(),
+            peak_lineups: BTreeMap::new(),
+            peak_hard_modes: BTreeMap::new(),
+            active_peak_id: 0,
+            currency_wars_active: false,
+            currency_wars_division_id: 0,
+            currency_wars_is_overlock: false,
+            currency_wars_unique_id: 0,
             challenge_origin_scene: None,
             challenge_origin_position: None,
             challenge_origin_lineups: None,
@@ -140,6 +165,7 @@ impl Default for Persistent {
             unlocked_ex_ranks: BTreeMap::new(),
             dressed_skins: BTreeMap::new(),
             player_outfits: DEFAULT_PLAYER_OUTFITS.to_vec(),
+            scene_prop_states: BTreeMap::new(),
         }
     }
 }
@@ -182,5 +208,36 @@ mod tests {
             .remove("player_outfits");
         let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
         assert_eq!(loaded.player_outfits, DEFAULT_PLAYER_OUTFITS);
+    }
+
+    #[test]
+    fn scene_prop_states_persist_and_legacy_state_defaults_empty() {
+        let mut persistent = Persistent::default();
+        persistent
+            .scene_prop_states
+            .entry(30150003)
+            .or_default()
+            .entry(14)
+            .or_default()
+            .insert(200001, 1);
+
+        let serialized = serde_json::to_value(&persistent).unwrap();
+        let loaded: Persistent = serde_json::from_value(serialized.clone()).unwrap();
+        assert_eq!(
+            loaded
+                .scene_prop_states
+                .get(&30150003)
+                .and_then(|groups| groups.get(&14))
+                .and_then(|props| props.get(&200001)),
+            Some(&1)
+        );
+
+        let mut legacy_state = serialized;
+        legacy_state
+            .as_object_mut()
+            .unwrap()
+            .remove("scene_prop_states");
+        let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
+        assert!(loaded.scene_prop_states.is_empty());
     }
 }

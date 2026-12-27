@@ -1,0 +1,3873 @@
+{
+  "VariableList": [
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "HeadTurningRight",
+      "Value": true
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "Interacting",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "InteractValid",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "Feeding",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableString",
+      "Name": "FoodName",
+      "Value": "None"
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "InteractFinished",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableFloat",
+      "Name": "LastEatenFood"
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "LastEatenApple",
+      "IsPrivate": false
+    }
+  ],
+  "GlobalVariableList": [
+    {
+      "$type": "RPG.GameCore.AIVariableFloat",
+      "Name": "StateTimer",
+      "IsPrivate": false
+    }
+  ],
+  "RootState": {
+    "Name": "RootState",
+    "TaskList": [
+      {
+        "$type": "JONPGIKCGBM",
+        "CLJEBKODGHK": true,
+        "PFDLMJILKBK": "StateTimer"
+      }
+    ],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "InteractComplete",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ByAnd",
+          "PredicateList": [
+            {
+              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+              "VarName": "InteractFinished",
+              "CompareValue": true
+            }
+          ]
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": -1
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+            "LookAtType": "Camera"
+          }
+        ],
+        "TransitionList": [],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "InteractCompleteRed",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+              "VarName": "LastEatenFood",
+              "CompareType": "Equal",
+              "CompareValue": 3
+            },
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                "EmotionIndex": 10
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                "StoryMotionID": 900400421,
+                "NormalizedTransitionDuration": 0.25
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_BlingBling.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                "TriggerOnEnter": false,
+                "TriggerOnExit": true,
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_BlingBling.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                "ContentTextID": {
+                  "Hash": 994940307,
+                  "Hash64": 13899248515162382521
+                }
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "InteractCompleteHamburger",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+              "VarName": "LastEatenFood",
+              "CompareType": "Equal",
+              "CompareValue": 2
+            },
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                "EmotionIndex": 10
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                "StoryMotionID": 900400421,
+                "NormalizedTransitionDuration": 0.25
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_BlingBling.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                "TriggerOnEnter": false,
+                "TriggerOnExit": true,
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_BlingBling.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                "ContentTextID": {
+                  "Hash": 43581927,
+                  "Hash64": 5380958724561494600
+                }
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "InteractCompleteApple",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+              "VarName": "LastEatenFood",
+              "CompareType": "Equal",
+              "CompareValue": 1
+            },
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                "EmotionIndex": 12
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                "StoryMotionID": 900400905,
+                "NormalizedTransitionDuration": 0.25,
+                "LayerName": "Head"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_BlingBling.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                "TriggerOnEnter": false,
+                "TriggerOnExit": true,
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_BlingBling.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                "ContentTextID": {
+                  "Hash": -51563351,
+                  "Hash64": 4122004532188094522
+                }
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "InteractCompleteGrass",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+              "VarName": "LastEatenFood",
+              "CompareType": "Equal",
+              "CompareValue": -1
+            },
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                "EmotionIndex": 4
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                "StoryMotionID": 900400413,
+                "NormalizedTransitionDuration": 0.25
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                "TriggerOnEnter": false,
+                "TriggerOnExit": true,
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                "ContentTextID": {
+                  "Hash": 204733632,
+                  "Hash64": 9015653539248315007
+                }
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "InteractCompleteBlack",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+              "VarName": "LastEatenFood",
+              "CompareType": "Less",
+              "CompareValue": -1
+            },
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                "EmotionIndex": 1
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                "StoryMotionID": 900400413,
+                "NormalizedTransitionDuration": 0.25
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Sad.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                "TriggerOnEnter": false,
+                "TriggerOnExit": true,
+                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Sad.prefab"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                "ContentTextID": {
+                  "Hash": -1101383281,
+                  "Hash64": 1714978034340765836
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Idle",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+          "VarName": "Interacting"
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+            "LookAtType": "Camera"
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+            "EmotionIndex": 12
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "Interacting",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+              "VarName": "Interacting",
+              "CompareValue": true
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": [
+              {
+                "VariableName": "StateTimer"
+              }
+            ]
+          },
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "FeedingInvalidTired",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+              "VarName": "StateTimer",
+              "CompareType": "GreaterEqual",
+              "CompareValue": 3
+            },
+            "ConditionMinDuration": 1,
+            "BoolVariableList": [],
+            "FloatVariableList": [
+              {
+                "VariableName": "StateTimer"
+              }
+            ]
+          }
+        ],
+        "SubStateList": []
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Interacting",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+          "VarName": "Interacting",
+          "CompareValue": true
+        },
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToType": "TreeSucceed",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+              "VarName": "Interacting"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": [
+              {
+                "VariableName": "StateTimer"
+              }
+            ]
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Feeding",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+              "VarName": "Feeding",
+              "CompareValue": true
+            },
+            "TaskList": [],
+            "TransitionList": [
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "InteractComplete",
+                "Condition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractFinished",
+                      "CompareValue": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "Interacting"
+                    }
+                  ]
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "FeedingApple",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAny",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableString",
+                      "VarName": "FoodName",
+                      "CompareValue": "Apples"
+                    }
+                  ]
+                },
+                "TaskList": [],
+                "SubStateList": [
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingAppleInvalid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid"
+                    },
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                        "IKType": "Feeding"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "Delay": -3
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": -1694430487,
+                          "Hash64": 6788209539153211316
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingAppleInvalidTired",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "StateTimer",
+                          "CompareType": "GreaterEqual",
+                          "CompareValue": 2
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingAppleValid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid",
+                      "CompareValue": true
+                    },
+                    "TaskList": [
+                      {
+                        "$type": "NMDBHCPCNHK",
+                        "CLJEBKODGHK": true,
+                        "PFDLMJILKBK": "LastEatenApple"
+                      },
+                      {
+                        "$type": "JONPGIKCGBM",
+                        "CLJEBKODGHK": true,
+                        "PFDLMJILKBK": "LastEatenFood",
+                        "HIDPIGLKPFB": 1
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400911,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                        "LikeType": "Normal"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": -328750015,
+                          "Hash64": 2150094302127316297
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingAppleChew",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 3
+                            }
+                          ]
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingApple",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingAppleChew",
+                    "TaskList": [
+                      {
+                        "$type": "NMDBHCPCNHK",
+                        "CLJEBKODGHK": true,
+                        "PFDLMJILKBK": "LastEatenApple",
+                        "HIDPIGLKPFB": true
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400916,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                        "EmotionIndex": 12
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "Camera",
+                        "AttachPointName": "LookRightPoint1"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": 1794243413,
+                          "Hash64": 14863908326968044966
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400907,
+                        "NormalizedTransitionDuration": 0.5,
+                        "LayerName": "Head",
+                        "StopOnStateExit": false,
+                        "StopTransitionTime": 0.5
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Like.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Like.prefab"
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingApple1",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 3
+                            }
+                          ]
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingApple1",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400911,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                        "LikeType": "Normal"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": 1285872076,
+                          "Hash64": 6328743135396181176
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingAppleChew1",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 3
+                            }
+                          ]
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingAppleChew1",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400916,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400907,
+                        "NormalizedTransitionDuration": 0.5,
+                        "LayerName": "Head",
+                        "StopOnStateExit": false,
+                        "StopTransitionTime": 0.5
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                        "EmotionIndex": 12
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "Camera",
+                        "AttachPointName": "LookRightPoint1"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": -972469274,
+                          "Hash64": 15320648803831655177
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Trait",
+                        "TraitIDs": [
+                          9999
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingApple",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 3
+                            }
+                          ]
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingAppleInvalidTired",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                        "EmotionIndex": 14
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                        "IKType": "Feeding"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "Delay": -10.6
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                        "Predicate": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Equal"
+                        },
+                        "SuccessTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -751535963,
+                              "Hash64": 15492041168305181413
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          }
+                        ],
+                        "FailedTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -51563351,
+                              "Hash64": 4122004532188094522
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          }
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "FeedingHamburger",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAny",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableString",
+                      "VarName": "FoodName",
+                      "CompareValue": "Hamburger"
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                    "IKType": "Feeding"
+                  },
+                  {
+                    "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                    "LookAtType": "Camera"
+                  }
+                ],
+                "SubStateList": [
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHamburgerInvalid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid"
+                    },
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                        "Predicate": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Less"
+                        },
+                        "SuccessTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 4
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -235912907,
+                              "Hash64": 5905399211006846014
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          }
+                        ],
+                        "FailedTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                            "Predicate": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "LastEatenFood",
+                              "CompareType": "Equal",
+                              "CompareValue": 2
+                            },
+                            "SuccessTaskList": [
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": -64725136,
+                                  "Hash64": 16842409330953422031
+                                },
+                                "Duration": 2,
+                                "CloseBubbleOnExit": true
+                              }
+                            ],
+                            "FailedTaskList": [
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                                "EmotionIndex": 14
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": 923177856,
+                                  "Hash64": 16727735367671889266
+                                },
+                                "Duration": 2,
+                                "CloseBubbleOnExit": true
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburgerInvalidTired",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "StateTimer",
+                          "CompareType": "GreaterEqual",
+                          "CompareValue": 2
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHamburgerValid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid",
+                      "CompareValue": true
+                    },
+                    "TaskList": [
+                      {
+                        "$type": "NMDBHCPCNHK",
+                        "CLJEBKODGHK": true,
+                        "PFDLMJILKBK": "LastEatenApple"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                        "Predicate": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Less"
+                        },
+                        "SuccessTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 4
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -736749435,
+                              "Hash64": 17454726589699504883
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                          }
+                        ],
+                        "FailedTaskList": [
+                          {
+                            "$type": "JONPGIKCGBM",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenFood",
+                            "HIDPIGLKPFB": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400911,
+                            "NormalizedTransitionDuration": 0.1,
+                            "LayerName": "Mouth"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 13
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                            "LikeType": "Dislike"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 1701603866,
+                              "Hash64": 10043116792588168122
+                            },
+                            "Duration": 2
+                          }
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburgerLike",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 1
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "LastEatenFood",
+                              "CompareType": "GreaterEqual"
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            }
+                          ]
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburger",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburgerDislike",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 1
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "LastEatenFood",
+                              "CompareType": "Less"
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            }
+                          ]
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHamburgerLike",
+                    "TaskList": [
+                      {
+                        "$type": "JONPGIKCGBM",
+                        "CLJEBKODGHK": true,
+                        "PFDLMJILKBK": "LastEatenFood",
+                        "HIDPIGLKPFB": 2
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400911,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "AttachPointName": "LookRightPoint1",
+                        "Delay": -3
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                        "LikeType": "Like"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": -2022022289,
+                          "Hash64": 13665841486310812346
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburger",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburgerLike1",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 2
+                            }
+                          ]
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHamburgerLikeSecond",
+                    "TaskList": [
+                      {
+                        "$type": "JONPGIKCGBM",
+                        "CLJEBKODGHK": true,
+                        "PFDLMJILKBK": "LastEatenFood",
+                        "HIDPIGLKPFB": 2
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400911,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "AttachPointName": "LookRightPoint1",
+                        "Delay": -3
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                        "LikeType": "Like"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": -2022022289,
+                          "Hash64": 13665841486310812346
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Trait",
+                        "TraitIDs": [
+                          9996
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburger",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburgerLike1",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 2
+                            }
+                          ]
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHamburgerLike1",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400911,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                        "EmotionIndex": 8
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "AttachPointName": "LookRightPoint1",
+                        "Delay": -3
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Happy.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Happy.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                        "LikeType": "Like"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": -1832592194,
+                          "Hash64": 15011381705069089102
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Wait",
+                        "Time": -1
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburger",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 0.3,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHamburgerDislike",
+                    "TaskList": [
+                      {
+                        "$type": "JONPGIKCGBM",
+                        "CLJEBKODGHK": true,
+                        "PFDLMJILKBK": "LastEatenFood",
+                        "HIDPIGLKPFB": 2
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400911,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                        "EmotionIndex": 15
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "AttachPointName": "LookRightPoint1",
+                        "Delay": -3
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": 462790873,
+                          "Hash64": 2247790149259818978
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                        "LikeType": "Normal"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburger",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHamburgerLikeSecond",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 2
+                            }
+                          ]
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHamburgerInvalidTired",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                        "IKType": "Feeding"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "Delay": -10.6
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                        "Predicate": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Equal"
+                        },
+                        "SuccessTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -751535963,
+                              "Hash64": 15492041168305181413
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          }
+                        ],
+                        "FailedTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -51563351,
+                              "Hash64": 4122004532188094522
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          }
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "FeedingLaterRed",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAny",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableString",
+                      "VarName": "FoodName",
+                      "CompareValue": "Laterite4"
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                    "IKType": "Feeding"
+                  },
+                  {
+                    "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                    "LookAtType": "Camera"
+                  }
+                ],
+                "SubStateList": [
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingLaterRedInvalid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid"
+                    },
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                        "Predicate": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Less"
+                        },
+                        "SuccessTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 13
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -1828505603,
+                              "Hash64": 14383177128694780940
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          }
+                        ],
+                        "FailedTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                            "Predicate": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "LastEatenFood",
+                              "CompareType": "Equal",
+                              "CompareValue": 3
+                            },
+                            "SuccessTaskList": [
+                              {
+                                "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": -64725136,
+                                  "Hash64": 16842409330953422031
+                                },
+                                "Duration": 2,
+                                "CloseBubbleOnExit": true
+                              }
+                            ],
+                            "FailedTaskList": [
+                              {
+                                "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                                "Predicate": {
+                                  "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                                  "VarName": "LastEatenApple",
+                                  "CompareValue": true
+                                },
+                                "SuccessTaskList": [
+                                  {
+                                    "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                                  },
+                                  {
+                                    "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                    "ContentTextID": {
+                                      "Hash": -1457388794,
+                                      "Hash64": 17478570534259267911
+                                    },
+                                    "Duration": 2,
+                                    "CloseBubbleOnExit": true
+                                  }
+                                ],
+                                "FailedTaskList": [
+                                  {
+                                    "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                                    "EmotionIndex": 8
+                                  },
+                                  {
+                                    "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                    "ContentTextID": {
+                                      "Hash": -1153498782,
+                                      "Hash64": 15427996791731881663
+                                    },
+                                    "Duration": 2,
+                                    "CloseBubbleOnExit": true
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingLaterRedInvalidTired",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "StateTimer",
+                          "CompareType": "GreaterEqual",
+                          "CompareValue": 2
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingLaterRedValid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid",
+                      "CompareValue": true
+                    },
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                        "Predicate": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Less"
+                        },
+                        "SuccessTaskList": [
+                          {
+                            "$type": "NMDBHCPCNHK",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenApple"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 1
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 944443981,
+                              "Hash64": 331613320815298954
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          }
+                        ],
+                        "FailedTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                            "Predicate": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "LastEatenApple",
+                              "CompareValue": true
+                            },
+                            "SuccessTaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "AHEEAFKFALM": true,
+                                "KEFNJGCFHGH": "LastEatenApple"
+                              },
+                              {
+                                "$type": "JONPGIKCGBM",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "LastEatenFood",
+                                "HIDPIGLKPFB": 3
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                                "EmotionIndex": 8
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": -1537729068,
+                                  "Hash64": 9006551599161939674
+                                },
+                                "Duration": 2,
+                                "CloseBubbleOnExit": true
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                                "LikeType": "Like"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                                "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                                "StoryMotionID": 900400911,
+                                "NormalizedTransitionDuration": 0.1,
+                                "LayerName": "Mouth"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_HappyStar.prefab"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                                "TriggerOnEnter": false,
+                                "TriggerOnExit": true,
+                                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_HappyStar.prefab"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Trait",
+                                "TraitIDs": [
+                                  9997
+                                ]
+                              }
+                            ],
+                            "FailedTaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "LastEatenApple"
+                              },
+                              {
+                                "$type": "JONPGIKCGBM",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "LastEatenFood",
+                                "HIDPIGLKPFB": 3
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": -587462040,
+                                  "Hash64": 3842447233397565339
+                                },
+                                "Duration": 2,
+                                "CloseBubbleOnExit": true
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                                "LikeType": "Like"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                                "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                                "StoryMotionID": 900400911,
+                                "NormalizedTransitionDuration": 0.1,
+                                "LayerName": "Mouth"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Happy.prefab"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                                "TriggerOnEnter": false,
+                                "TriggerOnExit": true,
+                                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Happy.prefab"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                                "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingLaterRedLike",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 2
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "LastEatenFood",
+                              "CompareType": "GreaterEqual"
+                            }
+                          ]
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingLaterRed",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingLaterRedDislike",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "StateTimer",
+                              "CompareType": "GreaterEqual",
+                              "CompareValue": 1
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "LastEatenFood",
+                              "CompareType": "Less"
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "InteractValid",
+                              "CompareValue": true
+                            }
+                          ]
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingLaterRedLike",
+                    "TaskList": [
+                      {
+                        "$type": "JONPGIKCGBM",
+                        "CLJEBKODGHK": true,
+                        "PFDLMJILKBK": "LastEatenFood",
+                        "HIDPIGLKPFB": 3
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400911,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "AttachPointName": "LookRightPoint1",
+                        "Delay": -3
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_BlingBling.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_BlingBling.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                        "LikeType": "Like"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": -288479501,
+                          "Hash64": 2577455603235741606
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingLaterRed",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingLaterRedDislike",
+                    "TaskList": [
+                      {
+                        "$type": "JONPGIKCGBM",
+                        "CLJEBKODGHK": true,
+                        "PFDLMJILKBK": "LastEatenFood",
+                        "HIDPIGLKPFB": 3
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                        "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                        "StoryMotionID": 900400911,
+                        "NormalizedTransitionDuration": 0.1,
+                        "LayerName": "Mouth"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "AttachPointName": "LookRightPoint1",
+                        "Delay": -3
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": 730111242,
+                          "Hash64": 14803057342167218058
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                        "LikeType": "Like"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                        "EmotionIndex": 4
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Trait",
+                        "TraitIDs": [
+                          9996
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingLaterRed",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingLaterRedInvalidTired",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                        "EmotionIndex": 8
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                        "IKType": "Feeding"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "Delay": -10.6
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Predicate_Behaviour",
+                        "Predicate": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Equal"
+                        },
+                        "SuccessTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -751535963,
+                              "Hash64": 15492041168305181413
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          }
+                        ],
+                        "FailedTaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -51563351,
+                              "Hash64": 4122004532188094522
+                            },
+                            "Duration": 2,
+                            "CloseBubbleOnExit": true
+                          }
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "FeedingHay",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ST_ByCompareVariableString",
+                  "VarName": "FoodName",
+                  "CompareValue": "Grass"
+                },
+                "SubStateList": [
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHayInvalid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid"
+                    },
+                    "TaskList": [],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHayValid",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHayInvalidTired",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "StateTimer",
+                          "CompareType": "GreaterEqual",
+                          "CompareValue": 2
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ],
+                    "SubStateList": [
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingHayInvalidTrust",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ByAny",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "LastEatenFood",
+                              "CompareType": "Equal",
+                              "CompareValue": 3
+                            },
+                            {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                              "VarName": "LastEatenFood",
+                              "CompareType": "Equal",
+                              "CompareValue": -2
+                            }
+                          ]
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                            "IKType": "Feeding"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                            "LookAtType": "InteractProp"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 8
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400901,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Tail",
+                            "StopTransitionTime": 0.5,
+                            "OverrideMotionConfig": true
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 322076448,
+                              "Hash64": 17222963262156750096
+                            }
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": -1
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingHayInvalidCurious",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "NotEqual",
+                          "CompareValue": -1
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                            "IKType": "Feeding"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                            "LookAtType": "InteractProp"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400901,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Tail",
+                            "StopTransitionTime": 0.5,
+                            "OverrideMotionConfig": true,
+                            "OverrideStartMotionSpeed": 0.5,
+                            "OverrideLoopMotionSpeed": 0.5
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -1187449807,
+                              "Hash64": 1214613739974536966
+                            }
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": -1
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingHayInvalidDislike",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Equal",
+                          "CompareValue": -1
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 13
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": -1
+                          }
+                        ],
+                        "SubStateList": [
+                          {
+                            "$type": "RPG.GameCore.StateTreeStateConfig",
+                            "Name": "FeedingHayInvalidTurnRightDislike",
+                            "EnterCondition": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "HeadTurningRight"
+                            },
+                            "TaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "HeadTurningRight",
+                                "HIDPIGLKPFB": true
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                                "LookAtType": "AttachPoint",
+                                "AttachPointName": "LookRightPoint1"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Main_Wait",
+                                "Time": 3
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": 105323164,
+                                  "Hash64": 16081241526583349964
+                                }
+                              }
+                            ],
+                            "TransitionList": [
+                              {
+                                "TransitionToState": "FeedingHayInvalidTurnLeftDislike",
+                                "BoolVariableList": [],
+                                "FloatVariableList": [
+                                  {
+                                    "VariableName": "StateTimer"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "$type": "RPG.GameCore.StateTreeStateConfig",
+                            "Name": "FeedingHayInvalidTurnLeftDislike",
+                            "EnterCondition": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "HeadTurningRight",
+                              "CompareValue": true
+                            },
+                            "TaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "HeadTurningRight"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                                "LookAtType": "AttachPoint",
+                                "AttachPointName": "LookLeftPoint1"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Main_Wait",
+                                "Time": 3
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": 106906378,
+                                  "Hash64": 1848650398747891206
+                                }
+                              }
+                            ],
+                            "TransitionList": [
+                              {
+                                "TransitionToState": "FeedingHayInvalidTurnRightDislike",
+                                "BoolVariableList": [],
+                                "FloatVariableList": [
+                                  {
+                                    "VariableName": "StateTimer"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHayValid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid",
+                      "CompareValue": true
+                    },
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Trait",
+                        "TraitIDs": [
+                          9994
+                        ]
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingHayInvalid",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ],
+                    "SubStateList": [
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingHayValidTrust",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Greater",
+                          "CompareValue": 1
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "JONPGIKCGBM",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenFood",
+                            "HIDPIGLKPFB": -1
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Eating.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400911,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Mouth",
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 106906378,
+                              "Hash64": 1848650398747891206
+                            }
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": -1
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                            "LikeType": "Like"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Trait",
+                            "TraitIDs": [
+                              9998
+                            ]
+                          }
+                        ],
+                        "TransitionList": [
+                          {
+                            "Trigger": "OnTick",
+                            "TransitionToState": "FeedingHayValidTrustBroken",
+                            "Condition": {
+                              "$type": "RPG.GameCore.ByAnd",
+                              "PredicateList": [
+                                {
+                                  "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                                  "VarName": "StateTimer",
+                                  "CompareType": "Greater",
+                                  "CompareValue": 3
+                                },
+                                {
+                                  "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                                  "VarName": "InteractValid",
+                                  "CompareValue": true
+                                }
+                              ]
+                            },
+                            "BoolVariableList": [],
+                            "FloatVariableList": [
+                              {
+                                "VariableName": "StateTimer"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingHayValidCurious",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "NotEqual",
+                          "CompareValue": -1
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "JONPGIKCGBM",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenFood",
+                            "HIDPIGLKPFB": -1
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 1440681129,
+                              "Hash64": 4477515809208383690
+                            }
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400911,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Mouth",
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400900,
+                            "ForceStart": false,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Tail",
+                            "StopTransitionTime": 0.5,
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": -1
+                          }
+                        ],
+                        "TransitionList": [
+                          {
+                            "Trigger": "OnTick",
+                            "TransitionToState": "FeedingHay",
+                            "Condition": {
+                              "$type": "RPG.GameCore.ByAnd",
+                              "PredicateList": [
+                                {
+                                  "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                                  "VarName": "StateTimer",
+                                  "CompareType": "Greater",
+                                  "CompareValue": 3
+                                },
+                                {
+                                  "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                                  "VarName": "InteractValid",
+                                  "CompareValue": true
+                                }
+                              ]
+                            },
+                            "BoolVariableList": [],
+                            "FloatVariableList": [
+                              {
+                                "VariableName": "StateTimer"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingHayValidDislike",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Equal",
+                          "CompareValue": -1
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "JONPGIKCGBM",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenFood",
+                            "HIDPIGLKPFB": -1
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 13
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400911,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Mouth",
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": -1
+                          }
+                        ],
+                        "SubStateList": [
+                          {
+                            "$type": "RPG.GameCore.StateTreeStateConfig",
+                            "Name": "FeedingHayValidTurnRightDislike",
+                            "EnterCondition": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "HeadTurningRight"
+                            },
+                            "TaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "HeadTurningRight",
+                                "HIDPIGLKPFB": true
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                                "LookAtType": "AttachPoint",
+                                "AttachPointName": "LookRightPoint1"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Main_Wait",
+                                "Time": 3
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": 1302874838,
+                                  "Hash64": 12755753022530134403
+                                }
+                              }
+                            ],
+                            "TransitionList": [
+                              {
+                                "TransitionToState": "FeedingHayValidTurnLeftDislike",
+                                "BoolVariableList": [],
+                                "FloatVariableList": [
+                                  {
+                                    "VariableName": "StateTimer"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "$type": "RPG.GameCore.StateTreeStateConfig",
+                            "Name": "FeedingHayValidTurnLeftDislike",
+                            "EnterCondition": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "HeadTurningRight",
+                              "CompareValue": true
+                            },
+                            "TaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "HeadTurningRight"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                                "LookAtType": "AttachPoint",
+                                "AttachPointName": "LookLeftPoint1"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Main_Wait",
+                                "Time": 3
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": 105323164,
+                                  "Hash64": 16081241526583349964
+                                }
+                              }
+                            ],
+                            "TransitionList": [
+                              {
+                                "TransitionToState": "FeedingHayValidTurnRightDislike",
+                                "BoolVariableList": [],
+                                "FloatVariableList": [
+                                  {
+                                    "VariableName": "StateTimer"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingHayValidTrustBroken",
+                        "TaskList": [
+                          {
+                            "$type": "JONPGIKCGBM",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenFood",
+                            "HIDPIGLKPFB": -1
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 13
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 1302874838,
+                              "Hash64": 12755753022530134403
+                            }
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": 3
+                          }
+                        ],
+                        "TransitionList": [
+                          {
+                            "TransitionToState": "FeedingHay",
+                            "BoolVariableList": [],
+                            "FloatVariableList": [
+                              {
+                                "VariableName": "StateTimer"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingHayInvalidTired",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                        "EmotionIndex": 15
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                        "IKType": "Feeding"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "Delay": -10.6
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Confuse.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": -751535963,
+                          "Hash64": 15492041168305181413
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "FeedingBlack",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ST_ByCompareVariableString",
+                  "VarName": "FoodName",
+                  "CompareValue": "Laterite3"
+                },
+                "SubStateList": [
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingBlackInvalid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid"
+                    },
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingBlackValid",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      },
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingBlackInvalidTired",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "StateTimer",
+                          "CompareType": "GreaterEqual",
+                          "CompareValue": 2
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ],
+                    "SubStateList": [
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingBlackInvalidTrust",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Greater",
+                          "CompareValue": 1
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                            "IKType": "Feeding"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                            "LookAtType": "InteractProp",
+                            "TransitionTime": 2,
+                            "OverrideWeightTransitionTime": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400901,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Tail",
+                            "StopTransitionTime": 0.5,
+                            "OverrideMotionConfig": true,
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 1250929851,
+                              "Hash64": 6573481263965006981
+                            },
+                            "Duration": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": 3
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingBlackInvalidApple",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "LastEatenApple",
+                          "CompareValue": true
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                            "LookAtType": "InteractProp",
+                            "TransitionTime": 2,
+                            "OverrideWeightTransitionTime": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400901,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Tail",
+                            "StopTransitionTime": 0.5,
+                            "OverrideMotionConfig": true,
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 304086486,
+                              "Hash64": 13400452638895733922
+                            },
+                            "Duration": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": 3
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 14
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingBlackInvalidDislike",
+                        "TaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 9
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 1091558098,
+                              "Hash64": 9877704255343483776
+                            },
+                            "Duration": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": 3
+                          }
+                        ],
+                        "SubStateList": [
+                          {
+                            "$type": "RPG.GameCore.StateTreeStateConfig",
+                            "Name": "FeedingBlackInvalidTurnRightDislike",
+                            "EnterCondition": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "HeadTurningRight"
+                            },
+                            "TaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "HeadTurningRight",
+                                "HIDPIGLKPFB": true
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                                "LookAtType": "AttachPoint",
+                                "AttachPointName": "LookRightPoint1",
+                                "TransitionTime": 2,
+                                "OverrideWeightTransitionTime": 2
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Main_Wait",
+                                "Time": 3
+                              }
+                            ]
+                          },
+                          {
+                            "$type": "RPG.GameCore.StateTreeStateConfig",
+                            "Name": "FeedingBlackInvalidTurnLeftDislike",
+                            "EnterCondition": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "HeadTurningRight",
+                              "CompareValue": true
+                            },
+                            "TaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "HeadTurningRight"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                                "LookAtType": "AttachPoint",
+                                "AttachPointName": "LookLeftPoint1",
+                                "TransitionTime": 2,
+                                "OverrideWeightTransitionTime": 2
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Main_Wait",
+                                "Time": 3
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingBlackValid",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "InteractValid",
+                      "CompareValue": true
+                    },
+                    "TaskList": [],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "FeedingBlackInvalid",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid"
+                        },
+                        "ConditionMinDuration": 1,
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ],
+                    "SubStateList": [
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingBlackValidTrust",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "Greater",
+                          "CompareValue": 1
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "NMDBHCPCNHK",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenApple"
+                          },
+                          {
+                            "$type": "JONPGIKCGBM",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenFood",
+                            "HIDPIGLKPFB": -2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                            "IKType": "Feeding"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                            "LookAtType": "InteractProp",
+                            "TransitionTime": 2,
+                            "OverrideWeightTransitionTime": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400901,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Tail",
+                            "StopTransitionTime": 0.5,
+                            "OverrideMotionConfig": true,
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400911,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Mouth",
+                            "StopTransitionTime": 0.5,
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -5448353,
+                              "Hash64": 9494755113244865450
+                            },
+                            "Duration": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": 3
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Trait",
+                            "TraitIDs": [
+                              9998
+                            ]
+                          }
+                        ],
+                        "TransitionList": [
+                          {
+                            "TransitionToState": "FeedingBlackValidTrustBroken",
+                            "BoolVariableList": [],
+                            "FloatVariableList": [
+                              {
+                                "VariableName": "StateTimer"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingBlackValidApple",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "LastEatenApple",
+                          "CompareValue": true
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "NMDBHCPCNHK",
+                            "AHEEAFKFALM": true,
+                            "KEFNJGCFHGH": "LastEatenApple"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                            "LookAtType": "InteractProp",
+                            "TransitionTime": 2,
+                            "OverrideWeightTransitionTime": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400901,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Tail",
+                            "StopTransitionTime": 0.5,
+                            "OverrideMotionConfig": true,
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400911,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Mouth",
+                            "StopTransitionTime": 0.5,
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Awake.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -5448353,
+                              "Hash64": 9494755113244865450
+                            },
+                            "Duration": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": 3
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Trait",
+                            "TraitIDs": [
+                              9997
+                            ]
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 13
+                          }
+                        ],
+                        "TransitionList": [
+                          {
+                            "TransitionToState": "FeedingBlackValidTrustBroken",
+                            "BoolVariableList": [],
+                            "FloatVariableList": [
+                              {
+                                "VariableName": "StateTimer"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingBlackValidDislike",
+                        "EnterCondition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "LastEatenFood",
+                          "CompareType": "NotEqual",
+                          "CompareValue": -2
+                        },
+                        "TaskList": [
+                          {
+                            "$type": "NMDBHCPCNHK",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenApple"
+                          },
+                          {
+                            "$type": "JONPGIKCGBM",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenFood",
+                            "HIDPIGLKPFB": -2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 9
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400911,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Mouth",
+                            "StopTransitionTime": 0.5,
+                            "OverrideLoopMotionSpeed": 0.75
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": -1799388360,
+                              "Hash64": 6513114355802747681
+                            },
+                            "Duration": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type",
+                            "LikeType": "Dislike"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": 3.5
+                          }
+                        ],
+                        "TransitionList": [
+                          {
+                            "TransitionToState": "FeedingBlackValidAngry",
+                            "BoolVariableList": [],
+                            "FloatVariableList": [
+                              {
+                                "VariableName": "StateTimer"
+                              }
+                            ]
+                          }
+                        ],
+                        "SubStateList": []
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingBlackValidAngry",
+                        "TaskList": [
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 9
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+                            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+                            "StoryMotionID": 900400903,
+                            "NormalizedTransitionDuration": 0.5,
+                            "LayerName": "Tail",
+                            "StopTransitionTime": 0.5,
+                            "OverrideMotionConfig": true,
+                            "OverrideStartMotionSpeed": 2,
+                            "OverrideLoopMotionSpeed": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Angry.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                            "TriggerOnEnter": false,
+                            "TriggerOnExit": true,
+                            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Angry.prefab"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                            "ContentTextID": {
+                              "Hash": 1959199633,
+                              "Hash64": 2251065463885263106
+                            },
+                            "Duration": 2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": -1
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Override_Interact_Like_Type"
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Trait",
+                            "TraitIDs": [
+                              9995
+                            ]
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_Unlock_Achievement",
+                            "AchievementID": 4054613
+                          }
+                        ],
+                        "SubStateList": [
+                          {
+                            "$type": "RPG.GameCore.StateTreeStateConfig",
+                            "Name": "FeedingBlackValidTurnLeft",
+                            "EnterCondition": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "HeadTurningRight",
+                              "CompareValue": true
+                            },
+                            "TaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "HeadTurningRight"
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                                "LookAtType": "AttachPoint",
+                                "AttachPointName": "LookLeftPoint1",
+                                "OverrideWeightTransitionTime": 2
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Main_Wait",
+                                "Time": 3
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": 1959199633,
+                                  "Hash64": 2251065463885263106
+                                },
+                                "Duration": 2
+                              }
+                            ],
+                            "TransitionList": [
+                              {
+                                "TransitionToState": "FeedingBlackValidTurnRight",
+                                "BoolVariableList": [],
+                                "FloatVariableList": [
+                                  {
+                                    "VariableName": "StateTimer"
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "$type": "RPG.GameCore.StateTreeStateConfig",
+                            "Name": "FeedingBlackValidTurnRight",
+                            "EnterCondition": {
+                              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                              "VarName": "HeadTurningRight"
+                            },
+                            "TaskList": [
+                              {
+                                "$type": "NMDBHCPCNHK",
+                                "CLJEBKODGHK": true,
+                                "PFDLMJILKBK": "HeadTurningRight",
+                                "HIDPIGLKPFB": true
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                                "LookAtType": "AttachPoint",
+                                "AttachPointName": "LookRightPoint1",
+                                "OverrideWeightTransitionTime": 2
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Main_Wait",
+                                "Time": 3
+                              },
+                              {
+                                "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                                "ContentTextID": {
+                                  "Hash": 706183907,
+                                  "Hash64": 13800998343187002720
+                                },
+                                "Duration": 2,
+                                "CloseBubbleOnExit": true
+                              }
+                            ],
+                            "TransitionList": [
+                              {
+                                "TransitionToState": "FeedingBlackValidTurnLeft",
+                                "BoolVariableList": [],
+                                "FloatVariableList": [
+                                  {
+                                    "VariableName": "StateTimer"
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "$type": "RPG.GameCore.StateTreeStateConfig",
+                        "Name": "FeedingBlackValidTrustBroken",
+                        "TaskList": [
+                          {
+                            "$type": "JONPGIKCGBM",
+                            "CLJEBKODGHK": true,
+                            "PFDLMJILKBK": "LastEatenFood",
+                            "HIDPIGLKPFB": -2
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Main_Wait",
+                            "Time": 0.5
+                          },
+                          {
+                            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                            "EmotionIndex": 13
+                          }
+                        ],
+                        "TransitionList": [
+                          {
+                            "TransitionToState": "FeedingBlackValidAngry",
+                            "BoolVariableList": [],
+                            "FloatVariableList": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "FeedingBlackInvalidTired",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                        "EmotionIndex": 4
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_Set_Neck_IK",
+                        "IKType": "Feeding"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                        "LookAtType": "InteractProp",
+                        "TransitionTime": 2,
+                        "OverrideWeightTransitionTime": 2
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Sad.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+                        "TriggerOnEnter": false,
+                        "TriggerOnExit": true,
+                        "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Sad.prefab"
+                      },
+                      {
+                        "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+                        "ContentTextID": {
+                          "Hash": 706183907,
+                          "Hash64": 13800998343187002720
+                        },
+                        "Duration": 2,
+                        "CloseBubbleOnExit": true
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "Feeding",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                          "VarName": "InteractValid",
+                          "CompareValue": true
+                        },
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "StateTimer"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "InteractDefault",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_LookAt",
+                "LookAtType": "InteractProp"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+                "EmotionIndex": 8
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnTick",
+                "TransitionToType": "TreeSucceed",
+                "Condition": {
+                  "$type": "RPG.GameCore.ByAny",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "Caressing",
+                      "CompareValue": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "Bathing",
+                      "CompareValue": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+                      "VarName": "Feeding",
+                      "CompareValue": true
+                    }
+                  ]
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": [
+                  {
+                    "VariableName": "StateTimer"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FeedingInvalidTired",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Side_Hipplen_SetEmotion",
+            "EmotionIndex": 14
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_PlayFreeStyle",
+            "StoryAvatarID": "NPC_Special_HipplenMini_00",
+            "StoryMotionID": 900400907,
+            "LayerName": "Head",
+            "StopOnStateExit": false,
+            "StopTransitionTime": 1
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_TriggerEffect",
+            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_RemoveEffect",
+            "TriggerOnEnter": false,
+            "TriggerOnExit": true,
+            "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityProp_Hipplen/Eff_ActivityProp_Hipplen_Daubt.prefab"
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_Hipplen_BubbleTalk",
+            "ContentTextID": {
+              "Hash": -751535963,
+              "Hash64": 15492041168305181413
+            },
+            "Duration": -1,
+            "CloseBubbleOnExit": true
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "Interacting",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+              "VarName": "Interacting",
+              "CompareValue": true
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": [
+              {
+                "VariableName": "StateTimer"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "OnDisable": {
+    "$type": "RPG.GameCore.TaskConfig"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.TaskConfig"
+  }
+}

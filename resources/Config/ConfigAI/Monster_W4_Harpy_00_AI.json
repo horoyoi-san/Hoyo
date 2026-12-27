@@ -1,0 +1,148 @@
+{
+  "AIName": "Monster_W1_Soldier04_00",
+  "VariableList": [
+    {
+      "$type": "RPG.GameCore.AIVariableString",
+      "Name": "CurrentPhase",
+      "Value": "W4_Harpy_00_Phase01"
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "ForbidClearSkillUseRecord",
+      "Value": true
+    }
+  ],
+  "DecisionList": [
+    {
+      "$type": "RPG.GameCore.AIDecisionConfig",
+      "ScoreEvaluatorType": "DefaultDSE",
+      "ConsiderAxisList": [],
+      "DecisionName": "Decision01",
+      "RootTask": {
+        "$type": "RPG.GameCore.SequenceConfig",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.PredicateTaskList",
+            "Predicate": {
+              "$type": "RPG.GameCore.ByAnd",
+              "PredicateList": [
+                {
+                  "$type": "RPG.GameCore.ByCompareSkillUsageLimit",
+                  "IDFromTriggerKey": "Skill02",
+                  "ActionDelay": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 12
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.ByCompareDynamicValue",
+                  "DynamicKey": {
+                    "Value": "_ListenSkillUsed"
+                  },
+                  "CompareType": "Equal",
+                  "CompareValue": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 1
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.ByCompareTargetCount",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.TargetSequence",
+                    "Sequence": [
+                      {
+                        "$type": "RPG.GameCore.TargetAlias",
+                        "Alias": "AllTeammate"
+                      },
+                      {
+                        "$type": "RPG.GameCore.TargetFilter",
+                        "Predicate": {
+                          "$type": "RPG.GameCore.ByAnd",
+                          "PredicateList": [
+                            {
+                              "$type": "RPG.GameCore.ByIsContainModifier",
+                              "Inverse": true,
+                              "TargetType": {
+                                "$type": "RPG.GameCore.TargetAlias",
+                                "Alias": "ParamEntity"
+                              },
+                              "ModifierName": {
+                                "Value": "MCommon_FastAction"
+                              }
+                            },
+                            {
+                              "$type": "RPG.GameCore.ByIsContainModifier",
+                              "Inverse": true,
+                              "TargetType": {
+                                "$type": "RPG.GameCore.TargetAlias",
+                                "Alias": "ParamEntity"
+                              },
+                              "ModifierName": {
+                                "Value": "MCommon_FastAction_Permanent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "AliveOnly": true,
+                  "Number": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 1
+                    }
+                  },
+                  "CompareType": "GreaterEqual"
+                }
+              ]
+            },
+            "SuccessTaskList": [
+              {
+                "$type": "RPG.GameCore.SelectAISkillTarget",
+                "SkillName": "Skill02",
+                "Selector": {
+                  "$type": "RPG.GameCore.AIComposeSelector",
+                  "SelectorList": [
+                    {
+                      "$type": "RPG.GameCore.AITaskTargetTypeSelector",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetAlias",
+                        "Alias": "Caster"
+                      },
+                      "InverseResultFlag": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.AIModifierNameSelector",
+                      "ModifierName": "MCommon_FastAction",
+                      "InverseResultFlag": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.AIModifierNameSelector",
+                      "ModifierName": "MCommon_FastAction_Permanent",
+                      "InverseResultFlag": true
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "RPG.GameCore.UseSkill",
+                "SkillName": "Skill02"
+              }
+            ],
+            "FailedTaskList": [
+              {
+                "$type": "RPG.GameCore.UseSkill",
+                "SkillName": "Skill01"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

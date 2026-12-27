@@ -76,7 +76,9 @@ async fn load_ui_text_config() -> UiTextConfig {
         Ok(contents) => match serde_json::from_str(&contents) {
             Ok(config) => config,
             Err(err) => {
-                tracing::warn!("Could not parse {UI_TEXT_CONFIG_PATH}; using built-in UI text: {err}");
+                tracing::warn!(
+                    "Could not parse {UI_TEXT_CONFIG_PATH}; using built-in UI text: {err}"
+                );
                 UiTextConfig::default()
             }
         },
@@ -160,22 +162,25 @@ pub async fn on_player_login_finish_cs_req(
     _req: &PlayerLoginFinishCsReq,
     _res: &mut PlayerLoginFinishScRsp,
 ) -> Result<()> {
+    let content_package_list: Vec<ContentPackageInfo> = common::resources::CONTENT_PACKAGE_IDS
+        .as_ref()
+        .map_err(|error| anyhow::anyhow!("Unable to load ContentPackageConfig: {error:#}"))?
+        .iter()
+        .copied()
+        .map(|content_id| ContentPackageInfo {
+            status: ContentPackageStatus::Finished.into(),
+            content_id,
+        })
+        .collect();
+    tracing::info!(
+        "Sending content package sync notification for {} packages",
+        content_package_list.len()
+    );
+
     session
         .send(ContentPackageSyncDataScNotify {
             data: Some(ContentPackageData {
-                content_package_list: [
-                    200001, 200002, 200003, 200004, 200005, 200006, 200007, 200008, 200009, 200010,
-                    200011, 200012, 150017, 150015, 150021, 150018, 130011, 130012, 130013, 150025,
-                    140006, 150026, 130014, 150034, 150029, 150035, 150041, 150039, 150045, 150057,
-                    150042, 150067, 150064, 150063, 150024, 171002, 150068, 150070, 150071, 150073,
-                    150074, 150075, 150076, 150077, 150078, 150079,
-                ]
-                .into_iter()
-                .map(|v| ContentPackageInfo {
-                    status: ContentPackageStatus::Finished.into(),
-                    content_id: v,
-                })
-                .collect(),
+                content_package_list,
                 ..Default::default()
             }),
         })

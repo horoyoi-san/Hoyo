@@ -9,7 +9,7 @@ use crate::structs::{
     battle::BattleConfig,
     lightcone::Lightcone,
     outfit::{default_player_outfits, validate_player_outfits},
-    persistent::Persistent,
+    persistent::{Persistent, ScenePropStates},
     relic::Relic,
     scene::{Position, Scene},
 };
@@ -43,6 +43,20 @@ pub struct FreesrData {
     pub challenge_progress:
         BTreeMap<u32, BTreeMap<u32, crate::structs::persistent::ChallengeProgress>>,
     #[serde(skip_serializing, skip_deserializing)]
+    pub peak_lineups: BTreeMap<u32, Vec<u32>>,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub peak_hard_modes: BTreeMap<u32, bool>,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub active_peak_id: u32,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub currency_wars_active: bool,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub currency_wars_division_id: u32,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub currency_wars_is_overlock: bool,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub currency_wars_unique_id: u32,
+    #[serde(skip_serializing, skip_deserializing)]
     pub challenge_origin_scene: Option<Scene>,
     #[serde(skip_serializing, skip_deserializing)]
     pub challenge_origin_position: Option<Position>,
@@ -60,6 +74,8 @@ pub struct FreesrData {
     pub spawned_battle_active: bool,
     #[serde(skip_serializing, skip_deserializing)]
     pub player_outfits: Vec<u32>,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub scene_prop_states: ScenePropStates,
 }
 
 impl FreesrData {
@@ -120,6 +136,13 @@ impl FreesrData {
         freesr_data.enable_castorice_global = persistent.enable_castorice_global;
         freesr_data.enable_ex_rank = persistent.enable_ex_rank;
         freesr_data.challenge_progress = persistent.challenge_progress.clone();
+        freesr_data.peak_lineups = persistent.peak_lineups.clone();
+        freesr_data.peak_hard_modes = persistent.peak_hard_modes.clone();
+        freesr_data.active_peak_id = persistent.active_peak_id;
+        freesr_data.currency_wars_active = persistent.currency_wars_active;
+        freesr_data.currency_wars_division_id = persistent.currency_wars_division_id;
+        freesr_data.currency_wars_is_overlock = persistent.currency_wars_is_overlock;
+        freesr_data.currency_wars_unique_id = persistent.currency_wars_unique_id;
         freesr_data.player_outfits = match validate_player_outfits(&persistent.player_outfits) {
             Ok(()) => persistent.player_outfits.clone(),
             Err(error) => {
@@ -127,6 +150,7 @@ impl FreesrData {
                 default_player_outfits()
             }
         };
+        freesr_data.scene_prop_states = persistent.scene_prop_states.clone();
         for (&avatar_id, &skin_id) in &persistent.dressed_skins {
             if !AVATAR_SKINS.contains(&(skin_id, avatar_id)) {
                 tracing::warn!(
@@ -317,7 +341,13 @@ impl FreesrData {
     }
 
     pub async fn save_persistent(&self) {
-        if let Ok(data) = serde_json::to_string_pretty(&Persistent {
+        if let Err(error) = self.save_persistent_checked().await {
+            tracing::error!("Failed to save persistent state: {error:#}");
+        }
+    }
+
+    pub async fn save_persistent_checked(&self) -> anyhow::Result<()> {
+        let data = serde_json::to_string_pretty(&Persistent {
             lineups: self.lineups.clone(),
             main_character: self.main_character,
             position: self.position.clone(),
@@ -327,6 +357,13 @@ impl FreesrData {
             enable_castorice_global: self.enable_castorice_global,
             enable_ex_rank: self.enable_ex_rank,
             challenge_progress: self.challenge_progress.clone(),
+            peak_lineups: self.peak_lineups.clone(),
+            peak_hard_modes: self.peak_hard_modes.clone(),
+            active_peak_id: self.active_peak_id,
+            currency_wars_active: self.currency_wars_active,
+            currency_wars_division_id: self.currency_wars_division_id,
+            currency_wars_is_overlock: self.currency_wars_is_overlock,
+            currency_wars_unique_id: self.currency_wars_unique_id,
             challenge_origin_scene: self.challenge_origin_scene.clone(),
             challenge_origin_position: self.challenge_origin_position.clone(),
             challenge_origin_lineups: self.challenge_origin_lineups.clone(),
@@ -351,11 +388,12 @@ impl FreesrData {
                 })
                 .collect(),
             player_outfits: self.player_outfits.clone(),
+            scene_prop_states: self.scene_prop_states.clone(),
             // game_language: self.game_language,
             // voice_language: self.voice_langauge,
-        }) {
-            let _ = tokio::fs::write("persistent", data).await;
-            tracing::info!("persistent saved");
-        }
+        })?;
+        tokio::fs::write("persistent", data).await?;
+        tracing::info!("persistent saved");
+        Ok(())
     }
 }

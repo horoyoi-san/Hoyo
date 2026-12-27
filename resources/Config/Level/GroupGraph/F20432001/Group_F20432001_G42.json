@@ -1,0 +1,277 @@
+{
+  "OnInitSequece": [],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEventV2",
+          "EventName": {
+            "Value": "Clt_OnPuzzleFinish"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.TriggerGroupEvent",
+              "EventName": {
+                "Value": "Clt_UpdateResult"
+              }
+            }
+          ],
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300001
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Order": -66,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupEvent",
+          "EventName": {
+            "Value": "Clt_UpdateResult"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.GenericSwitchCase",
+              "SwitchRef": {
+                "$type": "RPG.GameCore.SwitchRefGraphDynamicString",
+                "Name": "Loc_Result01",
+                "TargetType": {
+                  "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                  "TargetType": "Prop",
+                  "Targets": [
+                    300001
+                  ]
+                }
+              },
+              "Cases": [
+                {
+                  "$type": "RPG.GameCore.StringCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.GenericSwitchCase",
+                      "SwitchRef": {
+                        "$type": "RPG.GameCore.SwitchRefGraphDynamicString",
+                        "Name": "Loc_Result02",
+                        "TargetType": {
+                          "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                          "TargetType": "Prop",
+                          "Targets": [
+                            300001
+                          ]
+                        }
+                      },
+                      "Cases": [
+                        {
+                          "$type": "RPG.GameCore.StringCaseContainer",
+                          "OnSuccess": [
+                            {
+                              "$type": "RPG.GameCore.SetGraphDynamicFloat",
+                              "Name": "Loc_PuzzleState",
+                              "TargetIDs": [],
+                              "Value": {
+                                "IsDynamic": false,
+                                "FixedValue": {
+                                  "Value": 1
+                                }
+                              }
+                            }
+                          ],
+                          "Case": {
+                            "Custom": true,
+                            "Key": "Result02_01"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "Case": {
+                    "Custom": true,
+                    "Key": "Result01_01"
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.StringCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.GenericSwitchCase",
+                      "SwitchRef": {
+                        "$type": "RPG.GameCore.SwitchRefGraphDynamicString",
+                        "Name": "Loc_Result02",
+                        "TargetType": {
+                          "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                          "TargetType": "Prop",
+                          "Targets": [
+                            300001
+                          ]
+                        }
+                      },
+                      "Cases": [
+                        {
+                          "$type": "RPG.GameCore.StringCaseContainer",
+                          "OnSuccess": [
+                            {
+                              "$type": "RPG.GameCore.SetGraphDynamicFloat",
+                              "Name": "Loc_PuzzleState",
+                              "TargetIDs": [],
+                              "Value": {
+                                "IsDynamic": false,
+                                "FixedValue": {
+                                  "Value": 2
+                                }
+                              }
+                            }
+                          ],
+                          "Case": {
+                            "Custom": true,
+                            "Key": "Result02_01"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "Case": {
+                    "Custom": true,
+                    "Key": "Result01_02"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupEvent",
+          "EventName": {
+            "Value": "Clt_UpdateRouteAndBox"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.GenericSwitchCase",
+              "SwitchRef": {
+                "$type": "RPG.GameCore.SwitchRefGraphDynamicFloat",
+                "Name": "Loc_PuzzleState"
+              },
+              "Cases": [
+                {
+                  "$type": "RPG.GameCore.NumberCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.RequestSetServerGroupProperty",
+                      "GroupID": 40,
+                      "DynamicName": {
+                        "Value": "Set"
+                      },
+                      "Value": 1
+                    }
+                  ],
+                  "Case": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 1
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.NumberCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.RequestSetServerGroupProperty",
+                      "GroupID": 40,
+                      "DynamicName": {
+                        "Value": "Set"
+                      },
+                      "Value": 2
+                    }
+                  ],
+                  "Case": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 2
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGraphDynamicValueChange",
+          "Name": "Loc_PuzzleState",
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.TriggerGroupEvent",
+              "EventName": {
+                "Value": "Clt_UpdateRouteAndBox"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ValueSource": {
+    "Values": [
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "Loc_PuzzleState"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result01_01",
+        "Value": "Route_Day_Area01_to_Area02_01_01"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result01_02",
+        "Value": "Route_Day_Area01_to_Area02_01_02"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result01_03"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result01_04"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result01_05"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result02_01",
+        "Value": "Route_Day_Area01_to_Area02_02_01"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result02_02"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result02_03"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result02_04"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Result02_05"
+      }
+    ]
+  },
+  "Type": "Group",
+  "EntityEventList": []
+}

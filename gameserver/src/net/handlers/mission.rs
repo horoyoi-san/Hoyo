@@ -1,18 +1,49 @@
 use super::*;
 
+fn finished_main_mission_ids(requested_ids: &[u32]) -> Vec<u32> {
+    let mut ids = requested_ids.to_vec();
+    match common::resources::CONTENT_PACKAGE_MAIN_MISSION_IDS.as_ref() {
+        Ok(package_mission_ids) => ids.extend_from_slice(package_mission_ids),
+        Err(error) => {
+            tracing::error!("Unable to load content package mission IDs: {error:#}");
+        }
+    }
+    ids.retain(|id| *id != 0);
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+
 pub async fn on_get_mission_status_cs_req(
     _session: &mut PlayerSession,
     body: &GetMissionStatusCsReq,
     res: &mut GetMissionStatusScRsp,
 ) {
-    res.finished_main_mission_id_list = body.main_mission_id_list.clone();
+    res.finished_main_mission_id_list = finished_main_mission_ids(&body.main_mission_id_list);
+    res.curversion_finished_main_mission_id_list = res.finished_main_mission_id_list.clone();
     res.sub_mission_status_list = body
         .sub_mission_id_list
         .iter()
+        .filter(|id| **id != 0)
         .map(|id| Mission {
             id: *id,
             progress: 1,
             status: MissionStatus::MissionFinish.into(),
         })
         .collect();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finished_missions_include_package_missions_and_deduplicate_requests() {
+        let ids = finished_main_mission_ids(&[1054600, 1234, 1234]);
+
+        assert!(ids.windows(2).all(|pair| pair[0] < pair[1]));
+        assert_eq!(ids.iter().filter(|id| **id == 1234).count(), 1);
+        assert!(ids.contains(&1054600));
+        assert!(ids.contains(&1054800));
+    }
 }

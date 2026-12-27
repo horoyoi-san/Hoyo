@@ -1,0 +1,311 @@
+{
+  "AIName": "CakeNPCAI",
+  "VariableList": [],
+  "DecisionList": [],
+  "RootState": {
+    "Name": "根节点决策",
+    "TaskList": [
+      {
+        "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceRootDecision"
+      }
+    ],
+    "TransitionList": [],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Wait",
+        "TaskList": [
+          {
+            "$type": "RPG.Client.LittleGameShare.ST_Main_LittleGameShare_DoNothing",
+            "UseRandom": true,
+            "MinDurationMs": 20000,
+            "MaxDurationMs": 25000
+          }
+        ],
+        "TransitionList": [
+          {
+            "TransitionToType": "NextState",
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ],
+        "SubStateList": []
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "UseSkill",
+        "TaskList": [
+          {
+            "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceSelectSkillDecision"
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "UseItem_Trash",
+            "Condition": {
+              "$type": "RPG.Client.LittleGameShare.ST_ByRandom",
+              "LeftRandomMax": 100,
+              "RightValue": 50,
+              "CompareType": "LessEqual"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          },
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "UseItem_Dessert",
+            "Condition": {
+              "$type": "RPG.Client.LittleGameShare.ST_ByRandom",
+              "LeftRandomMax": 100,
+              "RightValue": 100,
+              "CompareType": "LessEqual"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "WaitSelectSkill",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_LittleGame_DoNothing",
+                "Duration": -1
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "UseItem_Trash",
+            "TaskList": [
+              {
+                "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseItemDecision"
+              }
+            ],
+            "TransitionList": [],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseTrashItem01",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "Inverse": true,
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareSupportCatID",
+                      "ID": 1,
+                      "CompareType": "Equal"
+                    },
+                    {
+                      "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareHasEffect",
+                      "EffectID": 4
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseTrashItemDecision",
+                    "SimulateStep": 2
+                  },
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRacePlayMessage"
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseTrashItem02",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareSupportCatRank",
+                      "Rank": 1,
+                      "CompareType": "Equal"
+                    },
+                    {
+                      "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareSupportCatBehindDistance",
+                      "DistanceMm": 5000,
+                      "CompareType": "LessEqual"
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseTrashItemDecision",
+                    "TargetType": "BeforeSupportCat",
+                    "SimulateStep": 2
+                  },
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRacePlayMessage"
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseTrashItem02",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareSupportCatRank",
+                      "Rank": 1,
+                      "CompareType": "Equal"
+                    },
+                    {
+                      "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareSupportCatBehindDistance",
+                      "DistanceMm": 5000,
+                      "CompareType": "Greater"
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseTrashItemDecision",
+                    "TargetType": "RankCat",
+                    "TargetParam": 2,
+                    "SimulateStep": 2
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseTrashItem02",
+                "EnterCondition": {
+                  "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareSupportCatRank",
+                  "CompareType": "Equal"
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseTrashItemDecision",
+                    "TargetType": "RankCat",
+                    "TargetParam": 1,
+                    "SimulateStep": 2
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseTrashItem02",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareSupportCatRank",
+                      "Rank": 2,
+                      "CompareType": "GreaterEqual"
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseTrashItemDecision",
+                    "TargetType": "BeforeSupportCat",
+                    "SimulateStep": 2
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "UseItem_SpeedUp",
+            "TaskList": [
+              {
+                "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseItemDecision"
+              }
+            ],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseSpeedUpItem01",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareSupportCatRank",
+                      "Rank": 3,
+                      "CompareType": "Equal"
+                    },
+                    {
+                      "$type": "RPG.Client.LittleGameShare.ST_CakeRaceByCompareHasEffect",
+                      "EffectID": 4
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseRocketItemDecision",
+                    "TargetType": "RankCat",
+                    "TargetParam": 4
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseSpeedUpItem01",
+                "TaskList": [
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseRocketItemDecision"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "UseItem_Dessert",
+            "TaskList": [
+              {
+                "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseItemDecision"
+              }
+            ],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseFoodItem01",
+                "EnterCondition": {
+                  "$type": "RPG.Client.LittleGameShare.ST_ByRandom",
+                  "LeftRandomMax": 100,
+                  "RightValue": 20,
+                  "CompareType": "LessEqual"
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseFoodItemDecision",
+                    "TargetType": "BeforeSupportCat",
+                    "ForwardRange": 1,
+                    "SideRange": 3
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseFoodItem02",
+                "TaskList": [
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRaceUseFoodItemDecision",
+                    "TargetType": "RankCat",
+                    "ForwardRange": 1,
+                    "SideRange": 5
+                  },
+                  {
+                    "$type": "RPG.Client.LittleGameShare.ST_Main_CakeRacePlayEmoji"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "OnDisable": {
+    "$type": "RPG.GameCore.TaskConfig"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.TaskConfig"
+  }
+}

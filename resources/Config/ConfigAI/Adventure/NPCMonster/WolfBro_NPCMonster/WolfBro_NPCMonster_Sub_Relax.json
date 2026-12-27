@@ -1,0 +1,91 @@
+{
+  "AIName": "ST_Sub_NPCMonster_Relax",
+  "VariableList": [],
+  "DecisionList": [],
+  "TransitionTable": [],
+  "RootState": {
+    "Name": "Root",
+    "TaskList": [
+      {
+        "$type": "RPG.GameCore.ST_Side_RecordGuardPosition"
+      },
+      {
+        "$type": "RPG.GameCore.ST_Side_OverrideVision",
+        "VisionSetName": "DefaultVision_Relaxed",
+        "Visions": []
+      }
+    ],
+    "TransitionList": [],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "SmartObject",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByHasBornSmartObject"
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_PlaySmartObject",
+            "ParamType": "BornSmartOjbect",
+            "RecordContext": true
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Patrol",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByHasPatrolPath"
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Patrol",
+            "MoveStance": "Walk",
+            "WaitTimeOnWayPoint": 6
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Idle",
+        "TaskList": [],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "IdleMove",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByDistanceToTarget",
+              "TargetType": "BornPosition",
+              "CompareType": "Greater",
+              "CompareValue": 1
+            },
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_MoveToPosition",
+                "PositionType": "BornPos",
+                "MoveStance": "Walk",
+                "AlignRotation": true
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToType": "NextState"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "IdleWait",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": -1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

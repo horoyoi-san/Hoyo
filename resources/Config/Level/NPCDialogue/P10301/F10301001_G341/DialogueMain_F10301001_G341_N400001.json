@@ -1,0 +1,98 @@
+{
+  "OnInitSequece": [],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.CollectDataConditions",
+          "TaskIDList": [
+            103180101
+          ],
+          "MainMissionIDList": [],
+          "PerformanceIDList": [],
+          "PerformanceIDDsList": [],
+          "CustomValueMainMissionIDList": [
+            1031801
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.SetMissionCustomValue",
+          "SubmissionID": 103180103,
+          "MissionCustomValue": {
+            "Name": "OldValue_0",
+            "ValidValueParamList": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "$type": "RPG.GameCore.TriggerPerformance",
+          "PerformanceType": "E",
+          "PerformanceID": 103180102,
+          "ValueSource": {}
+        },
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareMissionCustomValue",
+            "MainMissionID": 1031801,
+            "MissionCustomValue": {
+              "Name": "OldValue_0",
+              "ValidValueParamList": [
+                0,
+                0
+              ]
+            },
+            "TargetValue": 1
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareSubMissionState",
+                "Inverse": true,
+                "SubMissionID": 103180101,
+                "SubMissionState": "Finish"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.TriggerPerformance",
+                  "PerformanceType": "C",
+                  "PerformanceID": 103180103,
+                  "ValueSource": {}
+                },
+                {
+                  "$type": "RPG.GameCore.TriggerGroupEventOnDialogEnd",
+                  "EventName": {
+                    "Value": "103180103_OpenRaid"
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.TriggerCustomString",
+                  "CustomString": {
+                    "Value": "Talk_103180103_Finished"
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.FinishLevelGraph"
+                }
+              ],
+              "FailedTaskList": [
+                {
+                  "$type": "RPG.GameCore.TriggerGroupEventOnDialogEnd",
+                  "EventName": {
+                    "Value": "103180103_OpenRaid"
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.FinishLevelGraph"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

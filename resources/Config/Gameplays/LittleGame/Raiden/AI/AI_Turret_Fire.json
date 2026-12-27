@@ -1,0 +1,95 @@
+{
+  "AIName": "AI_Turret_Fire",
+  "VariableList": [],
+  "GlobalVariableList": [],
+  "RootState": {
+    "Name": "Root",
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Delay",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+          "VarName": "FirstFireDelay",
+          "CompareType": "Greater"
+        },
+        "TaskList": [
+          {
+            "$type": "BPEPMLJEPJP",
+            "MHDEABBOEPH": "turret_wait",
+            "LBJDOLBHKDE": false,
+            "IEHPFADHJFD": -1,
+            "OBDFLCDHBDA": true,
+            "HICJBLCGGBJ": "FirstFireDelay"
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToType": "NextValidState"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Shot",
+        "TaskList": [
+          {
+            "$type": "BPEPMLJEPJP",
+            "MHDEABBOEPH": "attack_1",
+            "IEHPFADHJFD": -1
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToType": "NextValidState"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Wait",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+          "VarName": "FireInterval",
+          "CompareType": "Greater"
+        },
+        "TaskList": [
+          {
+            "$type": "BPEPMLJEPJP",
+            "MHDEABBOEPH": "turret_wait",
+            "LBJDOLBHKDE": false,
+            "IEHPFADHJFD": -1,
+            "OBDFLCDHBDA": true,
+            "HICJBLCGGBJ": "FireInterval"
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Shot"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Continuous",
+        "TaskList": [
+          {
+            "$type": "BPEPMLJEPJP",
+            "MHDEABBOEPH": "attack_1",
+            "LBJDOLBHKDE": false,
+            "IEHPFADHJFD": -1
+          }
+        ]
+      }
+    ]
+  },
+  "OnDisable": {
+    "$type": "RPG.GameCore.TaskConfig"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.TaskConfig"
+  }
+}

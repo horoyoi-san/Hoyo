@@ -1,0 +1,453 @@
+{
+  "AIName": "ST_Sub_NPCMonster_ExitCombat",
+  "VariableList": [],
+  "DecisionList": [],
+  "TransitionTable": [],
+  "RootState": {
+    "Name": "Root",
+    "TaskList": [
+      {
+        "$type": "RPG.GameCore.ST_Side_SetAlertLevel",
+        "AlertLevel": "Alert"
+      }
+    ],
+    "TransitionList": [],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "ForceMoveBack",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByForceExitCombat"
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Side_SetAlertLevel"
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_OverrideVision",
+            "VisionSetName": "DefaultVision_Relaxed",
+            "Visions": []
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_MuteVision",
+            "Duration": 3
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_ResetForceExitCombat"
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "ForceMoveBackIdle",
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "ForceMoveBackIdleMoving",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_MoveToPosition",
+                    "PositionType": "BornPos",
+                    "MoveStance": "Run",
+                    "AlignRotation": true
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  },
+                  {
+                    "Trigger": "OnStateFailed",
+                    "TransitionToState": "ForceMoveBackIdleTeleport",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "ForceMoveBackIdleTeleport",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_TeleportToPosition",
+                    "PositionType": "BornPos",
+                    "UseFlashEffectStyle": true
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "OutOfRangeMoveBack",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByDistToGuardPosition",
+          "Inverse": true,
+          "ValueType": "UseAIConfig",
+          "MaxValue": 30
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Side_SetAlertLevel"
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_OverrideVision",
+            "VisionSetName": "DefaultVision_Relaxed",
+            "Visions": []
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_MuteVision",
+            "Duration": 3
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "ExitCombatAlert",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAlertLevel",
+              "AlertLevel": "Alert"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "OutOfRangeMoveBackPatrol",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByHasPatrolPath"
+            },
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "OutOfRangeMoveBackPatrolMoving",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_MoveToPosition",
+                    "PositionType": "LastGuardingPos",
+                    "MoveStance": "Run"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  },
+                  {
+                    "Trigger": "OnStateFailed",
+                    "TransitionToState": "OutOfRangeMoveBackPatrolTeleport",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "OutOfRangeMoveBackPatrolTeleport",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_TeleportToPosition",
+                    "PositionType": "LastGuardingPos",
+                    "UseFlashEffectStyle": true
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "OutOfRangeMoveBackIdle",
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "OutOfRangeMoveBackIdleMoving",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_MoveToPosition",
+                    "PositionType": "BornPos",
+                    "MoveStance": "Run",
+                    "AlignRotation": true
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  },
+                  {
+                    "Trigger": "OnStateFailed",
+                    "TransitionToState": "OutOfRangeMoveBackIdleTeleport",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "OutOfRangeMoveBackIdleTeleport",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_TeleportToPosition",
+                    "PositionType": "BornPos",
+                    "UseFlashEffectStyle": true
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "ExitCombatSearch",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByHasTarget",
+          "Inverse": true
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": -1
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_OverrideVision",
+            "VisionSetName": "DefaultVision_Relaxed",
+            "Visions": []
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "MoveBack",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAlertLevel"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          },
+          {
+            "Trigger": "OnTick",
+            "TransitionToType": "TreeFail",
+            "TransitionToState": "CombatState",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAlertLevel",
+              "AlertLevel": "Chase"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "ExitCombatAlert",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByAlertLevel",
+          "AlertLevel": "Alert"
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": -1
+          },
+          {
+            "$type": "RPG.GameCore.ST_Side_OverrideVision",
+            "VisionSetName": "DefaultVision_Relaxed",
+            "Visions": []
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "MoveBack",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAlertLevel"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          },
+          {
+            "Trigger": "OnTick",
+            "TransitionToType": "TreeFail",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAlertLevel",
+              "AlertLevel": "Chase"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "MoveBack",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Side_OverrideVision",
+            "VisionSetName": "DefaultVision_Relaxed",
+            "Visions": []
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "ExitCombatAlert",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAlertLevel",
+              "AlertLevel": "Alert"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "MoveBackPatrol",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByHasPatrolPath"
+            },
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "MoveBackPatrolMoving",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_MoveToPosition",
+                    "PositionType": "LastGuardingPos",
+                    "MoveStance": "Walk"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  },
+                  {
+                    "Trigger": "OnStateFailed",
+                    "TransitionToState": "MoveBackPatrolTeleport",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "MoveBackPatrolTeleport",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_TeleportToPosition",
+                    "PositionType": "LastGuardingPos",
+                    "UseFlashEffectStyle": true
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "MoveBackIdle",
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "MoveBackIdleMoving",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_MoveToPosition",
+                    "PositionType": "BornPos",
+                    "MoveStance": "Walk",
+                    "AlignRotation": true
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  },
+                  {
+                    "Trigger": "OnStateFailed",
+                    "TransitionToState": "MoveBackIdleTeleport",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "MoveBackIdleTeleport",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_TeleportToPosition",
+                    "PositionType": "BornPos",
+                    "UseFlashEffectStyle": true
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "GoBack_Record",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "OnDisable": {
+    "$type": "RPG.GameCore.TaskConfig"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.TaskConfig"
+  }
+}

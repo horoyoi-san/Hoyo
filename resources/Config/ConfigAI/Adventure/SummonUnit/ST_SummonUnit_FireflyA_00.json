@@ -1,0 +1,518 @@
+{
+  "AIName": "ST_SummonUnit_SilverWolf999",
+  "VariableList": [
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "FirstEnter",
+      "Value": true
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "VariableOnFindNPCMonster"
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "DoFirstTP",
+      "Value": true
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "VariableOnFindMoney"
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "IsBlock"
+    }
+  ],
+  "RootState": {
+    "Name": "Root",
+    "TaskList": [
+      {
+        "$type": "NMDBHCPCNHK",
+        "CLJEBKODGHK": true,
+        "PFDLMJILKBK": "FirstEnter",
+        "KEFNJGCFHGH": "FirstEnter"
+      }
+    ],
+    "TransitionList": [],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "HangUpState",
+        "SelectState": {},
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByAIHangUp"
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_HangUpByLevel"
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "SystemicState",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAIHangUp",
+              "Inverse": true
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "SystemicState",
+        "SelectState": {},
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "HangUpState",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAIHangUp"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          },
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "TP",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByDistanceToTarget",
+              "CompareType": "Greater",
+              "CompareValue": 30
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          },
+          {
+            "TransitionToState": "CheckOwnerTarget",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+              "StateName": "Root",
+              "VarName": "FirstEnter"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "CheckOwnerTarget",
+            "SelectState": {},
+            "TaskList": [
+              {
+                "$type": "EDHKOGMNINN",
+                "HEBOJJJAHEE": [
+                  {
+                    "LABDELLPODK": 5,
+                    "ABFDDDEHDGN": "CurrentPlayerLockTarget"
+                  }
+                ],
+                "MBPCNEOIKIC": 0
+              },
+              {
+                "$type": "NMDBHCPCNHK",
+                "CLJEBKODGHK": true,
+                "PFDLMJILKBK": "FirstEnter",
+                "HIDPIGLKPFB": true,
+                "KEFNJGCFHGH": "FirstEnter",
+                "MHKKCHLPABL": true
+              },
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 0.1
+              }
+            ],
+            "TransitionList": [
+              {
+                "TransitionToState": "Follow",
+                "Condition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "MLJGEGPAAFF",
+                      "Inverse": true,
+                      "LLOBIMGOPOP": "VariableOnFindNPCMonster"
+                    },
+                    {
+                      "$type": "MLJGEGPAAFF",
+                      "LLOBIMGOPOP": "FirstEnter"
+                    }
+                  ]
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              },
+              {
+                "TransitionToState": "BeforeChase",
+                "Condition": {
+                  "$type": "MLJGEGPAAFF",
+                  "LLOBIMGOPOP": "VariableOnFindNPCMonster"
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Follow",
+            "SelectState": {},
+            "TaskList": [
+              {
+                "$type": "NMDBHCPCNHK",
+                "CLJEBKODGHK": true,
+                "PFDLMJILKBK": "VariableOnFindNPCMonster"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Main_FollowTarget",
+                "Mode": "PacMan",
+                "FollowTargetType": "SummonUnitOwner",
+                "WaitActionTask": {
+                  "$type": "RPG.GameCore.TaskConfig"
+                },
+                "TransferDistance": 10,
+                "ProtectTransferDistance": 3,
+                "PuppyKeepMax": 1.5,
+                "PuppyKeepMin": 0.5,
+                "PuppyKeepAngle": 300,
+                "PuppyKeepAngleExclude": 200,
+                "FollowType": "PacMan",
+                "StartFollowDistance": 4,
+                "StartFollowThreshold": 13,
+                "ChooseSideInterval": 0.25,
+                "ChooseSlotInterval": 0.25,
+                "PreferSlotIDs": [
+                  1
+                ],
+                "PredictTime": 0.5,
+                "Halflife": 0.6,
+                "TeleportDistance": 35,
+                "PacManFollowConfig": {
+                  "OKIJCIDLMDD": 100,
+                  "NAPCGLPKPGN": 1.5,
+                  "CLIBJAPJEFI": 9999,
+                  "NIGKPPNPBOA": 0.8,
+                  "IDCIEMGLMDP": 1.2,
+                  "MKIEEKHILOI": 0.1,
+                  "IDHLPHBPOBK": 1,
+                  "KKAAENBGDKI": []
+                },
+                "NavigationAgentType": "NavMeshAgent"
+              },
+              {
+                "$type": "EDHKOGMNINN",
+                "HEBOJJJAHEE": [
+                  {
+                    "LABDELLPODK": 5,
+                    "ABFDDDEHDGN": "CurrentPlayerNearest"
+                  }
+                ]
+              },
+              {
+                "$type": "NMDBHCPCNHK",
+                "CLJEBKODGHK": true,
+                "PFDLMJILKBK": "IsBlock"
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "BeforeChase",
+                "Condition": {
+                  "$type": "MLJGEGPAAFF",
+                  "LLOBIMGOPOP": "VariableOnFindNPCMonster"
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "BeforeChase",
+            "SelectState": {},
+            "TaskList": [],
+            "TransitionList": [],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "ChaseNormalMonster",
+                "SelectState": {},
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAllowInstantKill",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.TargetFetchLastSearchEntity",
+                    "SearchType": "NPCMonster"
+                  }
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_MoveToTarget",
+                    "TargetType": "DetectedNPCMonster",
+                    "MoveStance": "Run",
+                    "FailOnBlock": true,
+                    "NavigationAgentType": "NavMeshAgent"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "DoSkill",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  },
+                  {
+                    "Trigger": "OnStateFailed",
+                    "TransitionToState": "Follow",
+                    "BoolVariableList": [
+                      {
+                        "VariableName": "IsBlock",
+                        "Value": true
+                      },
+                      {
+                        "VariableName": "VariableOnFindNPCMonster"
+                      }
+                    ],
+                    "FloatVariableList": []
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "FollowElite",
+                "SelectState": {},
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAllowInstantKill",
+                  "Inverse": true,
+                  "TargetType": {
+                    "$type": "RPG.GameCore.TargetFetchLastSearchEntity",
+                    "SearchType": "NPCMonster"
+                  }
+                },
+                "TaskList": [
+                  {
+                    "$type": "FPHCKGCLMAF",
+                    "GFNAPNFFGPJ": {
+                      "Value": "SummonUnit_LockTarget"
+                    },
+                    "HILNFHCPEAD": {
+                      "$type": "RPG.GameCore.TargetFetchLastSearchEntity",
+                      "SearchType": "NPCMonster"
+                    }
+                  },
+                  {
+                    "$type": "RPG.GameCore.ST_Main_FollowTarget",
+                    "Mode": "PacMan",
+                    "FollowTargetType": "Custom",
+                    "CustomFollowTarget": {
+                      "$type": "RPG.GameCore.TargetFetchUniqueNameEntity",
+                      "UniqueName": "SummonUnit_LockTarget"
+                    },
+                    "WaitActionTask": {
+                      "$type": "RPG.GameCore.TaskConfig"
+                    },
+                    "FollowType": "PacMan",
+                    "StartFollowDistance": 2,
+                    "StartFollowThreshold": 4,
+                    "ChooseSideInterval": 0.25,
+                    "ChooseSlotInterval": 0.25,
+                    "PreferSlotIDs": [
+                      4,
+                      3
+                    ],
+                    "PredictTime": 0.5,
+                    "Halflife": 0.6,
+                    "TeleportDistance": 35,
+                    "NeedFaceToTarget": true,
+                    "PacManFollowConfig": {
+                      "OKIJCIDLMDD": 100,
+                      "CLIBJAPJEFI": 9999,
+                      "NIGKPPNPBOA": 0.8,
+                      "IDCIEMGLMDP": 1.2,
+                      "IDHLPHBPOBK": 1.5,
+                      "KKAAENBGDKI": []
+                    },
+                    "NeedAvoid": true,
+                    "NavigationAgentType": "NavMeshAgent"
+                  },
+                  {
+                    "$type": "EDHKOGMNINN",
+                    "HEBOJJJAHEE": [
+                      {
+                        "LABDELLPODK": 5,
+                        "ABFDDDEHDGN": "CurrentPlayerNearest"
+                      }
+                    ]
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnTick",
+                    "TransitionToState": "Follow",
+                    "Condition": {
+                      "$type": "MLJGEGPAAFF",
+                      "Inverse": true,
+                      "LLOBIMGOPOP": "VariableOnFindNPCMonster"
+                    },
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  },
+                  {
+                    "Trigger": "OnTick",
+                    "TransitionToState": "BeforeChase",
+                    "Condition": {
+                      "$type": "RPG.GameCore.ByAllowInstantKill",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchLastSearchEntity",
+                        "SearchType": "NPCMonster"
+                      }
+                    },
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "DoSkill",
+            "SelectState": {},
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_DoSkill",
+                "Name": "MazeSkill"
+              },
+              {
+                "$type": "NMDBHCPCNHK",
+                "CLJEBKODGHK": true,
+                "PFDLMJILKBK": "VariableOnFindNPCMonster",
+                "KEFNJGCFHGH": "VariableOnFindNPCMonster",
+                "MHKKCHLPABL": true
+              }
+            ],
+            "TransitionList": [
+              {
+                "TransitionToState": "DoSearch",
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "DoSearch",
+            "SelectState": {},
+            "TaskList": [
+              {
+                "$type": "EDHKOGMNINN",
+                "HEBOJJJAHEE": [
+                  {
+                    "LABDELLPODK": 5,
+                    "ABFDDDEHDGN": "CurrentPlayerNearest"
+                  }
+                ]
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "Follow",
+                "Condition": {
+                  "$type": "MLJGEGPAAFF",
+                  "Inverse": true,
+                  "LLOBIMGOPOP": "VariableOnFindNPCMonster"
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              },
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "BeforeChase",
+                "Condition": {
+                  "$type": "MLJGEGPAAFF",
+                  "LLOBIMGOPOP": "VariableOnFindNPCMonster"
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "TP",
+            "SelectState": {},
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_FollowTarget",
+                "Mode": "ZhangZhang",
+                "FollowTargetType": "SummonUnitOwner",
+                "WaitActionTask": {
+                  "$type": "RPG.GameCore.TaskConfig"
+                },
+                "FollowType": "Character",
+                "StartFollowDistance": 3,
+                "StartFollowThreshold": 13,
+                "ChooseSideInterval": 0.25,
+                "ChooseSlotInterval": 0.25,
+                "PreferSlotIDs": [
+                  2,
+                  3
+                ],
+                "PredictTime": 0.5,
+                "Halflife": 0.6,
+                "TeleportDistance": 7,
+                "NeedFaceToTarget": true,
+                "TeleportOnEnter": "DoFirstTP",
+                "NavigationAgentType": "NavMeshAgent"
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "TPSkill",
+                "Condition": {
+                  "$type": "RPG.GameCore.ST_ByDistanceToTarget",
+                  "CompareType": "Less",
+                  "CompareValue": 7
+                },
+                "ConditionMinDuration": 0.1,
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "TPSkill",
+            "SelectState": {},
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_DoSkill",
+                "Name": "MazeSkill_TpAppear"
+              }
+            ],
+            "TransitionList": [
+              {
+                "TransitionToState": "Follow",
+                "ConditionMinDuration": 0.1,
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "OnDisable": {
+    "$type": "RPG.GameCore.TaskConfig"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.TaskConfig"
+  }
+}

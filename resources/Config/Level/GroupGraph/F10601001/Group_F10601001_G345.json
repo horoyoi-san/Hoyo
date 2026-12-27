@@ -1,0 +1,145 @@
+{
+  "OnInitSequece": [],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.CollectDataConditions",
+          "TaskIDList": [
+            434060204,
+            434060201
+          ],
+          "MainMissionIDList": [],
+          "PerformanceIDList": [],
+          "PerformanceIDDsList": [],
+          "CustomValueMainMissionIDList": []
+        },
+        {
+          "$type": "RPG.GameCore.AdvOnButtonPressed",
+          "ButtonName": "Press01",
+          "OnPressedCallback": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareSubMissionState",
+                "SubMissionID": 434060201,
+                "SubMissionState": "Started"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.TriggerPerformance",
+                  "PerformanceType": "D",
+                  "PerformanceID": 434060200,
+                  "MaskConfig": {
+                    "UseExcelData": false
+                  },
+                  "ValueSource": {}
+                },
+                {
+                  "$type": "RPG.GameCore.PerformanceEndSeq",
+                  "Cases": [
+                    {
+                      "OnSuccess": [
+                        {
+                          "$type": "RPG.GameCore.ClientFinishMission",
+                          "SubmissionID": 434060201
+                        },
+                        {
+                          "$type": "RPG.GameCore.AdvCreateGroupEntityV2",
+                          "InstanceIDList": [
+                            400001
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "Case": 2
+                    }
+                  ]
+                }
+              ],
+              "FailedTaskList": [
+                {
+                  "$type": "RPG.GameCore.PredicateTaskList",
+                  "Predicate": {
+                    "$type": "RPG.GameCore.ByCompareSubMissionState",
+                    "SubMissionID": 434060204,
+                    "SubMissionState": "Started"
+                  },
+                  "SuccessTaskList": [
+                    {
+                      "$type": "RPG.GameCore.TriggerPerformance",
+                      "PerformanceType": "D",
+                      "PerformanceID": 434060204,
+                      "MaskConfig": {
+                        "UseExcelData": false
+                      },
+                      "ValueSource": {}
+                    },
+                    {
+                      "$type": "RPG.GameCore.PerformanceEndSeq",
+                      "Cases": [
+                        {
+                          "Case": 1,
+                          "OnSuccess": [
+                            {
+                              "$type": "RPG.GameCore.ClientFinishMission",
+                              "SubmissionID": 434060204
+                            }
+                          ]
+                        },
+                        {
+                          "Case": 2
+                        }
+                      ]
+                    }
+                  ],
+                  "FailedTaskList": [
+                    {
+                      "$type": "RPG.GameCore.PlayMissionTalk",
+                      "SimpleTalkList": [
+                        {
+                          "TalkSentenceID": 446020532,
+                          "ProtectTime": 2
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.AdvSetupButtonListTrigger",
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300002
+            ]
+          },
+          "TriggerName": "MissionTrigger",
+          "ButtonsByName": [],
+          "ButtonConfigs": [
+            {
+              "ID": "Press01",
+              "IconType": {
+                "EnumIndex": 21,
+                "Value": 7
+              },
+              "ButtonText": {
+                "Value": "PropInteractTitle_811"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "Type": "Group"
+}

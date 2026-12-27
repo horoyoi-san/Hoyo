@@ -3629,7 +3629,7 @@ pub struct StartChallengeScRsp {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LineupTierce {
-    #[prost(message, repeated, tag = "9")]
+    #[prost(message, repeated, tag = "4")]
     pub tierce_avatar_id_list: ::prost::alloc::vec::Vec<AvatarLineup>,
     #[prost(uint32, tag = "10")]
     pub buff_id: u32,
@@ -7065,6 +7065,429 @@ pub struct Peokjeooojd {
     #[prost(uint32, tag = "1105")]
     pub ekklcbknaed: u32,
 }
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChallengePeakBuild {
+    #[prost(uint32, tag = "8")]
+    pub mdojnengcfe: u32,
+    #[prost(uint32, tag = "9")]
+    pub equipment_unique_id: u32,
+    #[prost(message, repeated, tag = "1")]
+    pub relic_list: ::prost::alloc::vec::Vec<EquipRelic>,
+    #[prost(uint32, tag = "7")]
+    pub avatar_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChallengePeak {
+    #[prost(uint32, repeated, tag = "12")]
+    pub peak_avatar_id_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(uint32, tag = "9")]
+    pub peak_id: u32,
+    #[prost(uint32, tag = "3")]
+    pub cycles_used: u32,
+    #[prost(bool, tag = "10")]
+    pub has_passed: bool,
+    #[prost(uint32, repeated, tag = "14")]
+    pub finished_target_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(message, repeated, tag = "15")]
+    pub peak_build_list: ::prost::alloc::vec::Vec<ChallengePeakBuild>,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChallengePeakBossClearance {
+    #[prost(uint32, repeated, tag = "10")]
+    pub peak_avatar_id_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(uint32, repeated, tag = "15")]
+    pub lampcacochp: ::prost::alloc::vec::Vec<u32>,
+    #[prost(uint32, tag = "1")]
+    pub nhojdhpgbbo: u32,
+    #[prost(uint32, tag = "12")]
+    pub djfgdmidehj: u32,
+    #[prost(bool, tag = "9")]
+    pub has_passed: bool,
+    #[prost(message, repeated, tag = "14")]
+    pub ebnnjaepbgd: ::prost::alloc::vec::Vec<Abchbkbkcdf>,
+    #[prost(uint32, tag = "6")]
+    pub buff_id: u32,
+    #[prost(uint32, tag = "11")]
+    pub best_cycle_count: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChallengePeakBoss {
+    #[prost(uint32, tag = "11")]
+    pub bfbhckejdig: u32,
+    #[prost(uint32, repeated, tag = "10")]
+    pub finished_target_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(message, optional, tag = "7")]
+    pub hard_mode: ::core::option::Option<ChallengePeakBossClearance>,
+    #[prost(message, optional, tag = "6")]
+    pub easy_mode: ::core::option::Option<ChallengePeakBossClearance>,
+    #[prost(bool, tag = "1")]
+    pub hard_mode_has_passed: bool,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WaitConfirmData {
+    #[prost(bool, tag = "15")]
+    pub is_wait_confirm: bool,
+    #[prost(uint32, repeated, tag = "7")]
+    pub finished_target_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(uint32, tag = "2")]
+    pub peak_id: u32,
+    #[prost(uint32, tag = "11")]
+    pub cycles_used: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Abchbkbkcdf {
+    #[prost(uint32, tag = "3")]
+    pub avatar_id: u32,
+    #[prost(uint32, tag = "7")]
+    pub mdojnengcfe: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Mekpddblcgk {
+    #[prost(uint32, tag = "9")]
+    pub cycles_used: u32,
+    #[prost(message, repeated, tag = "10")]
+    pub avatar_list: ::prost::alloc::vec::Vec<Abchbkbkcdf>,
+    #[prost(uint32, tag = "13")]
+    pub peak_id: u32,
+    #[prost(uint32, repeated, tag = "14")]
+    pub finished_target_list: ::prost::alloc::vec::Vec<u32>,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Jfbffiaopcc {
+    #[prost(message, repeated, tag = "13")]
+    pub peaks: ::prost::alloc::vec::Vec<Mekpddblcgk>,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChallengePeakGroup {
+    #[prost(uint32, repeated, tag = "6")]
+    pub taken_star_rewards: ::prost::alloc::vec::Vec<u32>,
+    #[prost(message, optional, tag = "9")]
+    pub papdcckpepk: ::core::option::Option<Jfbffiaopcc>,
+    #[prost(uint32, tag = "5")]
+    pub peak_group_id: u32,
+    #[prost(uint32, tag = "8")]
+    pub obtained_stars: u32,
+    #[prost(message, optional, tag = "15")]
+    pub wait_confirm_data: ::core::option::Option<WaitConfirmData>,
+    #[prost(bool, tag = "1")]
+    pub disable_hard_mode: bool,
+    #[prost(message, repeated, tag = "14")]
+    pub peaks: ::prost::alloc::vec::Vec<ChallengePeak>,
+    #[prost(message, optional, tag = "7")]
+    pub peak_boss: ::core::option::Option<ChallengePeakBoss>,
+    #[prost(uint32, tag = "11")]
+    pub count_of_peaks: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8918)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetChallengePeakDataCsReq {}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8950)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetChallengePeakDataScRsp {
+    #[prost(uint32, tag = "2")]
+    pub retcode: u32,
+    #[prost(uint32, tag = "8")]
+    pub current_peak_group_id: u32,
+    #[prost(message, repeated, tag = "6")]
+    pub challenge_peak_groups: ::prost::alloc::vec::Vec<ChallengePeakGroup>,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8909)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct StartChallengePeakCsReq {
+    #[prost(uint32, tag = "14")]
+    pub boss_buff_id: u32,
+    #[prost(uint32, repeated, tag = "7")]
+    pub peak_avatar_id_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(uint32, tag = "15")]
+    pub peak_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8921)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct StartChallengePeakScRsp {
+    #[prost(uint32, tag = "1")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8904)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeaveChallengePeakCsReq {}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8906)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeaveChallengePeakScRsp {
+    #[prost(uint32, tag = "2")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8926)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChallengePeakSettleScNotify {
+    #[prost(bool, tag = "9")]
+    pub is_unlock_easy_boss: bool,
+    #[prost(message, repeated, tag = "4")]
+    pub peak_reward_group_list: ::prost::alloc::vec::Vec<ChallengePeakRewardGroup>,
+    #[prost(bool, tag = "15")]
+    pub is_win: bool,
+    #[prost(uint32, repeated, tag = "13")]
+    pub finished_target_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(bool, tag = "8")]
+    pub is_first_pass: bool,
+    #[prost(uint32, tag = "10")]
+    pub turn_left: u32,
+    #[prost(uint32, tag = "6")]
+    pub peak_id: u32,
+    #[prost(bool, tag = "12")]
+    pub hard_mode_has_passed: bool,
+    #[prost(bool, tag = "7")]
+    pub is_boss_target_better: bool,
+    #[prost(bool, tag = "1")]
+    pub is_wait_confirm: bool,
+    #[prost(uint32, tag = "3")]
+    pub cycles_used: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8902)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChallengePeakGroupDataUpdateScNotify {
+    #[prost(message, optional, tag = "14")]
+    pub challenge_peak_group: ::core::option::Option<ChallengePeakGroup>,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8947)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TakeChallengePeakRewardCsReq {
+    #[prost(uint32, tag = "8")]
+    pub peak_group_id: u32,
+    #[prost(uint32, repeated, tag = "2")]
+    pub normal_reward_id_list: ::prost::alloc::vec::Vec<u32>,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChallengePeakRewardGroup {
+    #[prost(uint32, tag = "7")]
+    pub reward_id: u32,
+    #[prost(message, optional, tag = "10")]
+    pub reward: ::core::option::Option<ItemList>,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8924)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct TakeChallengePeakRewardScRsp {
+    #[prost(message, repeated, tag = "1")]
+    pub peak_reward_group_list: ::prost::alloc::vec::Vec<ChallengePeakRewardGroup>,
+    #[prost(uint32, tag = "9")]
+    pub peak_group_id: u32,
+    #[prost(uint32, tag = "10")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8949)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetCurChallengePeakCsReq {}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8903)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetCurChallengePeakScRsp {
+    #[prost(uint32, tag = "6")]
+    pub boss_buff_id: u32,
+    #[prost(uint32, tag = "13")]
+    pub retcode: u32,
+    #[prost(bool, tag = "7")]
+    pub has_passed: bool,
+    #[prost(uint32, tag = "12")]
+    pub peak_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8919)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetChallengePeakBossHardModeCsReq {
+    #[prost(uint32, tag = "7")]
+    pub peak_group_id: u32,
+    #[prost(bool, tag = "10")]
+    pub is_hard_mode: bool,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8937)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetChallengePeakBossHardModeScRsp {
+    #[prost(bool, tag = "2")]
+    pub is_hard_mode: bool,
+    #[prost(uint32, tag = "15")]
+    pub retcode: u32,
+    #[prost(uint32, tag = "4")]
+    pub peak_group_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8943)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReStartChallengePeakCsReq {}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8920)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReStartChallengePeakScRsp {
+    #[prost(uint32, tag = "4")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChallengePeakLineup {
+    #[prost(uint32, tag = "12")]
+    pub peak_id: u32,
+    #[prost(uint32, repeated, tag = "2")]
+    pub peak_avatar_id_list: ::prost::alloc::vec::Vec<u32>,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8935)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SetChallengePeakMobLineupAvatarCsReq {
+    #[prost(message, repeated, tag = "15")]
+    pub lineup_list: ::prost::alloc::vec::Vec<ChallengePeakLineup>,
+    #[prost(uint32, tag = "11")]
+    pub peak_group_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8917)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetChallengePeakMobLineupAvatarScRsp {
+    #[prost(uint32, tag = "11")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8945)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConfirmChallengePeakSettleCsReq {
+    #[prost(bool, tag = "10")]
+    pub iobcimipeom: bool,
+    #[prost(uint32, tag = "6")]
+    pub peak_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8923)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConfirmChallengePeakSettleScRsp {
+    #[prost(uint32, tag = "11")]
+    pub retcode: u32,
+    #[prost(uint32, tag = "9")]
+    pub peak_id: u32,
+    #[prost(bool, tag = "3")]
+    pub iobcimipeom: bool,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8543)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightGetDataCsReq {}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8704)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightGetDataScRsp {
+    #[prost(message, optional, tag = "6")]
+    pub lflcdngalme: ::core::option::Option<Cledcmioipf>,
+    #[prost(message, optional, tag = "1")]
+    pub dhfoflfclah: ::core::option::Option<Mpimaemcefh>,
+    #[prost(uint32, tag = "2")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8503)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightStartGamePlayCsReq {
+    #[prost(uint32, tag = "7")]
+    pub division_id: u32,
+    #[prost(uint32, tag = "3")]
+    pub mpjplkkjnge: u32,
+    #[prost(uint32, tag = "9")]
+    pub ljngpckpjlf: u32,
+    #[prost(bool, tag = "11")]
+    pub is_overlock: bool,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8637)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightStartGamePlayScRsp {
+    #[prost(message, optional, tag = "1")]
+    pub dhfoflfclah: ::core::option::Option<Mpimaemcefh>,
+    #[prost(uint32, tag = "6")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8529)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightQuitLeaveGamePlayCsReq {}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8615)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightQuitLeaveGamePlayScRsp {
+    #[prost(uint32, tag = "8")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8608)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightEnterBattleStageCsReq {}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8557)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GridFightEnterBattleStageScRsp {
+    #[prost(uint32, tag = "14")]
+    pub retcode: u32,
+    #[prost(message, optional, tag = "3")]
+    pub battle_info: ::core::option::Option<SceneBattleInfo>,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8746)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightFinishTutorialCsReq {
+    #[prost(uint32, tag = "15")]
+    pub egapegckdfj: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8738)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightFinishTutorialScRsp {
+    #[prost(uint32, tag = "5")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8634)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightQuitSettleCsReq {}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8577)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GridFightQuitSettleScRsp {
+    #[prost(uint32, tag = "7")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Mpimaemcefh {
+    #[prost(uint32, tag = "13")]
+    pub ljngpckpjlf: u32,
+    #[prost(uint32, tag = "3")]
+    pub mpjplkkjnge: u32,
+    #[prost(uint32, tag = "5")]
+    pub unique_id: u32,
+    #[prost(uint32, tag = "6")]
+    pub division_id: u32,
+    #[prost(bool, tag = "9")]
+    pub is_overlock: bool,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Cledcmioipf {}
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

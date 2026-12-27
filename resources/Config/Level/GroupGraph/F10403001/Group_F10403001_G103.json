@@ -1,0 +1,521 @@
+{
+  "OnInitSequece": [],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PropStateChangeListenerConfig",
+          "FromState": "EventClose",
+          "ToState": "EventOpen",
+          "FromAnyState": true,
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.AdvByEntityExist",
+                "TargetType": {
+                  "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                  "TargetType": "Prop",
+                  "Targets": [
+                    300006
+                  ]
+                }
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.SetEntityVisible",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                    "TargetType": "Prop",
+                    "Targets": [
+                      300006
+                    ]
+                  },
+                  "MuteTriggerWhenInvisible": true
+                }
+              ]
+            }
+          ],
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300001
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.LoopWaitServerPropStateChange"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "Clt_OnInteracted"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.TriggerEntityEvent",
+              "EventName": {
+                "Value": "Clt_TriggerPull"
+              },
+              "InstanceID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 300001
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.WaitEntityEvent",
+              "IsLoop": false,
+              "EventName": {
+                "Value": "Clt_OnShowSuccessed"
+              },
+              "OnEvent": [
+                {
+                  "$type": "RPG.GameCore.ShowTalkUI",
+                  "Show": true
+                },
+                {
+                  "$type": "RPG.GameCore.CollectionPlaySimpleTalk",
+                  "TalkTemplate": {},
+                  "TalkSentenceIdList": {
+                    "Custom": true,
+                    "Key": "SimpleTalkList",
+                    "Value": []
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.TriggerEntityEvent",
+                  "EventName": {
+                    "Value": "Clt_TriggerPullOnly"
+                  },
+                  "InstanceID": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 300001
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.WaitEntityEvent",
+                  "IsLoop": false,
+                  "EventName": {
+                    "Value": "Clt_OnShow"
+                  },
+                  "OnEvent": [
+                    {
+                      "$type": "RPG.GameCore.TriggerEntityEvent",
+                      "EventName": {
+                        "Value": "Clt_TriggerOpen"
+                      },
+                      "InstanceID": {
+                        "IsDynamic": false,
+                        "FixedValue": {
+                          "Value": 300003
+                        }
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.WaitEntityEvent",
+                      "IsLoop": false,
+                      "EventName": {
+                        "Value": "Clt_FadeInReady"
+                      },
+                      "OnEvent": [
+                        {
+                          "$type": "RPG.GameCore.CollectionPlaySimpleTalk",
+                          "TalkTemplate": {},
+                          "TalkSentenceIdList": {
+                            "Custom": true,
+                            "Key": "SimpleTalkList02",
+                            "Value": []
+                          },
+                          "KeepDisplay": false
+                        },
+                        {
+                          "$type": "RPG.GameCore.TriggerEntityEvent",
+                          "EventName": {
+                            "Value": "Clt_TriggerClose"
+                          },
+                          "InstanceID": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 300003
+                            }
+                          }
+                        },
+                        {
+                          "$type": "RPG.GameCore.WaitEntityEvent",
+                          "IsLoop": false,
+                          "EventName": {
+                            "Value": "Clt_FadeOutReady"
+                          },
+                          "OnEvent": [
+                            {
+                              "$type": "RPG.GameCore.TriggerGroupEvent",
+                              "EventName": {
+                                "Value": "Behit"
+                              }
+                            },
+                            {
+                              "$type": "RPG.GameCore.ShowTalkUI",
+                              "ShowDialogControlUI": false
+                            },
+                            {
+                              "$type": "RPG.GameCore.TriggerEntityEvent",
+                              "EventName": {
+                                "Value": "Clt_TriggerPerformanceFinish"
+                              },
+                              "InstanceID": {
+                                "IsDynamic": false,
+                                "FixedValue": {
+                                  "Value": 300001
+                                }
+                              }
+                            }
+                          ],
+                          "InstanceID": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 300003
+                            }
+                          }
+                        }
+                      ],
+                      "InstanceID": {
+                        "IsDynamic": false,
+                        "FixedValue": {
+                          "Value": 300003
+                        }
+                      }
+                    }
+                  ],
+                  "InstanceID": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 300001
+                    }
+                  }
+                }
+              ],
+              "InstanceID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 300001
+                }
+              }
+            }
+          ],
+          "InstanceID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 300001
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "Behit"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.TriggerEntityEvent",
+              "EventName": {
+                "Value": "Clt_TriggerPull"
+              },
+              "InstanceID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 300001
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.WaitEntityEvent",
+              "IsLoop": false,
+              "EventName": {
+                "Value": "Clt_OnShowSuccessed"
+              },
+              "OnEvent": [
+                {
+                  "$type": "RPG.GameCore.ShowTalkUI",
+                  "Show": true
+                },
+                {
+                  "$type": "RPG.GameCore.CollectionPlaySimpleTalk",
+                  "TalkTemplate": {},
+                  "TalkSentenceIdList": {
+                    "Key": "SimpleTalkList",
+                    "Value": [
+                      "404017013"
+                    ]
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.TriggerEntityEvent",
+                  "EventName": {
+                    "Value": "Clt_TriggerPullOnly"
+                  },
+                  "InstanceID": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 300001
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.WaitEntityEvent",
+                  "IsLoop": false,
+                  "EventName": {
+                    "Value": "Clt_OnShow"
+                  },
+                  "OnEvent": [
+                    {
+                      "$type": "RPG.GameCore.TriggerEntityEvent",
+                      "EventName": {
+                        "Value": "Clt_TriggerOpen"
+                      },
+                      "InstanceID": {
+                        "IsDynamic": false,
+                        "FixedValue": {
+                          "Value": 300003
+                        }
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.WaitEntityEvent",
+                      "IsLoop": false,
+                      "EventName": {
+                        "Value": "Clt_FadeInReady"
+                      },
+                      "OnEvent": [
+                        {
+                          "$type": "RPG.GameCore.CollectionPlaySimpleTalk",
+                          "TalkTemplate": {},
+                          "TalkSentenceIdList": {
+                            "Key": "SimpleTalkList02",
+                            "Value": [
+                              "404017014"
+                            ]
+                          },
+                          "KeepDisplay": false
+                        },
+                        {
+                          "$type": "RPG.GameCore.TriggerEntityEvent",
+                          "EventName": {
+                            "Value": "Clt_TriggerClose"
+                          },
+                          "InstanceID": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 300003
+                            }
+                          }
+                        },
+                        {
+                          "$type": "RPG.GameCore.WaitEntityEvent",
+                          "IsLoop": false,
+                          "EventName": {
+                            "Value": "Clt_FadeOutReady"
+                          },
+                          "OnEvent": [
+                            {
+                              "$type": "RPG.GameCore.ShowTalkUI",
+                              "ShowDialogControlUI": false
+                            },
+                            {
+                              "$type": "RPG.GameCore.TriggerEntityEvent",
+                              "EventName": {
+                                "Value": "Clt_TriggerPerformanceFinish"
+                              },
+                              "InstanceID": {
+                                "IsDynamic": false,
+                                "FixedValue": {
+                                  "Value": 300001
+                                }
+                              }
+                            },
+                            {
+                              "$type": "RPG.GameCore.PlayMissionTalk",
+                              "SimpleTalkList": [
+                                {
+                                  "TalkSentenceID": 404017015,
+                                  "ProtectTime": 2
+                                }
+                              ]
+                            }
+                          ],
+                          "InstanceID": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 300003
+                            }
+                          }
+                        }
+                      ],
+                      "InstanceID": {
+                        "IsDynamic": false,
+                        "FixedValue": {
+                          "Value": 300003
+                        }
+                      }
+                    }
+                  ],
+                  "InstanceID": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 300001
+                    }
+                  }
+                }
+              ],
+              "InstanceID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 300001
+                }
+              }
+            }
+          ],
+          "InstanceID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 300006
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "Behit"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.PropDestruct",
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300006
+                ]
+              }
+            }
+          ],
+          "InstanceID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 300006
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupEvent",
+          "EventName": {
+            "Value": "Behit"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.PropDestruct",
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300006
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.SetBillboardInfo",
+          "TargetEntityType": "Prop",
+          "ID": 300001,
+          "BoardShowList": [
+            8
+          ],
+          "ShowDistance": [
+            20
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByComparePropState",
+            "TargetType": {
+              "$type": "RPG.GameCore.GroupFetchLocalTarget",
+              "TargetType": "Prop",
+              "Targets": [
+                300001
+              ]
+            },
+            "State": "EventOpen"
+          },
+          "FailedTaskList": [
+            {
+              "$type": "RPG.GameCore.AdvCreateGroupEntity",
+              "InstanceIDList": [
+                300006
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ValueSource": {
+    "Values": [
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Origami",
+        "Value": "300001"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "TargetIcon",
+        "Value": "300002"
+      },
+      {
+        "$type": "RPG.GameCore.SharedStringList",
+        "Key": "SimpleTalkList",
+        "Value": []
+      },
+      {
+        "$type": "RPG.GameCore.SharedStringList",
+        "Key": "SimpleTalkList02",
+        "Value": []
+      }
+    ]
+  },
+  "Type": "Group",
+  "EntityEventList": []
+}

@@ -1,7 +1,7 @@
 use common::{
     resources::{
-        ENDGAME_CHALLENGE_CONFIG, ENDGAME_STAGE_CONFIG, GAME_RES, MAP_ENTRANCE_CONFIG,
-        MAZE_PLANE_CONFIG,
+        ENDGAME_CHALLENGE_CONFIG, ENDGAME_STAGE_CONFIG, MAP_ENTRANCE_CONFIG, MAZE_PLANE_CONFIG,
+        load_main_scene_config, main_game_data_dir,
     },
     structs::{BattleBuffJson, BattleType, Monster, MultiPathAvatar, Position},
 };
@@ -65,15 +65,50 @@ fn position_distance_squared(target: &Position, x: i32, y: i32, z: i32) -> i128 
     dx * dx + dy * dy + dz * dz
 }
 
+fn scene_for_context(
+    entry_id: u32,
+    plane_id: u32,
+    floor_id: u32,
+) -> Option<common::resources::LevelOutputConfig> {
+    let entrance = MAP_ENTRANCE_CONFIG.get(&entry_id)?;
+    if entrance.plane_id != plane_id || entrance.floor_id != floor_id {
+        return None;
+    }
+    match load_main_scene_config(entry_id) {
+        Ok(scene) => Some(scene),
+        Err(error) => {
+            tracing::warn!("Unable to load scene entry {entry_id} for monster commands: {error:#}");
+            None
+        }
+    }
+}
+
+fn main_scene_exists(entry_id: u32) -> bool {
+    let Some(entrance) = MAP_ENTRANCE_CONFIG.get(&entry_id) else {
+        return false;
+    };
+    let data_root = match main_game_data_dir() {
+        Ok(path) => path,
+        Err(error) => {
+            tracing::error!("Unable to inspect main scene data: {error:#}");
+            return false;
+        }
+    };
+    data_root
+        .join(format!(
+            "Config/LevelOutput/RuntimeFloor/P{}_F{}.json",
+            entrance.plane_id, entrance.floor_id
+        ))
+        .is_file()
+}
+
 fn nearest_scene_group_context(
     entry_id: u32,
     plane_id: u32,
     floor_id: u32,
     position: &Position,
 ) -> Option<(u32, u32, u32)> {
-    let scenes = GAME_RES.level_output_configs.get(&entry_id)?;
-    let scene_key = format!("P{plane_id}_F{floor_id}");
-    let scene = scenes.get(&scene_key)?;
+    let scene = scene_for_context(entry_id, plane_id, floor_id)?;
 
     let nearest_monster = scene
         .scenes
@@ -130,8 +165,7 @@ fn next_scene_inst_id(
     floor_id: u32,
     spawned_monsters: &[common::structs::persistent::SpawnedMonster],
 ) -> Option<u32> {
-    let scenes = GAME_RES.level_output_configs.get(&entry_id)?;
-    let scene = scenes.get(&format!("P{plane_id}_F{floor_id}"))?;
+    let scene = scene_for_context(entry_id, plane_id, floor_id)?;
 
     let configured_max = scene
         .scenes
@@ -164,8 +198,7 @@ fn next_scene_inst_id(
 }
 
 fn next_scene_monster_entity_id(entry_id: u32, plane_id: u32, floor_id: u32) -> Option<u32> {
-    let scenes = GAME_RES.level_output_configs.get(&entry_id)?;
-    let scene = scenes.get(&format!("P{plane_id}_F{floor_id}"))?;
+    let scene = scene_for_context(entry_id, plane_id, floor_id)?;
     // Scene loading assigns monster entity IDs from 30001 upward in order.
     // Dynamic entities need to continue that sequence: clients report these
     // IDs in SceneCastSkillCsReq, while IDs from a separate range (such as
@@ -299,22 +332,21 @@ pub async fn on_send_msg_cs_req(
 
                 // เติม Trace ที่ยังไม่มีในไฟล์ ตามตารางจาก make_max_traces.py
                 match fs::read_to_string("max_traces.json").await {
-                    Ok(text) => match serde_json::from_str::<
-                        BTreeMap<u32, BTreeMap<u32, u32>>,
-                    >(&text)
-                    {
-                        Ok(table) => {
-                            for avatar in json.avatars.values_mut() {
-                                let Some(points) = table.get(&avatar.avatar_id) else {
-                                    continue;
-                                };
-                                for (&point_id, &level) in points {
-                                    avatar.data.skills.insert(point_id, level);
+                    Ok(text) => {
+                        match serde_json::from_str::<BTreeMap<u32, BTreeMap<u32, u32>>>(&text) {
+                            Ok(table) => {
+                                for avatar in json.avatars.values_mut() {
+                                    let Some(points) = table.get(&avatar.avatar_id) else {
+                                        continue;
+                                    };
+                                    for (&point_id, &level) in points {
+                                        avatar.data.skills.insert(point_id, level);
+                                    }
                                 }
                             }
+                            Err(err) => tracing::warn!("Invalid max_traces.json: {err}"),
                         }
-                        Err(err) => tracing::warn!("Invalid max_traces.json: {err}"),
-                    },
+                    }
                     Err(err) => tracing::warn!("Could not read max_traces.json: {err}"),
                 }
 
@@ -698,11 +730,9 @@ pub async fn on_send_msg_cs_req(
                     .unwrap();
             }
             "__maps_command_removed" => {
-                let mut entry_ids = GAME_RES
-                    .level_output_configs
+                let mut entry_ids = MAP_ENTRANCE_CONFIG
                     .keys()
                     .copied()
-                    .chain(MAP_ENTRANCE_CONFIG.keys().copied())
                     .collect::<BTreeSet<_>>()
                     .into_iter()
                     .collect::<Vec<_>>();
@@ -728,25 +758,15 @@ pub async fn on_send_msg_cs_req(
                     entry_ids.retain(|entry_id| {
                         let entry_text = entry_id.to_string();
                         let entrance = MAP_ENTRANCE_CONFIG.get(entry_id);
-                        let plane_id = entrance.map(|entry| entry.plane_id).or_else(|| {
-                            GAME_RES
-                                .level_output_configs
-                                .get(entry_id)
-                                .and_then(|floors| floors.keys().min())
-                                .and_then(|key| {
-                                    key.strip_prefix('P')?.split_once("_F")?.0.parse().ok()
-                                })
-                        });
+                        let plane_id = entrance.map(|entry| entry.plane_id);
                         let plane_type = plane_id
                             .and_then(|id| MAZE_PLANE_CONFIG.get(&id))
                             .map(|plane| plane.plane_type.to_ascii_lowercase());
                         let entrance_type =
                             entrance.map(|entry| entry.entrance_type.to_ascii_lowercase());
                         match filter {
-                            "scene" => GAME_RES.level_output_configs.contains_key(entry_id),
-                            "metadata" | "meta" => {
-                                !GAME_RES.level_output_configs.contains_key(entry_id)
-                            }
+                            "scene" => main_scene_exists(*entry_id),
+                            "metadata" | "meta" => !main_scene_exists(*entry_id),
                             "trial" | "trialactivity" => {
                                 plane_type.as_deref() == Some("trialactivity")
                             }
@@ -775,16 +795,6 @@ pub async fn on_send_msg_cs_req(
                         let entrance = MAP_ENTRANCE_CONFIG.get(entry_id);
                         let (plane_id, floor_id) = entrance
                             .map(|entry| (entry.plane_id, entry.floor_id))
-                            .or_else(|| {
-                                GAME_RES
-                                    .level_output_configs
-                                    .get(entry_id)
-                                    .and_then(|floors| floors.keys().min())
-                                    .and_then(|key| {
-                                        let (plane, floor) = key.split_once("_F")?;
-                                        Some((plane.strip_prefix('P')?.parse().ok()?, floor.parse().ok()?))
-                                    })
-                            })
                             .unwrap_or_default();
                         let plane = MAZE_PLANE_CONFIG.get(&plane_id);
                         let plane_type = plane
@@ -794,7 +804,7 @@ pub async fn on_send_msg_cs_req(
                         let entrance_type = entrance
                             .map(|config| config.entrance_type.as_str())
                             .unwrap_or("Unknown");
-                        let scene_status = if GAME_RES.level_output_configs.contains_key(entry_id) {
+                        let scene_status = if main_scene_exists(*entry_id) {
                             "scene"
                         } else {
                             "metadata-only"
@@ -1011,11 +1021,9 @@ pub async fn on_send_msg_cs_req(
                         .await;
                     return;
                 };
-                let Some(entity_id) = next_scene_monster_entity_id(
-                    scene_entry_id,
-                    plane_id,
-                    floor_id,
-                ) else {
+                let Some(entity_id) =
+                    next_scene_monster_entity_id(scene_entry_id, plane_id, floor_id)
+                else {
                     let _ = session
                         .send(create_send_message(
                             25,
@@ -1025,7 +1033,9 @@ pub async fn on_send_msg_cs_req(
                                 .map(|v| v.message_type)
                                 .unwrap_or_default(),
                             body.chat_type,
-                            String::from("Cannot spawn here: could not allocate a scene entity ID."),
+                            String::from(
+                                "Cannot spawn here: could not allocate a scene entity ID.",
+                            ),
                         ))
                         .await;
                     return;
@@ -1190,7 +1200,7 @@ fn skill_level_cap(point_id: u32) -> u32 {
     match point_id % 1000 {
         1 => 6,
         2..=4 => 10,
-        301 | 302 => 6, // memosprite skill / talent
+        301 | 302 => 6,  // memosprite skill / talent
         420 | 428 => 10, // elation / finality skill
         _ => 1,
     }
@@ -1200,7 +1210,7 @@ fn anchor_type_level_cap(anchor_type: u32) -> u32 {
     match anchor_type {
         1 => 6,
         2..=4 => 10,
-        19 | 20 => 6, // memosprite skill / talent
+        19 | 20 => 6,  // memosprite skill / talent
         22 | 24 => 10, // elation / finality skill
         _ => 1,
     }

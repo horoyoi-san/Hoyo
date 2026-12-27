@@ -1,0 +1,166 @@
+{
+  "GroupConfigName": "FollowField",
+  "ConfigEntityPath": "Config/ConfigEntity/SummonUnit/SummonUnit_Common_TeamField_Entity.json",
+  "ResidentEffects": [
+    {
+      "$type": "RPG.GameCore.TriggerEffect",
+      "TargetType": {
+        "$type": "RPG.GameCore.TargetAlias",
+        "Alias": "Caster"
+      },
+      "EffectPath": "Effects/Eff_Prefab/Eff_Avatar/Eff_FireflyA_00/Eff_Avatar_FireflyA_00_MazeSkill01_loop.prefab",
+      "ForceSimulateImmediately": false
+    }
+  ],
+  "AttachPoint": "Origin",
+  "OnCreate": [
+    {
+      "$type": "RPG.GameCore.SetSummonUnitTriggerEnable",
+      "SummonUnit": {
+        "$type": "RPG.GameCore.TargetAlias",
+        "Alias": "Caster"
+      },
+      "TriggerNames": [
+        "MarkKillableMonsterTrigger",
+        "HitPropTrigger",
+        "FreezeNpcMonsterTrigger"
+      ],
+      "Enable": true
+    },
+    {
+      "$type": "RPG.GameCore.AddAdventureModifier",
+      "TargetType": {
+        "$type": "RPG.GameCore.TargetAlias",
+        "Alias": "CasterSummoner"
+      },
+      "ModifierName": "SummonUnit_FireflyA_00_MazeSkill_SummonMark"
+    }
+  ],
+  "OnDestroy": [
+    {
+      "$type": "RPG.GameCore.RemoveAdventureModifier",
+      "TargetType": {
+        "$type": "RPG.GameCore.TargetAlias",
+        "Alias": "CasterSummoner"
+      },
+      "ModifierName": "SummonUnit_FireflyA_00_MazeSkill_SummonMark"
+    },
+    {
+      "$type": "RPG.GameCore.RemoveEffect",
+      "TargetType": {
+        "$type": "RPG.GameCore.TargetAlias",
+        "Alias": "Caster"
+      },
+      "EffectPath": "Effects/Eff_Prefab/Eff_Avatar/Eff_FireflyA_00/Eff_Avatar_FireflyA_00_MazeSkill01_loop.prefab"
+    }
+  ],
+  "OnBeReplaced": [],
+  "TriggerConfig": {
+    "CustomTriggers": [
+      {
+        "TriggerName": "MarkKillableMonsterTrigger",
+        "Radius": {
+          "IsDynamic": false,
+          "FixedValue": {
+            "Value": 35
+          }
+        },
+        "UseSummonerAsCheckSource": true,
+        "ForceSyncTargetToSever": true,
+        "TargetTypes": [
+          "NPCMonster"
+        ],
+        "ColliderRelativePath": "Trigger",
+        "OnTriggerEnter": [
+          {
+            "$type": "RPG.GameCore.PredicateTaskList",
+            "Predicate": {
+              "$type": "RPG.GameCore.ByAllowInstantKill",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetAlias",
+                "Alias": "TaskActionTarget"
+              }
+            },
+            "SuccessTaskList": [
+              {
+                "$type": "RPG.GameCore.AddMazeBuff",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "TaskActionTarget"
+                },
+                "ID": 160103,
+                "LifeTime": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 90061
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "OnTriggerExit": [
+          {
+            "$type": "RPG.GameCore.RefreshMazeBuffTime",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "TaskActionTarget"
+            },
+            "ID": 160103,
+            "LifeTime": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 0.5
+              }
+            }
+          }
+        ]
+      },
+      {
+        "TriggerName": "FreezeNpcMonsterTrigger",
+        "Radius": {
+          "IsDynamic": false,
+          "FixedValue": {
+            "Value": 5.5
+          }
+        },
+        "CenterOffset": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0
+        },
+        "UseVerticalBound": true,
+        "NeedRaycast": true,
+        "TargetTypes": [
+          "NPCMonster"
+        ],
+        "OnTriggerEnter": [
+          {
+            "$type": "RPG.GameCore.AddMazeBuff",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "TaskActionTarget"
+            },
+            "ID": 160102
+          }
+        ],
+        "OnTriggerExit": [
+          {
+            "$type": "RPG.GameCore.RefreshMazeBuffTime",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "TaskActionTarget"
+            },
+            "ID": 160102,
+            "LifeTime": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 0.5
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

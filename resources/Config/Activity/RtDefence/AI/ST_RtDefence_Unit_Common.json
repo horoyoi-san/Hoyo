@@ -1,0 +1,187 @@
+{
+  "AIName": "ST_RtBattle_Unit_Common",
+  "VariableList": [],
+  "GlobalVariableList": [],
+  "DecisionList": [],
+  "TransitionTable": [],
+  "RootState": {
+    "Name": "Root",
+    "TaskList": [],
+    "TransitionList": [],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Hang",
+        "EnterCondition": {
+          "$type": "MDBNOPEIDAH",
+          "IEABENMOPFF": "AIHang"
+        },
+        "TaskList": [],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToType": "NextState",
+            "Condition": {
+              "$type": "MDBNOPEIDAH",
+              "Inverse": true,
+              "IEABENMOPFF": "AIHang"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "NormalLayer",
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "Hang",
+            "Condition": {
+              "$type": "MDBNOPEIDAH",
+              "IEABENMOPFF": "AIHang"
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "SelectSkill",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.RtBySkillCanUse",
+              "Inverse": true
+            },
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_RtSelectSkill"
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToType": "NextValidState",
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Skill",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.RtBySkillCanUse"
+            },
+            "TransitionList": [
+              {
+                "Trigger": "OnStateFailed",
+                "TransitionToType": "NextValidState",
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "MoveToSkillTarget",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.RtByCanMove",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetAlias",
+                        "Alias": "Caster"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.RtByInSkillRange",
+                      "Inverse": true,
+                      "CheckTargetType": {
+                        "$type": "RPG.GameCore.TargetAlias",
+                        "Alias": "SkillTarget"
+                      }
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_RtMain_MoveToTarget",
+                    "TargetType": {
+                      "$type": "RPG.GameCore.TargetAlias",
+                      "Alias": "SkillTarget"
+                    },
+                    "StopType": "SkillCastDistance"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToType": "NextValidState",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  },
+                  {
+                    "Trigger": "OnStateFailed",
+                    "TransitionToType": "TreeFail",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ],
+                "SubStateList": []
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "UseSkill",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.RtByInSkillRange",
+                  "CheckTargetType": {
+                    "$type": "RPG.GameCore.TargetAlias",
+                    "Alias": "SkillTarget"
+                  }
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_RtMain_UseSkill"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "TransitionToType": "TreeSucceed",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Wait",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 2
+              }
+            ],
+            "TransitionList": [
+              {
+                "TransitionToType": "TreeSucceed",
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "OnDisable": {
+    "$type": "RPG.GameCore.TaskConfig"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.TaskConfig"
+  }
+}

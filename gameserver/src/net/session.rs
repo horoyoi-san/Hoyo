@@ -1,5 +1,5 @@
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     io::Error,
     net::SocketAddr,
     pin::Pin,
@@ -9,10 +9,10 @@ use std::{
 };
 
 use anyhow::Result;
-use common::sr_tools::FreesrData;
+use common::{sr_tools::FreesrData, structs::Position};
 use mhy_kcp::Kcp;
 use prost::Message;
-use proto::{AvatarSync, CmdID, CmdPlayerType, OutfitInfo, PlayerSyncScNotify};
+use proto::{AvatarSync, CmdID, CmdPlayerType, MotionInfo, OutfitInfo, PlayerSyncScNotify};
 use tokio::{
     io::AsyncWrite,
     net::UdpSocket,
@@ -28,6 +28,15 @@ struct RemoteEndPoint {
     addr: SocketAddr,
 }
 
+#[derive(Clone)]
+pub struct ScenePropEntity {
+    pub group_id: u32,
+    pub inst_id: u32,
+    pub prop_id: u32,
+    pub state: u32,
+    pub motion: MotionInfo,
+}
+
 pub struct PlayerSession {
     pub token: u32,
     kcp: Arc<Mutex<Kcp<RemoteEndPoint>>>,
@@ -37,6 +46,10 @@ pub struct PlayerSession {
     pub json_data: OnceLock<FreesrData>,
     pub freesr_data_signature: Option<(SystemTime, u64)>,
     pub next_scene_save: u64,
+    pub current_scene_floor: u32,
+    pub scene_prop_entities: HashMap<u32, ScenePropEntity>,
+    pub scene_monster_entities: HashMap<u32, u32>,
+    pub scene_monster_positions: HashMap<u32, Position>,
     pub pending_spawned_monsters: bool,
     pub next_spawned_monster_entity_id: u32,
     pub used_spawned_monster_entity_ids: HashSet<u32>,
@@ -59,6 +72,10 @@ impl PlayerSession {
             _shutdown_rx: shutdown_rx,
             shutdown_tx,
             next_scene_save: 0,
+            current_scene_floor: 0,
+            scene_prop_entities: HashMap::new(),
+            scene_monster_entities: HashMap::new(),
+            scene_monster_positions: HashMap::new(),
             pending_spawned_monsters: false,
             next_spawned_monster_entity_id: 40_000,
             used_spawned_monster_entity_ids: HashSet::new(),

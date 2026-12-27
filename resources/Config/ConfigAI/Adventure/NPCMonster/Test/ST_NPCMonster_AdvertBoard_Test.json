@@ -1,0 +1,219 @@
+{
+  "AIName": "ST_NPC_Special_AdvertBoard_Master",
+  "VariableList": [
+    {
+      "$type": "RPG.GameCore.AIVariableFloat",
+      "Name": "NPCAIState"
+    }
+  ],
+  "DecisionList": [],
+  "TransitionTable": [],
+  "RootState": {
+    "Name": "Root",
+    "TaskList": [],
+    "TransitionList": [],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "HangUp",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ST_ByAIHangUp"
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_HangUpByLevel"
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "Default",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAIHangUp",
+              "Inverse": true
+            }
+          }
+        ],
+        "SubStateList": []
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DefaultState",
+        "TaskList": [],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "HangUp",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAIHangUp"
+            }
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Search",
+            "TaskList": [],
+            "TransitionList": [
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "SearchExit",
+                "Condition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByDistanceToTarget",
+                      "CompareType": "Less",
+                      "CompareValue": 8
+                    }
+                  ]
+                }
+              }
+            ],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "SearchWait",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_Wait",
+                    "Time": 5
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "SearchInteract"
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "SearchInteract",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_Wait",
+                    "Time": 5
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "SearchWait"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "SearchExit",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 2
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Action"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GoBack",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_MoveToPosition",
+                "PositionType": "BornPos",
+                "MoveStance": "Walk",
+                "SkipStartTurn": true,
+                "FinishAfterStop": true,
+                "AccurateStop": true,
+                "AlignRotation": true
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Search"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Action",
+            "TaskList": [],
+            "TransitionList": [
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "GoBack",
+                "Condition": {
+                  "$type": "RPG.GameCore.ST_ByDistanceToTarget",
+                  "TargetType": "BornPosition",
+                  "CompareType": "Greater",
+                  "CompareValue": 15
+                }
+              }
+            ],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "ActionMove",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByDistanceToTarget",
+                      "CompareType": "Greater",
+                      "CompareValue": 3
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_MoveToTarget",
+                    "MoveStance": "Run",
+                    "Tolerance": 2.5
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "ActionInteract"
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "ActionInteract",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_Wait",
+                    "Time": -1
+                  },
+                  {
+                    "$type": "RPG.GameCore.ST_Side_SteerToTarget",
+                    "TargetType": "LocalPlayer"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnTick",
+                    "TransitionToState": "ActionMove",
+                    "Condition": {
+                      "$type": "RPG.GameCore.ST_ByDistanceToTarget",
+                      "CompareType": "Greater"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

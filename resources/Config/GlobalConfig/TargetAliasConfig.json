@@ -1,0 +1,2080 @@
+{
+  "AliasDict": {
+    "None": {
+      "$type": "RPG.GameCore.TargetFetchNone"
+    },
+    "Caster": {
+      "$type": "RPG.GameCore.TargetFetchCaster"
+    },
+    "AbilityTargetEntity": {
+      "$type": "RPG.GameCore.TargetFetchAbilityTarget"
+    },
+    "AbilityTargetGroup": {
+      "$type": "RPG.GameCore.TargetFetchAbilityGroup"
+    },
+    "AdvLineup": {
+      "$type": "RPG.GameCore.TargetFetchAdvLineup"
+    },
+    "ModifierOwnerEntity": {
+      "$type": "RPG.GameCore.TargetFetchModifierOwner"
+    },
+    "CallBackModifierCaster": {
+      "$type": "RPG.GameCore.TargetFetchCallBackModifierCaster"
+    },
+    "LightTeamEntity": {
+      "$type": "RPG.GameCore.TargetFetchTeamEntity",
+      "TeamType": "TeamLight"
+    },
+    "DarkTeamEntity": {
+      "$type": "RPG.GameCore.TargetFetchTeamEntity",
+      "TeamType": "TeamDark"
+    },
+    "AllLightTeam": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "LightTeamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAllTeamMember"
+        }
+      ]
+    },
+    "AllLightTeamIgnoreServant": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "AllLightTeam.RemoveServant"
+    },
+    "AllEnemyIgnoreServant": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "AllEnemy.RemoveServant"
+    },
+    "CastoriceServant": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ServantEntityList"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareCharacterID",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity"
+            },
+            "TargetCharacterID": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 11407
+              }
+            }
+          }
+        }
+      ]
+    },
+    "AllLightTeamWithoutCastoriceServant": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "AllLightTeam - CastoriceServant"
+    },
+    "AllLightTeamWithUnselectableWithoutCastoriceServant": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "AllLightTeamWithAllLightTeamUnselectable - CastoriceServant"
+    },
+    "AllLightTeamOnlyAddSPOnceForServant": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "AllLightTeam - AllLightTeam.GetServant"
+    },
+    "AllTeammateOnlyAddSPOnceForServant": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "AllTeammate - AllTeammate.GetServant"
+    },
+    "AllDarkTeam": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "DarkTeamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAllTeamMember"
+        }
+      ]
+    },
+    "AllLightTeamUnStage": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchUnstageTarget",
+          "ReasonKey": "AvatarChange"
+        }
+      ]
+    },
+    "AllTeamMember": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAllTeamMember"
+        }
+      ]
+    },
+    "AllTeamMemberWithUnselectable": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAllTeamMember",
+          "RemoveUnselectable": false
+        }
+      ]
+    },
+    "AllTeammate": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllTeamMember"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByNot",
+            "Predicate": {
+              "$type": "RPG.GameCore.ByTargetListIntersects",
+              "FirstTargetType": {
+                "$type": "RPG.GameCore.TargetAlias",
+                "Alias": "Caster"
+              },
+              "FirstTargetAliveOnly": false,
+              "SecondTargetType": {
+                "$type": "RPG.GameCore.TargetAlias",
+                "Alias": "ParamEntity"
+              },
+              "SecondTargetAliveOnly": false
+            }
+          }
+        }
+      ]
+    },
+    "AllTeammateWithUnselectable": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllTeammate"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "UnselectableTeammate"
+        }
+      ]
+    },
+    "UnselectableTeammate": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAllTeamMember",
+          "RemoveUnselectable": false
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByIsTeammate",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "Caster"
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByTargetListIntersects",
+                "Inverse": true,
+                "FirstTargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "Caster"
+                },
+                "FirstTargetAliveOnly": false,
+                "SecondTargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "ParamEntity"
+                },
+                "SecondTargetAliveOnly": false
+              },
+              {
+                "$type": "RPG.GameCore.ByTargetListIntersects",
+                "Inverse": true,
+                "FirstTargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "ParamEntity"
+                },
+                "FirstTargetAliveOnly": false,
+                "SecondTargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "AllTeamMember"
+                },
+                "SecondTargetAliveOnly": false
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "ModifierOwnerEntityAllTeammate": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetSequence",
+          "Sequence": [
+            {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ModifierOwnerEntity"
+            },
+            {
+              "$type": "RPG.GameCore.TargetMapAllTeamMember"
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByNot",
+            "Predicate": {
+              "$type": "RPG.GameCore.ByTargetListIntersects",
+              "FirstTargetType": {
+                "$type": "RPG.GameCore.TargetAlias",
+                "Alias": "ModifierOwnerEntity"
+              },
+              "FirstTargetAliveOnly": false,
+              "SecondTargetType": {
+                "$type": "RPG.GameCore.TargetAlias",
+                "Alias": "ParamEntity"
+              },
+              "SecondTargetAliveOnly": false
+            }
+          }
+        }
+      ]
+    },
+    "AllEnemy": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapEnemyTeamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAllTeamMember"
+        }
+      ]
+    },
+    "AllEnemyWithUnSelectable": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapEnemyTeamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAllTeamMember",
+          "RemoveUnselectable": false
+        }
+      ]
+    },
+    "ModifierOwnerAllEnemy": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAllTeamMemberFromFirstEntity",
+          "SelectEnemyTeam": true
+        }
+      ]
+    },
+    "FriendTeamEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapTeamEntity"
+        }
+      ]
+    },
+    "EnemyTeamEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapEnemyTeamEntity"
+        }
+      ]
+    },
+    "StanceBreakTargetEntity": {
+      "$type": "RPG.GameCore.TargetFetchStanceBreakTargetEntity"
+    },
+    "AllStanceBreakEntity": {
+      "$type": "RPG.GameCore.TargetFetchAllStanceBreakEntity"
+    },
+    "MainMonster": {
+      "$type": "RPG.GameCore.TargetFetchMainMonster"
+    },
+    "CurrentTurnActionEntity": {
+      "$type": "RPG.GameCore.TargetFetchTurnActionEntity"
+    },
+    "CurrentTurnOwnerEntity": {
+      "$type": "RPG.GameCore.TargetFetchTurnOwnerEntity"
+    },
+    "NextTurnOwnerEntity": {
+      "$type": "RPG.GameCore.TargetFetchNextTurnOwnerEntity"
+    },
+    "AvatarNextTurnOwnerEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetQuery",
+          "TeamTypeMask": 2,
+          "EntityTypeMask": "Avatar",
+          "AliveStateMask": 1
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByActionOrder",
+          "FilterNoActionEntity": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetTake",
+          "Count": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 1
+            }
+          }
+        }
+      ]
+    },
+    "NextSkillCaster": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetFetchNextSkillCaster"
+        }
+      ]
+    },
+    "SkillPointEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSkillPointEntity"
+        }
+      ]
+    },
+    "SkillPointEntityOrNull": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSkillPointEntity",
+          "Nullable": true
+        }
+      ]
+    },
+    "SkillTargetEntityList": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSkillTarget"
+        }
+      ]
+    },
+    "ModifierOwnerSkillTargetEntityList": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSkillTarget"
+        }
+      ]
+    },
+    "SkillSubTargetEntityList": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSkillSubTarget"
+        }
+      ]
+    },
+    "CurrentActionTargetList": {
+      "$type": "RPG.GameCore.TargetCompute",
+      "ComputeType": "Union",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetSequence",
+          "Sequence": [
+            {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "CurrentTurnActionEntity"
+            },
+            {
+              "$type": "RPG.GameCore.TargetMapSkillTarget",
+              "LogErrorIfEmpty": false
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.TargetSequence",
+          "Sequence": [
+            {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "CurrentTurnActionEntity"
+            },
+            {
+              "$type": "RPG.GameCore.TargetMapSkillSubTarget"
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchCurrentInsertAbilityTarget"
+        }
+      ]
+    },
+    "SkillActualAttackerEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "CurrentTurnActionEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSkillActualAttacker"
+        }
+      ]
+    },
+    "SkillIndicatorTargetEntityList": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "CurrentTurnActionEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSkillIndicatorTarget"
+        }
+      ]
+    },
+    "DamageAttackerEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapDamageAttacker"
+        }
+      ]
+    },
+    "DamageDefenderEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapDamageDefender"
+        }
+      ]
+    },
+    "CurrentDamageAttackerEntity": {
+      "$type": "RPG.GameCore.TargetFetchCurrentDamageAttacker"
+    },
+    "CurrentDamageDefenderEntity": {
+      "$type": "RPG.GameCore.TargetFetchCurrentDamageDefender"
+    },
+    "AbilityAttackTargetList": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAttackTargetList"
+        }
+      ]
+    },
+    "AttackTargetList": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAttackTargetList"
+        }
+      ]
+    },
+    "AbilityTargetAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetFetchAbilityTarget"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity"
+        }
+      ]
+    },
+    "AbilityTargetServantOrSummoner": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "AbilityTargetEntity.GetSummoner | AbilityTargetEntity.GetServant"
+    },
+    "AbilityTargetLeftEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetFetchAbilityTarget"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity",
+          "SideType": 1
+        }
+      ]
+    },
+    "AbilityTargetRightEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetFetchAbilityTarget"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity",
+          "SideType": 2
+        }
+      ]
+    },
+    "CasterLeftEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity",
+          "SideType": 1
+        }
+      ]
+    },
+    "CasterRightEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity",
+          "SideType": 2
+        }
+      ]
+    },
+    "AbilityTargetAndAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetAdjoinEntity"
+        }
+      ]
+    },
+    "ProjectileHitEntityAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetFetchProjectileHitEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity"
+        }
+      ]
+    },
+    "TemplateParamEntityList": {
+      "$type": "RPG.GameCore.TargetFetchTemplateEntityList"
+    },
+    "ParamEntity": {
+      "$type": "RPG.GameCore.TargetFetchParamEntity"
+    },
+    "ParamEntity2": {
+      "$type": "RPG.GameCore.TargetFetchPassiveEntity"
+    },
+    "ParamEntityList": {
+      "$type": "RPG.GameCore.TargetFetchParamEntityList"
+    },
+    "ParamEntitySkillTargetEntityList": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSkillTarget"
+        }
+      ]
+    },
+    "ParamEntitySkillSubTargetEntityList": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSkillSubTarget"
+        }
+      ]
+    },
+    "ParamEntityAttackTargetList": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAttackTargetList"
+        }
+      ]
+    },
+    "ParamEntityAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity"
+        }
+      ]
+    },
+    "ModifierOwnerAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity"
+        }
+      ]
+    },
+    "SnapshotEntityList": {
+      "$type": "RPG.GameCore.TargetFetchSnapshotEntityList"
+    },
+    "SnapshotEntityActualOwner": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchActualOwner"
+        }
+      ]
+    },
+    "ParamEntityActualOwner": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchActualOwner"
+        }
+      ]
+    },
+    "Param2EntityActualOwner": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity2"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchActualOwner"
+        }
+      ]
+    },
+    "SnapshotPropertyEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchAliveSourceEntity"
+        }
+      ]
+    },
+    "Trailblazer": {
+      "$type": "RPG.GameCore.TargetFetchTrailblazer"
+    },
+    "ProjectileHitEntity": {
+      "$type": "RPG.GameCore.TargetFetchProjectileHitEntity"
+    },
+    "ProjectileHitPos": {
+      "$type": "RPG.GameCore.TargetFetchProjectileHitPos"
+    },
+    "FightMVPEntity": {
+      "$type": "RPG.GameCore.TargetFetchFightMVPEntity"
+    },
+    "BattleEventEntityList": {
+      "$type": "RPG.GameCore.TargetFetchBattleEventEntityList"
+    },
+    "ServantEntityList": {
+      "$type": "RPG.GameCore.TargetQuery",
+      "EntityTypeMask": 8589934592,
+      "AliveStateMask": 15
+    },
+    "RogueMagicScepterList": {
+      "$type": "RPG.GameCore.TargetFetchRogueMagicScepterList"
+    },
+    "FateRinCardCaster": {
+      "$type": "RPG.GameCore.TargetFetchFateRinCardCaster"
+    },
+    "FateRinCardSkillMainTargetList": {
+      "$type": "RPG.GameCore.TargetFetchFateRinCardSkillMainTargetList"
+    },
+    "FateRinCardSkillSubTargetList": {
+      "$type": "RPG.GameCore.TargetFetchFateRinCardSkillSubTargetList"
+    },
+    "FateRinCardSkillTargetList": {
+      "$type": "RPG.GameCore.TargetFetchFateRinCardSkillTargetList"
+    },
+    "PartEntity0": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapPartEntity"
+        }
+      ]
+    },
+    "PartEntity1": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapPartEntity",
+          "PartID": 1
+        }
+      ]
+    },
+    "PartEntity2": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapPartEntity",
+          "PartID": 2
+        }
+      ]
+    },
+    "PartEntity3": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapPartEntity",
+          "PartID": 3
+        }
+      ]
+    },
+    "AdvLocalPlayer": {
+      "$type": "RPG.GameCore.TargetFetchAdvLocalPlayer"
+    },
+    "LatestAdvLocalPlayer": {
+      "$type": "RPG.GameCore.TargetFetchAdvLocalPlayer",
+      "FetchLatestTeamLeader": true
+    },
+    "AdvTeamLeader": {
+      "$type": "RPG.GameCore.TargetFetchAdvTeamLeader"
+    },
+    "LatestAdvTeamLeader": {
+      "$type": "RPG.GameCore.TargetFetchAdvTeamLeader",
+      "FetchLatestTeamLeader": true
+    },
+    "AdvTeamMembers": {
+      "$type": "RPG.GameCore.TargetFetchAdvTeamMembers"
+    },
+    "AdvAllNPCMonsters": {
+      "$type": "RPG.GameCore.TargetFetchAdvAllNPCMonsters"
+    },
+    "CurrentGroupNPCMonsters": {
+      "$type": "RPG.GameCore.TargetFetchCurrentGroupNPCMonsters"
+    },
+    "AdvSkillTargetEntityList": {
+      "$type": "RPG.GameCore.TargetFetchAdvSkillTargetEntityList"
+    },
+    "TaskActionTarget": {
+      "$type": "RPG.GameCore.TargetFetchTaskActionTarget"
+    },
+    "TurnActionEntitySkillTarget": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "CurrentTurnActionEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAttackTargetList"
+        }
+      ]
+    },
+    "LevelEntity": {
+      "$type": "RPG.GameCore.TargetFetchLevelEntity"
+    },
+    "LightTeamCenter": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "LightTeamEntity"
+    },
+    "DarkTeamCenter": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "DarkTeamEntity"
+    },
+    "EnemyTeamCenter": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "EnemyTeamEntity"
+    },
+    "FriendTeamCenter": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "FriendTeamEntity"
+    },
+    "AllTeamCenter": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "LevelEntity"
+    },
+    "TeamFormation": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "None"
+    },
+    "CurrentLinkActionEntity": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "None"
+    },
+    "UniqueNameEntity": {
+      "$type": "RPG.GameCore.TargetFetchUniqueNameEntity",
+      "UniqueName": "THE_Colossus"
+    },
+    "UniqueNameEntity_MainMonster": {
+      "$type": "RPG.GameCore.TargetFetchUniqueNameEntity",
+      "UniqueName": "MainMonster"
+    },
+    "_BattleEventFromStage": {
+      "$type": "RPG.GameCore.TargetFetchUniqueNameEntity",
+      "UniqueName": "_BattleEventFromStage"
+    },
+    "CasterAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity"
+        }
+      ]
+    },
+    "CasterWithAllEnemy": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllEnemy"
+        }
+      ]
+    },
+    "CasterWithAllTeamMember": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllTeamMember"
+        }
+      ]
+    },
+    "CasterWithAllEnemyWithAllUnselectable": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllEnemy"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllUnselectable"
+        }
+      ]
+    },
+    "CasterWithAllDarkTeam": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllDarkTeam"
+        }
+      ]
+    },
+    "AllDarkTeamUnselectable": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllUnselectable"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByTargetTeam",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity"
+            },
+            "Team": "TeamDark"
+          }
+        }
+      ]
+    },
+    "AllLightTeamUnselectable": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllUnselectable"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByTargetTeam",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity"
+            },
+            "Team": "TeamLight"
+          }
+        }
+      ]
+    },
+    "AllDarkTeamWithAllDarkTeamUnselectable": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllDarkTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllDarkTeamUnselectable"
+        }
+      ]
+    },
+    "AllLightTeamWithAllLightTeamUnselectable": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeamUnselectable"
+        }
+      ]
+    },
+    "CasterWithAllLightTeamWithAllLightTeamUnselectable": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeamWithAllLightTeamUnselectable"
+        }
+      ]
+    },
+    "CasterWithParamEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity"
+        }
+      ]
+    },
+    "CasterWithParamEntityList": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntityList"
+        }
+      ]
+    },
+    "CasterWithAllStanceBreakEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllStanceBreakEntity"
+        }
+      ]
+    },
+    "CasterWithAbilityTargetEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetEntity"
+        }
+      ]
+    },
+    "CasterWithAbilityTargetGroup": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetGroup"
+        }
+      ]
+    },
+    "CasterWithAbilityTargetAndAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetAndAdjoinEntity"
+        }
+      ]
+    },
+    "CasterWithAbilityTargetAllTeamMember": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSequence",
+          "Sequence": [
+            {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "AbilityTargetEntity"
+            },
+            {
+              "$type": "RPG.GameCore.TargetMapAllTeamMember"
+            }
+          ]
+        }
+      ]
+    },
+    "AllTeamMemberWithAbilityTargetAndAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllTeamMember"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetAndAdjoinEntity"
+        }
+      ]
+    },
+    "AllTeamMemberWithAllEnemy": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllTeamMember"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllEnemy"
+        }
+      ]
+    },
+    "Partners": {
+      "$type": "RPG.GameCore.TargetFetchPartner"
+    },
+    "BloodLinkTargets": {
+      "$type": "RPG.GameCore.TargetFetchBloodLinkTargets"
+    },
+    "AidDefender": {
+      "$type": "RPG.GameCore.TargetFetchAidDefender"
+    },
+    "AidProtector": {
+      "$type": "RPG.GameCore.TargetFetchAidProtector"
+    },
+    "CasterSummonedMinions": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSummonedMinions"
+        }
+      ]
+    },
+    "ModifierOwnerSummonedMinions": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSummonedMinions"
+        }
+      ]
+    },
+    "ParamEntitySummoner": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSummoner"
+        }
+      ]
+    },
+    "AbilityTargetSummoner": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSummoner"
+        }
+      ]
+    },
+    "AbilityTargetLeaderOrSelf": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetConcat",
+          "Targets": [
+            {
+              "$type": "RPG.GameCore.TargetFetchAbilityTargetLeader",
+              "ReadFromCache": true
+            },
+            {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "AbilityTargetEntity"
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "First"
+        }
+      ]
+    },
+    "ModifierOwnerSummoner": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSummoner"
+        }
+      ]
+    },
+    "ModifierOwnerAllSummoner": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSummoner",
+          "Recursive": true
+        }
+      ]
+    },
+    "CasterServant": {
+      "$type": "RPG.GameCore.TargetQuery",
+      "EntityTypeMask": 8589934592,
+      "AliveStateMask": 15,
+      "Predicate": {
+        "$type": "RPG.GameCore.ByCompareTarget",
+        "TargetType": {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity.GetSummoner"
+        },
+        "CompareType": {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        }
+      }
+    },
+    "CasterSummoner": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapSummoner"
+        }
+      ]
+    },
+    "CasterAndSummonedAndAbilityTargetEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "CasterSummonedMinions"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetEntity"
+        }
+      ]
+    },
+    "CasterAndSummonerAndAbilityTargetEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "CasterSummoner"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetEntity"
+        }
+      ]
+    },
+    "AllUnselectable": {
+      "$type": "RPG.GameCore.TargetFetchAllUnselectable"
+    },
+    "AllTeamMemberWithAbilityTargetEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllTeamMember"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetEntity"
+        }
+      ]
+    },
+    "ActionDelayExceed": {
+      "$type": "RPG.GameCore.TargetFetchActionDelayExceed"
+    },
+    "AssistantAvatar": {
+      "$type": "RPG.GameCore.TargetFetchAvatarAssistant"
+    },
+    "ModifierOwnerEntityAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetFetchModifierOwner"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapAdjoinEntity"
+        }
+      ]
+    },
+    "ModifierOwnerEntityAndAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ModifierOwnerEntityAdjoinEntity"
+        }
+      ]
+    },
+    "BattleDataViewUISelectEnter": {
+      "$type": "RPG.GameCore.TargetFetchDataViewUISelectEnter"
+    },
+    "BattleDataViewUISelectLeave": {
+      "$type": "RPG.GameCore.TargetFetchDataViewUISelectLeave"
+    },
+    "AllDarkTeamWithAbilityTargetAndAdjoinEntity": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllDarkTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AbilityTargetAndAdjoinEntity"
+        }
+      ]
+    },
+    "CasterBattleEvent": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "Caster"
+        },
+        {
+          "$type": "RPG.GameCore.TargetMapCreatedBattleEvent"
+        }
+      ]
+    },
+    "CasterSelfCreateBattleEvent": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "Caster.GetSelfCreateBattleEvent"
+    },
+    "BattleEventCaster": {
+      "$type": "RPG.GameCore.TargetFetchBattleEventCaster"
+    },
+    "LightTeamSkillLockTarget": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "LightTeamEntity"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchLockTarget"
+        }
+      ]
+    },
+    "CurrentAimAtTarget": {
+      "$type": "RPG.GameCore.TargetFetchAimAtTargetList"
+    },
+    "CurrentAimAtMainTarget": {
+      "$type": "RPG.GameCore.TargetFetchAimAtTargetList",
+      "TargetType": 1
+    },
+    "CurrentAimAtSubTarget": {
+      "$type": "RPG.GameCore.TargetFetchAimAtTargetList",
+      "TargetType": 2
+    },
+    "CameraAnchorTargetList": {
+      "$type": "RPG.GameCore.TargetFetchCameraAnchorTargetList"
+    },
+    "CameraAimTargetList": {
+      "$type": "RPG.GameCore.TargetFetchCameraAimTargetList"
+    },
+    "AllUnselectableWithAllTeamMember": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllTeamMember"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllUnselectable"
+        }
+      ]
+    },
+    "AllUnselectableWithAllTeammate": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllTeammate"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllUnselectable"
+        }
+      ]
+    },
+    "AllLightTeamWithAllDarkTeamWithAllUnSelectable": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeamWithAllDarkTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllUnselectable"
+        }
+      ]
+    },
+    "RightToLeftLightTeamTarget": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        }
+      ]
+    },
+    "LeftToRightLightTeamTarget": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation"
+        }
+      ]
+    },
+    "RightToLeftDarkTeamTarget": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllDarkTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        }
+      ]
+    },
+    "LeftToRightDarkTeamTarget": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllDarkTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation"
+        }
+      ]
+    },
+    "LightTeamMiddle": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "Mid"
+        }
+      ]
+    },
+    "LightTeamMiddleWithoutServant": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam.RemoveServant"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "Mid"
+        }
+      ]
+    },
+    "LightTeamLeft": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "First"
+        }
+      ]
+    },
+    "LightTeamLeftWithoutServant": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam.RemoveServant"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "First"
+        }
+      ]
+    },
+    "LightTeamAliveLeftWithoutServant": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam.RemoveServant"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByTargetAliveState",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity"
+            },
+            "AliveStateMask": 1
+          }
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "First"
+        }
+      ]
+    },
+    "DarkTeamLeft": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllDarkTeam.GetAliveOrLimbo"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "First"
+        }
+      ]
+    },
+    "DarkTeamRight": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllDarkTeam.GetAliveOrLimbo"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "Last"
+        }
+      ]
+    },
+    "LightTeamRight": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "Last"
+        }
+      ]
+    },
+    "LightTeamRightWithoutServant": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam.RemoveServant"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSortByFormation",
+          "HighestFirst": true
+        },
+        {
+          "$type": "RPG.GameCore.TargetIndex",
+          "IndexType": "Last"
+        }
+      ]
+    },
+    "TauntOrAggroEnemy": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllEnemy"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchByTauntAndAggro"
+        }
+      ]
+    },
+    "TauntOrRandomEnemy": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllEnemy"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchByTauntAndAggro",
+          "RandomByAggroWhenFail": false
+        }
+      ]
+    },
+    "TauntOrRandomEnemyWithoutServant": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllEnemy.RemoveServant"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchByTauntAndAggro",
+          "RandomByAggroWhenFail": false
+        }
+      ]
+    },
+    "BattleEventCasterTauntOrAggroEnemy": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllEnemy"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFetchByTauntAndAggro",
+          "SourceTarget": {
+            "$type": "RPG.GameCore.TargetAlias",
+            "Alias": "BattleEventCaster"
+          }
+        }
+      ]
+    },
+    "ParamEntityTeammate": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetSequence",
+          "Sequence": [
+            {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity"
+            },
+            {
+              "$type": "RPG.GameCore.TargetMapAllTeamMember"
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByNot",
+            "Predicate": {
+              "$type": "RPG.GameCore.ByTargetListIntersects",
+              "FirstTargetType": {
+                "$type": "RPG.GameCore.TargetFetchParamEntityByIndex",
+                "Index": 1
+              },
+              "FirstTargetAliveOnly": false,
+              "SecondTargetType": {
+                "$type": "RPG.GameCore.TargetAlias",
+                "Alias": "ParamEntity"
+              },
+              "SecondTargetAliveOnly": false
+            }
+          }
+        }
+      ]
+    },
+    "AllLightTeamWithAllDarkTeam": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllDarkTeam"
+        }
+      ]
+    },
+    "BattleAllEntity": {
+      "$type": "RPG.GameCore.TargetQuery",
+      "EntityTypeMask": 8589939206
+    },
+    "AllDeathCharacter": {
+      "$type": "RPG.GameCore.TargetQuery",
+      "AliveStateMask": 32
+    },
+    "LastSummonMonsters": {
+      "$type": "RPG.GameCore.TargetFetchSummonMonsters"
+    },
+    "AllLightTeamWithAllUnselectableLightTeam": {
+      "$type": "RPG.GameCore.TargetConcat",
+      "Targets": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeam"
+        },
+        {
+          "$type": "RPG.GameCore.TargetSequence",
+          "Sequence": [
+            {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "AllUnselectable"
+            },
+            {
+              "$type": "RPG.GameCore.TargetFilter",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByTargetTeam",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "ParamEntity"
+                },
+                "Team": "TeamLight"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "LatestEnterStageAvatar": {
+      "$type": "RPG.GameCore.TargetFetchLatestEnterStageAvatar"
+    },
+    "SpecialBattleAreaOwner": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "AllLightTeamWithAllLightTeamUnselectable.RemoveServant"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByContainBehaviorFlag",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity"
+            },
+            "Flag": "SpecialBattleArea"
+          }
+        },
+        {
+          "$type": "RPG.GameCore.TargetTake",
+          "Count": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 1
+            }
+          }
+        }
+      ]
+    },
+    "AllBEServantAlive": {
+      "$type": "RPG.GameCore.TargetQuery",
+      "EntityTypeMask": "BattleEvent",
+      "AliveStateMask": 15,
+      "Predicate": {
+        "$type": "RPG.GameCore.ByIsBattleEventEntity",
+        "TargetType": {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "ParamEntity"
+        },
+        "ExpectSubType": "BEServant"
+      }
+    },
+    "GridFight_AllBackEnd": {
+      "$type": "RPG.GameCore.TargetAlias",
+      "Alias": "GridFight_AllBackEndRoleOnly.WithBEServant"
+    },
+    "GridFight_AllBackEndRoleOnly": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "BattleEventEntityList.GetAliveOrLimbo"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareGridFightProperty",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity"
+            },
+            "PropertyType": "LocationIndex",
+            "CompareType": "Greater",
+            "CompareValue": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "GridFight_AllBackEndActived": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "GridFight_AllBackEndActivedRoleOnly.WithBEServant"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByIsContainModifier",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity"
+            },
+            "ModifierName": {
+              "Value": "MBattleEvent_GridFight_Common_ActivedRole"
+            }
+          }
+        }
+      ]
+    },
+    "GridFight_AllBackEndActivedRoleOnly": {
+      "$type": "RPG.GameCore.TargetSequence",
+      "Sequence": [
+        {
+          "$type": "RPG.GameCore.TargetAlias",
+          "Alias": "BattleEventEntityList.GetAliveOrLimbo"
+        },
+        {
+          "$type": "RPG.GameCore.TargetFilter",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByCompareGridFightProperty",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "ParamEntity"
+                },
+                "PropertyType": "LocationIndex",
+                "CompareType": "Greater",
+                "CompareValue": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByIsContainModifier",
+                "Inverse": true,
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "ParamEntity"
+                },
+                "ModifierName": {
+                  "Value": "MBattleEvent_GridFight_Common_FrontInBackEnd"
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByIsContainModifier",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "ParamEntity"
+                },
+                "ModifierName": {
+                  "Value": "MBattleEvent_GridFight_Common_ActivedRole"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "CasterBEServant": {
+      "$type": "RPG.GameCore.TargetQuery",
+      "EntityTypeMask": "BattleEvent",
+      "AliveStateMask": 15,
+      "Predicate": {
+        "$type": "RPG.GameCore.ByAnd",
+        "PredicateList": [
+          {
+            "$type": "RPG.GameCore.ByIsBattleEventEntity",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity"
+            },
+            "ExpectSubType": "BEServant"
+          },
+          {
+            "$type": "RPG.GameCore.ByCompareTarget",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "ParamEntity.GetSummoner"
+            },
+            "CompareType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "Caster"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

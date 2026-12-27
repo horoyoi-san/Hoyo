@@ -1,0 +1,401 @@
+{
+  "OnInitSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "AKPJIJPHHKN",
+          "FJFNEEJBAFK": {
+            "X": 0,
+            "Y": 0.8,
+            "Z": 0
+          }
+        }
+      ]
+    }
+  ],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.CharacterTriggerFreeStyle",
+          "TargetAlias": {
+            "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+          },
+          "StoryAvatarID": "NPC_Monster_W5_Limao_00",
+          "NormalizedTimeWait": 0.5,
+          "StoryMotionID": 201160210
+        },
+        {
+          "$type": "RPG.GameCore.SetGraphDynamicString",
+          "Name": "CustomerStage",
+          "TargetIDs": [],
+          "Value": {
+            "Value": "Arrived"
+          }
+        }
+      ]
+    },
+    {
+      "Order": 1,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGraphDynamicValueChange",
+          "Name": "PatienceStage",
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.GenericSwitchCase",
+              "SwitchRef": {
+                "$type": "RPG.GameCore.SwitchRefGraphDynamicString",
+                "Name": "PatienceStage"
+              },
+              "Cases": [
+                {
+                  "$type": "RPG.GameCore.StringCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.AdvLoopTimer",
+                      "ExecuteWhenStart": true,
+                      "OnTimeUp": [
+                        {
+                          "$type": "RPG.GameCore.SetCharacterAtlasFaceEmotion",
+                          "TargetType": {
+                            "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+                          },
+                          "MeshName": "Eye",
+                          "EmotionIndex": 8
+                        },
+                        {
+                          "$type": "RPG.GameCore.WaitSecond",
+                          "WaitTime": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 1.5
+                            }
+                          }
+                        },
+                        {
+                          "$type": "RPG.GameCore.SetCharacterAtlasFaceEmotion",
+                          "TargetType": {
+                            "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+                          },
+                          "MeshName": "Eye",
+                          "EmotionIndex": 9
+                        },
+                        {
+                          "$type": "RPG.GameCore.WaitSecond",
+                          "WaitTime": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 1.5
+                            }
+                          }
+                        }
+                      ],
+                      "BreakCondition": {
+                        "$type": "RPG.GameCore.ByAny",
+                        "PredicateList": [
+                          {
+                            "$type": "RPG.GameCore.ByCompareGraphDynamicString",
+                            "Name": "CustomerAction",
+                            "Value": {
+                              "Value": "OrderComplete"
+                            }
+                          },
+                          {
+                            "$type": "RPG.GameCore.ByCompareGraphDynamicString",
+                            "Name": "CustomerAction",
+                            "Value": {
+                              "Value": "PatienceTimeout"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "Case": {
+                    "Value": "Happy"
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.StringCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.SetCharacterAtlasFaceEmotion",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+                      },
+                      "MeshName": "Eye",
+                      "EmotionIndex": 3
+                    }
+                  ],
+                  "Case": {
+                    "Value": "Calm"
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.StringCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.SetCharacterAtlasFaceEmotion",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+                      },
+                      "MeshName": "Eye",
+                      "EmotionIndex": 7
+                    },
+                    {
+                      "$type": "RPG.GameCore.CharacterTriggerFreeStyle",
+                      "TargetAlias": {
+                        "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+                      },
+                      "StoryAvatarID": "NPC_Monster_W5_Limao_00",
+                      "NormalizedTimeWait": 1,
+                      "NormalizedTransitionDuration": 0.3,
+                      "StoryMotionID": 201160002
+                    }
+                  ],
+                  "Case": {
+                    "Value": "Angry"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Order": 2,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGraphDynamicValueChange",
+          "IsLoop": false,
+          "Name": "CustomerAction",
+          "Condition": {
+            "$type": "RPG.GameCore.ByCompareGraphDynamicString",
+            "Name": "CustomerAction",
+            "Value": {
+              "Value": "OrderComplete"
+            }
+          },
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.SetCharacterAtlasFaceEmotion",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "MeshName": "Eye",
+              "EmotionIndex": 14
+            },
+            {
+              "$type": "RPG.GameCore.CharacterTriggerFreeStyle",
+              "TargetAlias": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "StoryAvatarID": "NPC_Monster_W5_Limao_00",
+              "StoryMotionID": 201160000
+            },
+            {
+              "$type": "AJJANBAHOGJ",
+              "HILNFHCPEAD": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "NMMKDFFHOLL": "UIText_ActivityComicDessert_GuideInLevel_212",
+              "DLHPOHJGBGI": {
+                "Custom": true,
+                "Key": "ServedTalkTextID"
+              },
+              "IEHPFADHJFD": -1,
+              "KFEGFMDEHIA": "HeadTop"
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.SetGraphDynamicString",
+              "Name": "CustomerStage",
+              "TargetIDs": [],
+              "Value": {
+                "Value": "ServiceFinished"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Order": 3,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGraphDynamicValueChange",
+          "IsLoop": false,
+          "Name": "CustomerAction",
+          "Condition": {
+            "$type": "RPG.GameCore.ByCompareGraphDynamicString",
+            "Name": "CustomerAction",
+            "Value": {
+              "Value": "PatienceTimeout"
+            }
+          },
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.SetCharacterAtlasFaceEmotion",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "MeshName": "Eye"
+            },
+            {
+              "$type": "RPG.GameCore.CharacterTriggerFreeStyle",
+              "TargetAlias": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "StoryAvatarID": "NPC_Monster_W5_Limao_00",
+              "NormalizedTimeWait": 1,
+              "NormalizedTransitionDuration": 2,
+              "StoryMotionID": 201160000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Order": 4,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGraphDynamicValueChange",
+          "IsLoop": false,
+          "Name": "CustomerAction",
+          "Condition": {
+            "$type": "RPG.GameCore.ByCompareGraphDynamicString",
+            "Name": "CustomerAction",
+            "Value": {
+              "Value": "Leave"
+            }
+          },
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.CharacterTriggerFreeStyle",
+              "TargetAlias": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "StoryAvatarID": "NPC_Monster_W5_Limao_00",
+              "NormalizedTimeWait": 0.5,
+              "NormalizedTransitionDuration": 0.3,
+              "StoryMotionID": 201160285
+            },
+            {
+              "$type": "RPG.GameCore.SetTargetEntityFadeWithAnim",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "Duration": 1
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.SetGraphDynamicString",
+              "Name": "CustomerStage",
+              "TargetIDs": [],
+              "Value": {
+                "Value": "Departed"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Order": 2,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGraphDynamicValueChange",
+          "IsLoop": false,
+          "Name": "LimaoSquadSignal",
+          "Condition": {
+            "$type": "RPG.GameCore.ByCompareGraphDynamicString",
+            "Name": "LimaoSquadSignal",
+            "Value": {
+              "Value": "Photo"
+            }
+          },
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.CharacterTriggerFreeStyle",
+              "TargetAlias": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "StoryAvatarID": "NPC_Monster_W5_Limao_00",
+              "NormalizedTimeWait": 0.5,
+              "NormalizedTransitionDuration": 0.3,
+              "StoryMotionID": 201160283
+            },
+            {
+              "$type": "RPG.GameCore.SetGraphDynamicString",
+              "Name": "LimaoSquadPhotoDone",
+              "TargetIDs": [],
+              "Value": {
+                "Value": "Done"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Order": 4,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGraphDynamicValueChange",
+          "Name": "CustomerAction",
+          "Condition": {
+            "$type": "RPG.GameCore.ByCompareGraphDynamicString",
+            "Name": "CustomerAction",
+            "Value": {
+              "Value": "WrongServe"
+            }
+          },
+          "OnChange": [
+            {
+              "$type": "KGDPHMBLLHE",
+              "HILNFHCPEAD": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "MGJPIILDPMF": "UI/Quest/ComicDessert/Effect/Eff_ComicDessert_Question.prefab"
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "LDANGCCCCCK",
+              "HILNFHCPEAD": {
+                "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+              },
+              "MGJPIILDPMF": "UI/Quest/ComicDessert/Effect/Eff_ComicDessert_Question.prefab"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "Type": "EntitasEntity"
+}

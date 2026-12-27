@@ -1,0 +1,243 @@
+{
+  "OnInitSequece": [
+    {
+      "TaskList": []
+    }
+  ],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitFloorSavedValueChangeV2",
+          "Name": {
+            "Value": "FSV_LoadFlower"
+          },
+          "Condition": {
+            "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+            "DynamicName": {
+              "Value": "FSV_LoadFlower"
+            },
+            "CompareValue": 1
+          },
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.SetFilterVolumeEnable",
+              "TargetFilterVolume": {
+                "Value": "VolumeR13_Flower"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.TriggerGroupEvent",
+              "EventName": {
+                "Value": "SartAchieve"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupEvent",
+          "EventName": {
+            "Value": "SartAchieve"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.AdvDistrictSetupTrigger",
+              "GroupID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 154
+                }
+              },
+              "DistrictID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 500001
+                }
+              },
+              "OnEnter": [
+                {
+                  "$type": "RPG.GameCore.AvdMonitorPlayerRun",
+                  "Duration": 20,
+                  "MotionFlags": [
+                    "Run",
+                    "Walk",
+                    "FastRun"
+                  ],
+                  "OnSatisfy": [
+                    {
+                      "$type": "RPG.GameCore.SetAdvAchievement",
+                      "AchievementID": 4044211
+                    }
+                  ],
+                  "StopEvent": {
+                    "Value": "Stop154"
+                  }
+                }
+              ],
+              "OnExit": [
+                {
+                  "$type": "RPG.GameCore.TriggerGroupEvent",
+                  "EventName": {
+                    "Value": "Stop154"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+            "DynamicName": {
+              "Value": "FSV_LoadFlower"
+            }
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.SetFilterVolumeEnable",
+              "TargetFilterVolume": {
+                "Value": "VolumeR13_Flower"
+              },
+              "IsEnable": true
+            }
+          ],
+          "FailedTaskList": [
+            {
+              "$type": "RPG.GameCore.SetFilterVolumeEnable",
+              "TargetFilterVolume": {
+                "Value": "VolumeR13_Flower"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.TriggerGroupEvent",
+              "EventName": {
+                "Value": "SartAchieve"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByCompareItemNum",
+                "ItemPair": [
+                  {
+                    "ItemID": 150063,
+                    "ItemNum": 1
+                  },
+                  {
+                    "ItemID": 150065,
+                    "ItemNum": 1
+                  },
+                  {
+                    "ItemID": 150069,
+                    "ItemNum": 1
+                  },
+                  {
+                    "ItemID": 150071,
+                    "ItemNum": 1
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.ByCompareQuestProgress",
+                "QuestID": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 2200612
+                  }
+                },
+                "Progress": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 10
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByCompareQuestProgress",
+                "QuestID": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 2200611
+                  }
+                },
+                "Progress": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 10
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByCompareQuestProgress",
+                "QuestID": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 2200610
+                  }
+                },
+                "Progress": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 20
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByCompareQuestProgress",
+                "QuestID": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 2200608
+                  }
+                },
+                "Progress": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 10
+                  }
+                }
+              }
+            ]
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.RequestSetServerGroupPropertyV2",
+              "GroupID": 154,
+              "DynamicName": {
+                "Value": "FSV_LoadConnection"
+              },
+              "Value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.LoopWaitServerGroupPropertyChange"
+        }
+      ]
+    }
+  ],
+  "Type": "Group",
+  "EntityEventList": []
+}

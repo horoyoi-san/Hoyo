@@ -4,13 +4,281 @@ use tracing::Instrument;
 
 use proto::*;
 
-use super::PlayerSession;
 use super::handlers::*;
+use super::PlayerSession;
 
 const HEAD_MAGIC: u32 = 0x9D74C714;
 const TAIL_MAGIC: u32 = 0xD7A152C8;
-const SET_CLIENT_PAUSED_CS_REQ_CMD_ID: u16 = 1466;
-const SET_CLIENT_PAUSED_SC_RSP_CMD_ID: u16 = 1490;
+const SET_CLIENT_PAUSED_CS_REQ_CMD_ID: u16 = 1426;
+const SET_CLIENT_PAUSED_SC_RSP_CMD_ID: u16 = 1455;
+const SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID: u16 = 1474;
+const QUICK_START_COCOON_STAGE_CS_REQ_CMD_ID: u16 = 1360;
+const QUICK_START_COCOON_STAGE_SC_RSP_CMD_ID: u16 = 1304;
+const GET_UNLOCK_TELEPORT_CS_REQ_CMD_ID: u16 = 1489;
+const GET_UNLOCK_TELEPORT_SC_RSP_CMD_ID: u16 = 1448;
+const GET_LINEUP_AVATAR_DATA_CS_REQ_CMD_ID: u16 = 774;
+const GET_LINEUP_AVATAR_DATA_SC_RSP_CMD_ID: u16 = 735;
+const GET_MAIN_MISSION_CUSTOM_VALUE_CS_REQ_CMD_ID: u16 = 1294;
+const GET_MAIN_MISSION_CUSTOM_VALUE_SC_RSP_CMD_ID: u16 = 1272;
+const UPDATE_SERVER_PREFS_CS_REQ_CMD_ID: u16 = 6160;
+const UPDATE_SERVER_PREFS_SC_RSP_CMD_ID: u16 = 6104;
+const GET_SHOP_LIST_CS_REQ_CMD_ID: u16 = 1508;
+const GET_SHOP_LIST_SC_RSP_CMD_ID: u16 = 1501;
+const GET_TUTORIAL_CS_REQ_CMD_ID: u16 = 1608;
+const GET_TUTORIAL_SC_RSP_CMD_ID: u16 = 1601;
+const GET_TUTORIAL_GUIDE_CS_REQ_CMD_ID: u16 = 1616;
+const GET_TUTORIAL_GUIDE_SC_RSP_CMD_ID: u16 = 1688;
+const GET_SWITCH_HAND_DATA_CS_REQ_CMD_ID: u16 = 8119;
+const GET_SWITCH_HAND_DATA_SC_RSP_CMD_ID: u16 = 8114;
+const COMMON_ROGUE_QUERY_CS_REQ_CMD_ID: u16 = 5634;
+const COMMON_ROGUE_QUERY_SC_RSP_CMD_ID: u16 = 5640;
+const GET_ROGUE_COMMON_DIALOGUE_DATA_CS_REQ_CMD_ID: u16 = 5630;
+const GET_ROGUE_COMMON_DIALOGUE_DATA_SC_RSP_CMD_ID: u16 = 5669;
+const GET_ROGUE_HANDBOOK_DATA_CS_REQ_CMD_ID: u16 = 5633;
+const GET_ROGUE_HANDBOOK_DATA_SC_RSP_CMD_ID: u16 = 5629;
+const GET_ALLEY_INFO_CS_REQ_CMD_ID: u16 = 4708;
+const GET_ALLEY_INFO_SC_RSP_CMD_ID: u16 = 4701;
+const TRAIN_PARTY_GET_DATA_CS_REQ_CMD_ID: u16 = 8008;
+const TRAIN_PARTY_GET_DATA_SC_RSP_CMD_ID: u16 = 8001;
+const GET_DRINK_MAKER_DATA_CS_REQ_CMD_ID: u16 = 6999;
+const GET_DRINK_MAKER_DATA_SC_RSP_CMD_ID: u16 = 6994;
+const TRAIN_PARTY_DEFAULT_PROGRESS_ID: u32 = 1;
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetLineupAvatarDataCsReqCompat {}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct LineupAvatarDataCompat {
+    #[prost(enumeration = "proto::AvatarType", tag = "4")]
+    avatar_type: i32,
+    #[prost(uint32, tag = "7")]
+    hp: u32,
+    #[prost(uint32, tag = "14")]
+    id: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetLineupAvatarDataScRspCompat {
+    #[prost(message, repeated, tag = "10")]
+    avatar_data_list: Vec<LineupAvatarDataCompat>,
+    #[prost(uint32, tag = "7")]
+    retcode: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetMainMissionCustomValueCsReqCompat {
+    #[prost(uint32, repeated, tag = "15")]
+    sub_mission_id_list: Vec<u32>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetMainMissionCustomValueScRspCompat {
+    #[prost(uint32, tag = "14")]
+    retcode: u32,
+    #[prost(message, repeated, tag = "10")]
+    main_mission_list: Vec<proto::MainMission>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct ServerPrefsCompat {
+    #[prost(bytes = "vec", tag = "14")]
+    data: Vec<u8>,
+    #[prost(uint32, tag = "13")]
+    server_prefs_id: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct UpdateServerPrefsCsReqCompat {
+    #[prost(message, optional, tag = "6")]
+    server_prefs: Option<ServerPrefsCompat>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct UpdateServerPrefsScRspCompat {
+    #[prost(uint32, tag = "10")]
+    server_prefs_id: u32,
+    #[prost(uint32, tag = "11")]
+    retcode: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetShopListCsReqCompat {
+    #[prost(uint32, tag = "8")]
+    shop_type: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetShopListScRspCompat {
+    #[prost(message, repeated, tag = "3")]
+    shop_list: Vec<EmptyCompat>,
+    #[prost(uint32, tag = "11")]
+    retcode: u32,
+    #[prost(uint32, tag = "13")]
+    shop_type: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetTutorialScRspCompat {
+    #[prost(message, repeated, tag = "13")]
+    tutorial_list: Vec<TutorialCompat>,
+    #[prost(uint32, tag = "3")]
+    retcode: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct TutorialCompat {
+    #[prost(int32, tag = "8")]
+    status: i32,
+    #[prost(uint32, tag = "2")]
+    id: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetTutorialGuideScRspCompat {
+    #[prost(message, repeated, tag = "5")]
+    tutorial_guide_list: Vec<TutorialGuideCompat>,
+    #[prost(uint32, tag = "4")]
+    retcode: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct TutorialGuideCompat {
+    #[prost(int32, tag = "14")]
+    status: i32,
+    #[prost(uint32, tag = "12")]
+    id: u32,
+    #[prost(int32, tag = "8")]
+    guide_type: i32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetSwitchHandDataCsReqCompat {
+    #[prost(uint32, tag = "15")]
+    config_id: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetSwitchHandDataScRspCompat {
+    #[prost(uint32, tag = "5")]
+    retcode: u32,
+    #[prost(uint32, tag = "11")]
+    state: u32,
+    #[prost(uint32, tag = "2")]
+    progress: u32,
+    #[prost(message, repeated, tag = "4")]
+    hand_data_list: Vec<EmptyCompat>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct CommonRogueQueryCsReqCompat {
+    #[prost(uint32, repeated, tag = "5")]
+    query_type_list: Vec<u32>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct CommonRogueQueryScRspCompat {
+    #[prost(uint32, tag = "12")]
+    unknown_value: u32,
+    #[prost(uint32, tag = "1")]
+    retcode: u32,
+    #[prost(message, repeated, tag = "9")]
+    data_list: Vec<EmptyCompat>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetRogueCommonDialogueDataScRspCompat {
+    #[prost(uint32, tag = "11")]
+    retcode: u32,
+    #[prost(message, repeated, tag = "10")]
+    dialogue_data_list: Vec<EmptyCompat>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetRogueHandbookDataScRspCompat {
+    #[prost(message, optional, tag = "15")]
+    handbook_data: Option<EmptyCompat>,
+    #[prost(uint32, tag = "5")]
+    retcode: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct EmptyCompat {}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetAlleyInfoScRspCompat {
+    #[prost(message, optional, tag = "9")]
+    shipment_event_effects: Option<EmptyCompat>,
+    #[prost(message, optional, tag = "10")]
+    order_info: Option<EmptyCompat>,
+    #[prost(message, optional, tag = "11")]
+    logistics_info: Option<EmptyCompat>,
+    #[prost(uint32, tag = "5")]
+    retcode: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct TrainPartyGetDataScRspCompat {
+    #[prost(uint32, tag = "8")]
+    retcode: u32,
+    #[prost(message, optional, tag = "2")]
+    data: Option<TrainPartyDataCompat>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct TrainPartyDataCompat {
+    #[prost(uint32, tag = "9")]
+    progress_id: u32,
+    #[prost(message, optional, tag = "12")]
+    build_info: Option<TrainPartyBuildInfoCompat>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct TrainPartyBuildInfoCompat {
+    #[prost(uint32, tag = "13")]
+    taken_build_level: u32,
+    #[prost(uint32, tag = "3")]
+    build_level: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetDrinkMakerDataScRspCompat {
+    #[prost(uint32, tag = "3")]
+    day_id: u32,
+    #[prost(uint32, tag = "9")]
+    guest_sequence_id: u32,
+    #[prost(uint32, tag = "12")]
+    chat_id: u32,
+    #[prost(message, optional, tag = "13")]
+    gameplay_data: Option<EmptyCompat>,
+    #[prost(uint32, tag = "6")]
+    retcode: u32,
+}
+
+fn tutorial_resource_ids() -> Result<&'static (Vec<u32>, Vec<u32>)> {
+    match common::resources::TUTORIAL_RESOURCE_IDS.as_ref() {
+        Ok(ids) => Ok(ids),
+        Err(error) => {
+            tracing::error!("Unable to load tutorial resources: {error:#}");
+            Err(anyhow::anyhow!(
+                "Unable to load tutorial resources: {error:#}"
+            ))
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetUnlockTeleportCsReqCompat {
+    #[prost(uint32, repeated, tag = "5")]
+    entry_id_list: Vec<u32>,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetUnlockTeleportScRspCompat {
+    #[prost(uint32, repeated, tag = "8")]
+    unlocked_teleport_list: Vec<u32>,
+    #[prost(uint32, tag = "6")]
+    retcode: u32,
+}
 
 #[derive(Clone, PartialEq, prost::Message)]
 struct SetClientPausedCsReq {
@@ -19,11 +287,21 @@ struct SetClientPausedCsReq {
 }
 
 #[derive(Clone, PartialEq, prost::Message)]
+struct SceneUpdatePositionVersionNotifyCompat {
+    #[prost(uint32, tag = "12")]
+    position_version: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
 struct SetClientPausedScRsp {
     #[prost(bool, tag = "1")]
     paused: bool,
     #[prost(uint32, tag = "8")]
     retcode: u32,
+}
+
+fn is_set_client_paused_request(cmd_id: u16) -> bool {
+    cmd_id == SET_CLIENT_PAUSED_CS_REQ_CMD_ID
 }
 
 #[derive(Debug)]
@@ -119,95 +397,9 @@ impl From<NetOperation> for Vec<u8> {
 // คำขอ 4.8.51 ที่ยังไม่มี handler: ตอบ body เปล่าเพื่อไม่ให้ client รอจนหมดเวลา
 // (CmdID จากคอมเมนต์ใน StarRail4_8_51.proto ต้องสร้างใหม่เมื่อเปลี่ยนเวอร์ชัน)
 fn empty_rsp_cmd_id(cmd_id: u16) -> Option<u16> {
-    Some(match cmd_id {
-        //108 => 187, // QuitBattle request observed from this client
-        //131 => 187, // QuitBattle
-        //594 => 572, // GetMarkItemList
-        //1233 => 1229, // UpdateTrackMainMission
-        //1294 => 1272, // GetMainMissionCustomValue
-        //1808 => 1801, // GetRogueInfo
-        //2236 => 2211, // GetAllSaveRaid
-        //2271 => 2264, // GetFiveDimMoneyData
-        //2275 => 2256, // GetFiveDimGameData
-        //2700 => 2621, // GetMaterialSubmitActivityData
-        //2708 => 2701, // GetNpcMessageGroup
-        //2712 => 2774, // GetMissionMessage
-        //3416 => 3488, // DailyFirstMeetPam
-        //3746 => 3795, // GetTrainVisitorRegister
-        //3816 => 3888, // TextJoinQuery
-        //3903 => 3942, // GetChatEmojiList
-        //3946 => 3995, // GetChatFriendHistory
-        //3954 => 3975, // GetLoginChatInfo
-        //4116 => 4188, // GetShareData
-        //4117 => 4122, // CycleScoreRewardGetData
-        //4123 => 4107, // GetPlayerForbid
-        //4125 => 4151, // DifficultyAdjustmentGetData
-        //4129 => 4165, // GetSwitchMascotData
-        //4208 => 4201, // GetBoxingClubInfo
-        //4308 => 4301, // GetMuseumInfo
-        //4412 => 4474, // GetTreasureDungeonActivityData
-        //4503 => 4542, // PlayerReturnInfoQuery
-        //4608 => 4601, // GetMultipleDropInfo
-        //4688 => 4660, // GetPlayerReturnMultiDropInfo
-        //4829 => 4813, // GetAetherDivideChallengeInfo
-        //4849 => 4803, // GetAetherDivideInfo
-        //5492 => 5469, // GetChessRogueNousStoryInfo
-        //5555 => 5531, // ChessRogueQuery
-        //5708 => 5701, // GetBattleCollegeData
-        //5808 => 5801, // HeliobusActivityData
-        //6005 => 6010, // GetRogueEndlessActivityData
-        //6013 => 6015, // RogueTournQuery
-        //6028 => 6095, // RogueTournGetCurRogueCocoonInfo
-        //6108 => 6101, // GetAllServerPrefsData
-        //6308 => 6301, // GetHeartDialInfo
-        //6408 => 6401, // TravelBrochureGetData
-        //6575 => 6556, // GetEraFlipperData
-        //6600 => 6581, // GetLocalLegendData
-        //6708 => 6701, // SpaceZooData
-        //6812 => 6874, // GetMapRotationData
-        //6939 => 6934, // GetOfferingInfo
-        //6959 => 6954, // RaidCollectionData
-        //6979 => 6974, // GetTelevisionActivityData
-        //7118 => 7150, // GetEvolveBuildQueryInfo
-        //7158 => 7154, // GetFeverTimeActivityData
-        //7165 => 7170, // GetStarFightData
-        //7218 => 7250, // ClockParkGetInfo
-        //7268 => 7300, // GetFightFestData
-        //7500 => 7459, // GetSwordTrainingData
-        //7555 => 7560, // GetTrackPhotoActivityData
-        //7565 => 7570, // GetSummonActivityData
-        //7599 => 7600, // MusicRhythmData
-        //7625 => 7606, // GetPetData
-        //7682 => 7659, // RogueArcadeGetInfo
-        //7745 => 7711, // RogueMagicQuery
-        //8139 => 8134, // GetPamSkinData
-        //8159 => 8154, // TarotBookGetData
-        //8199 => 8194, // GetMarkChest
-        //8289 => 8284, // MarbleGetData
-        //8380 => 8368, // GetRechargeBenefitInfo
-        //8543 => 8704, // GridFightGetData
-        //8918 => 8950, // GetChallengePeakData
-        //8949 => 8903, // GetCurChallengePeak
-        //8969 => 8964, // GetRelicBoxData
-        ////8978 => 8991, // GetChallengeTierceController
-        //8986 => 8979, // GetChallengeTierceData
-        //9018 => 9050, // GetHipplenData
-        //9069 => 9087, // GetFiveDimMiniGameData
-        //9086 => 9061, // GetFiveDimFluteData
-        //9115 => 9120, // GetActivityHotData
-        //9228 => 9260, // ChimeraDuelGetData
-        //9499 => 9494, // ChooseDeliveryGetData
-        //9524 => 9549, // GetAiPamChatInfo
-        //9569 => 9564, // GetActiveActivityData
-        //9588 => 9620, // ChenLingGetData
-        //9685 => 9687, // SocialPlayGetData
-        //9746 => 9716, // SocialPlayGetOnlineRoomData
-        //9788 => 9820, // PixAirGetData
-        //9900 => 9878, // FateRinGetData
-        //10059 => 10060, // BlindBoxGetData
-        //10199 => 10194, // PetMarbleGetData
-        _ => return None,
-    })
+    match cmd_id {
+        _ => None,
+    }
 }
 
 macro_rules! trait_handler {
@@ -238,7 +430,16 @@ macro_rules! trait_handler {
                     on_get_avatar_data_45_compat(session, &payload).await?;
                     return Ok(());
                 }
-                if cmd_id == SET_CLIENT_PAUSED_CS_REQ_CMD_ID {
+                if cmd_id == SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID {
+                    let notification =
+                        SceneUpdatePositionVersionNotifyCompat::decode(&payload[..])?;
+                    tracing::info!(
+                        "Handling SceneUpdatePositionVersion notify: version={}",
+                        notification.position_version
+                    );
+                    return Ok(());
+                }
+                if is_set_client_paused_request(cmd_id) {
                     let request = SetClientPausedCsReq::decode(&mut &payload[..])?;
                     let response = SetClientPausedScRsp {
                         paused: request.paused,
@@ -256,6 +457,335 @@ macro_rules! trait_handler {
                 }
                 if cmd_id == EX_RANK_UNLOCK_CMD_ID {
                     on_ex_rank_unlock(session, &payload).await?;
+                    return Ok(());
+                }
+                if cmd_id == QUICK_START_COCOON_STAGE_CS_REQ_CMD_ID {
+                    let request = QuickStartCocoonStageCsReq::decode(&payload[..])?;
+                    tracing::info!(
+                        "Handling QuickStartCocoonStage compat request: cocoon_id={}, world_level={}, attempts={}, wave={}",
+                        request.cocoon_id,
+                        request.world_level,
+                        request.heccobfbjfi,
+                        request.wave
+                    );
+                    let mut response = QuickStartCocoonStageScRsp::default();
+                    on_quick_start_cocoon_stage_cs_req(session, &request, &mut response).await;
+                    let mut body = Vec::new();
+                    response.encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: QUICK_START_COCOON_STAGE_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_UNLOCK_TELEPORT_CS_REQ_CMD_ID {
+                    let request = GetUnlockTeleportCsReqCompat::decode(&payload[..])?;
+                    tracing::info!(
+                        "Handling GetUnlockTeleport compat request for {} entries",
+                        request.entry_id_list.len()
+                    );
+                    let response = GetUnlockTeleportScRspCompat {
+                        unlocked_teleport_list: super::handlers::get_unlock_teleport_ids(
+                            &request.entry_id_list,
+                        ),
+                        retcode: 0,
+                    };
+                    let mut body = Vec::new();
+                    response.encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_UNLOCK_TELEPORT_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_LINEUP_AVATAR_DATA_CS_REQ_CMD_ID {
+                    let _request = GetLineupAvatarDataCsReqCompat::decode(&payload[..])?;
+                    let mut response = GetLineupAvatarDataScRspCompat::default();
+                    if let Some(player) = session.json_data.get() {
+                        response.avatar_data_list = common::structs::AvatarJson::to_lineup_avatars(
+                            player,
+                        )
+                        .into_iter()
+                        .map(|avatar| LineupAvatarDataCompat {
+                            avatar_type: avatar.avatar_type,
+                            hp: avatar.hp,
+                            id: avatar.id,
+                        })
+                        .collect();
+                    } else {
+                        response.retcode = proto::Retcode::RetPlayerDataError as u32;
+                    }
+                    let mut body = Vec::new();
+                    response.encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_LINEUP_AVATAR_DATA_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_MAIN_MISSION_CUSTOM_VALUE_CS_REQ_CMD_ID {
+                    let request = GetMainMissionCustomValueCsReqCompat::decode(&payload[..])?;
+                    let response = GetMainMissionCustomValueScRspCompat {
+                        retcode: 0,
+                        main_mission_list: request
+                            .sub_mission_id_list
+                            .into_iter()
+                            .map(|id| proto::MainMission {
+                                id,
+                                status: proto::MissionStatus::MissionFinish as i32,
+                                ..Default::default()
+                            })
+                            .collect(),
+                    };
+                    let mut body = Vec::new();
+                    response.encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_MAIN_MISSION_CUSTOM_VALUE_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == UPDATE_SERVER_PREFS_CS_REQ_CMD_ID {
+                    let request = UpdateServerPrefsCsReqCompat::decode(&payload[..])?;
+                    let response = UpdateServerPrefsScRspCompat {
+                        server_prefs_id: request
+                            .server_prefs
+                            .map_or(0, |prefs| prefs.server_prefs_id),
+                        retcode: 0,
+                    };
+                    tracing::info!(
+                        "Handling UpdateServerPrefs compat request: id={}",
+                        response.server_prefs_id
+                    );
+                    let mut body = Vec::new();
+                    response.encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: UPDATE_SERVER_PREFS_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_ALLEY_INFO_CS_REQ_CMD_ID {
+                    let _request = EmptyCompat::decode(&payload[..])?;
+                    let mut body = Vec::new();
+                    GetAlleyInfoScRspCompat {
+                        shipment_event_effects: Some(EmptyCompat {}),
+                        order_info: Some(EmptyCompat {}),
+                        logistics_info: Some(EmptyCompat {}),
+                        retcode: 0,
+                    }
+                    .encode(&mut body)?;
+                    tracing::info!("Handling GetAlleyInfo compat request");
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_ALLEY_INFO_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == TRAIN_PARTY_GET_DATA_CS_REQ_CMD_ID {
+                    let _request = EmptyCompat::decode(&payload[..])?;
+                    let mut body = Vec::new();
+                    TrainPartyGetDataScRspCompat {
+                        retcode: 0,
+                        data: Some(TrainPartyDataCompat {
+                            progress_id: TRAIN_PARTY_DEFAULT_PROGRESS_ID,
+                            build_info: Some(TrainPartyBuildInfoCompat {
+                                taken_build_level: 0,
+                                build_level: 0,
+                            }),
+                        }),
+                    }
+                    .encode(&mut body)?;
+                    tracing::info!("Handling TrainPartyGetData compat request");
+                    session.send_raw(NetPacket {
+                        cmd_type: TRAIN_PARTY_GET_DATA_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_DRINK_MAKER_DATA_CS_REQ_CMD_ID {
+                    let _request = EmptyCompat::decode(&payload[..])?;
+                    let mut body = Vec::new();
+                    GetDrinkMakerDataScRspCompat {
+                        day_id: 1,
+                        guest_sequence_id: 11,
+                        chat_id: 1101,
+                        gameplay_data: Some(EmptyCompat {}),
+                        retcode: 0,
+                    }
+                    .encode(&mut body)?;
+                    tracing::info!("Handling GetDrinkMakerData compat request");
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_DRINK_MAKER_DATA_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_SHOP_LIST_CS_REQ_CMD_ID {
+                    let request = GetShopListCsReqCompat::decode(&payload[..])?;
+                    tracing::info!(
+                        "Handling GetShopList compat request: shop_type={}",
+                        request.shop_type
+                    );
+                    let mut body = Vec::new();
+                    GetShopListScRspCompat {
+                        shop_list: Vec::new(),
+                        retcode: 0,
+                        shop_type: request.shop_type,
+                    }
+                    .encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_SHOP_LIST_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_TUTORIAL_CS_REQ_CMD_ID {
+                    let _request = EmptyCompat::decode(&payload[..])?;
+                    let (tutorial_ids, _) = tutorial_resource_ids()?;
+                    let mut body = Vec::new();
+                    GetTutorialScRspCompat {
+                        tutorial_list: tutorial_ids
+                            .iter()
+                            .map(|id| TutorialCompat { status: 2, id: *id })
+                            .collect(),
+                        retcode: 0,
+                    }
+                    .encode(&mut body)?;
+                    tracing::info!(
+                        "Handling GetTutorial compat request: tutorials={}",
+                        tutorial_ids.len()
+                    );
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_TUTORIAL_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_TUTORIAL_GUIDE_CS_REQ_CMD_ID {
+                    let _request = EmptyCompat::decode(&payload[..])?;
+                    let (_, guide_ids) = tutorial_resource_ids()?;
+                    let mut body = Vec::new();
+                    GetTutorialGuideScRspCompat {
+                        tutorial_guide_list: guide_ids
+                            .iter()
+                            .map(|id| TutorialGuideCompat {
+                                status: 2,
+                                id: *id,
+                                guide_type: 0,
+                            })
+                            .collect(),
+                        retcode: 0,
+                    }
+                    .encode(&mut body)?;
+                    tracing::info!(
+                        "Handling GetTutorialGuide compat request: guides={}",
+                        guide_ids.len()
+                    );
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_TUTORIAL_GUIDE_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_SWITCH_HAND_DATA_CS_REQ_CMD_ID {
+                    let _request = GetSwitchHandDataCsReqCompat::decode(&payload[..])?;
+                    tracing::info!("Handling GetSwitchHandData compat request");
+                    let mut body = Vec::new();
+                    GetSwitchHandDataScRspCompat {
+                        retcode: 0,
+                        state: 0,
+                        progress: 0,
+                        hand_data_list: Vec::new(),
+                    }
+                    .encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_SWITCH_HAND_DATA_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == COMMON_ROGUE_QUERY_CS_REQ_CMD_ID {
+                    let request = CommonRogueQueryCsReqCompat::decode(&payload[..])?;
+                    tracing::info!(
+                        "Handling CommonRogueQuery compat request: queries={}",
+                        request.query_type_list.len()
+                    );
+                    let mut body = Vec::new();
+                    CommonRogueQueryScRspCompat {
+                        unknown_value: 0,
+                        retcode: 0,
+                        data_list: request
+                            .query_type_list
+                            .into_iter()
+                            .map(|_| EmptyCompat {})
+                            .collect(),
+                    }
+                    .encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: COMMON_ROGUE_QUERY_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_ROGUE_COMMON_DIALOGUE_DATA_CS_REQ_CMD_ID {
+                    let _request = EmptyCompat::decode(&payload[..])?;
+                    tracing::info!("Handling GetRogueCommonDialogueData compat request");
+                    let mut body = Vec::new();
+                    GetRogueCommonDialogueDataScRspCompat {
+                        retcode: 0,
+                        dialogue_data_list: Vec::new(),
+                    }
+                    .encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_ROGUE_COMMON_DIALOGUE_DATA_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_ROGUE_HANDBOOK_DATA_CS_REQ_CMD_ID {
+                    let _request = EmptyCompat::decode(&payload[..])?;
+                    tracing::info!("Handling GetRogueHandbookData compat request");
+                    let mut body = Vec::new();
+                    GetRogueHandbookDataScRspCompat {
+                        handbook_data: Some(EmptyCompat {}),
+                        retcode: 0,
+                    }
+                    .encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: GET_ROGUE_HANDBOOK_DATA_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
                     return Ok(());
                 }
                 if cmd_id == 1775 || cmd_id == 1711 {
@@ -327,10 +857,12 @@ trait_handler! {
     PlayerHeartBeat;
     SetAvatarEnhancedId;
     TakePromotionReward;
+    GetActivityScheduleConfig;
 
     // Entity move (dummy!)
     SceneEntityMove;
     EnterSection;
+    InteractProp;
 
     // Inventory (dummy!)
     GetBag;
@@ -359,6 +891,7 @@ trait_handler! {
     // Battle
     StartCocoonStage;
     PveBattleResult;
+    GetCurBattleInfo;
     SceneCastSkill;
     QuickStartCocoonStage;
     SceneEnterStage;
@@ -369,6 +902,21 @@ trait_handler! {
     EnterChallengeNextPhase;
     LeaveChallenge;
     LeaveChallengeTierce;
+    GetChallengePeakData;
+    StartChallengePeak;
+    LeaveChallengePeak;
+    GetCurChallengePeak;
+    SetChallengePeakBossHardMode;
+    SetChallengePeakMobLineupAvatar;
+    TakeChallengePeakReward;
+    ConfirmChallengePeakSettle;
+    ReStartChallengePeak;
+    GridFightGetData;
+    GridFightStartGamePlay;
+    GridFightQuitLeaveGamePlay;
+    GridFightEnterBattleStage;
+    GridFightFinishTutorial;
+    GridFightQuitSettle;
 
     // Teleport
     GetEnteredScene;
@@ -386,7 +934,36 @@ trait_handler! {
 
 #[cfg(test)]
 mod tests {
-    use super::{SetClientPausedCsReq, SetClientPausedScRsp, empty_rsp_cmd_id};
+    use super::{
+        empty_rsp_cmd_id, is_set_client_paused_request, CommonRogueQueryCsReqCompat,
+        CommonRogueQueryScRspCompat, EmptyCompat, GetAlleyInfoScRspCompat,
+        GetDrinkMakerDataScRspCompat, GetLineupAvatarDataCsReqCompat,
+        GetLineupAvatarDataScRspCompat, GetMainMissionCustomValueCsReqCompat,
+        GetMainMissionCustomValueScRspCompat, GetRogueHandbookDataScRspCompat,
+        GetShopListCsReqCompat, GetShopListScRspCompat, GetTutorialGuideScRspCompat,
+        GetTutorialScRspCompat, GetUnlockTeleportCsReqCompat, GetUnlockTeleportScRspCompat,
+        LineupAvatarDataCompat, QuickStartCocoonStageCsReq, SceneUpdatePositionVersionNotifyCompat,
+        SetClientPausedCsReq, SetClientPausedScRsp, TrainPartyBuildInfoCompat, TrainPartyDataCompat,
+        TrainPartyGetDataScRspCompat, TutorialCompat, TutorialGuideCompat,
+        UpdateServerPrefsCsReqCompat, UpdateServerPrefsScRspCompat,
+        COMMON_ROGUE_QUERY_CS_REQ_CMD_ID, COMMON_ROGUE_QUERY_SC_RSP_CMD_ID,
+        GET_ALLEY_INFO_CS_REQ_CMD_ID, GET_ALLEY_INFO_SC_RSP_CMD_ID,
+        GET_DRINK_MAKER_DATA_CS_REQ_CMD_ID, GET_DRINK_MAKER_DATA_SC_RSP_CMD_ID,
+        GET_LINEUP_AVATAR_DATA_CS_REQ_CMD_ID, GET_LINEUP_AVATAR_DATA_SC_RSP_CMD_ID,
+        GET_MAIN_MISSION_CUSTOM_VALUE_CS_REQ_CMD_ID, GET_MAIN_MISSION_CUSTOM_VALUE_SC_RSP_CMD_ID,
+        GET_ROGUE_COMMON_DIALOGUE_DATA_CS_REQ_CMD_ID, GET_ROGUE_COMMON_DIALOGUE_DATA_SC_RSP_CMD_ID,
+        GET_ROGUE_HANDBOOK_DATA_CS_REQ_CMD_ID, GET_ROGUE_HANDBOOK_DATA_SC_RSP_CMD_ID,
+        GET_SHOP_LIST_CS_REQ_CMD_ID, GET_SHOP_LIST_SC_RSP_CMD_ID,
+        GET_SWITCH_HAND_DATA_CS_REQ_CMD_ID, GET_SWITCH_HAND_DATA_SC_RSP_CMD_ID,
+        GET_TUTORIAL_CS_REQ_CMD_ID, GET_TUTORIAL_GUIDE_CS_REQ_CMD_ID,
+        GET_TUTORIAL_GUIDE_SC_RSP_CMD_ID, GET_TUTORIAL_SC_RSP_CMD_ID,
+        GET_UNLOCK_TELEPORT_CS_REQ_CMD_ID, GET_UNLOCK_TELEPORT_SC_RSP_CMD_ID,
+        QUICK_START_COCOON_STAGE_CS_REQ_CMD_ID, QUICK_START_COCOON_STAGE_SC_RSP_CMD_ID,
+        SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID, SET_CLIENT_PAUSED_CS_REQ_CMD_ID,
+        SET_CLIENT_PAUSED_SC_RSP_CMD_ID, TRAIN_PARTY_DEFAULT_PROGRESS_ID,
+        TRAIN_PARTY_GET_DATA_CS_REQ_CMD_ID, TRAIN_PARTY_GET_DATA_SC_RSP_CMD_ID,
+        UPDATE_SERVER_PREFS_CS_REQ_CMD_ID, UPDATE_SERVER_PREFS_SC_RSP_CMD_ID,
+    };
     use prost::Message;
 
     #[test]
@@ -395,7 +972,94 @@ mod tests {
     }
 
     #[test]
+    fn get_cur_battle_info_uses_a_typed_response() {
+        assert!(!super::PlayerSession::should_send_dummy_rsp(160));
+    }
+
+    #[test]
+    fn observed_activity_login_requests_get_client_compatible_responses() {
+        let alley_response = GetAlleyInfoScRspCompat {
+            shipment_event_effects: Some(EmptyCompat {}),
+            order_info: Some(EmptyCompat {}),
+            logistics_info: Some(EmptyCompat {}),
+            retcode: 0,
+        };
+        let mut payload = Vec::new();
+        alley_response.encode(&mut payload).unwrap();
+        let decoded = GetAlleyInfoScRspCompat::decode(payload.as_slice()).unwrap();
+        assert!(decoded.shipment_event_effects.is_some());
+        assert!(decoded.order_info.is_some());
+        assert!(decoded.logistics_info.is_some());
+        assert_eq!(GET_ALLEY_INFO_CS_REQ_CMD_ID, 4708);
+        assert_eq!(GET_ALLEY_INFO_SC_RSP_CMD_ID, 4701);
+
+        let train_response = TrainPartyGetDataScRspCompat {
+            retcode: 0,
+            data: Some(TrainPartyDataCompat {
+                progress_id: TRAIN_PARTY_DEFAULT_PROGRESS_ID,
+                build_info: Some(TrainPartyBuildInfoCompat {
+                    taken_build_level: 0,
+                    build_level: 0,
+                }),
+            }),
+        };
+        payload.clear();
+        train_response.encode(&mut payload).unwrap();
+        let decoded = TrainPartyGetDataScRspCompat::decode(payload.as_slice()).unwrap();
+        let data = decoded.data.unwrap();
+        assert_eq!(data.progress_id, TRAIN_PARTY_DEFAULT_PROGRESS_ID);
+        assert!(data.build_info.is_some());
+        assert_eq!(TRAIN_PARTY_GET_DATA_CS_REQ_CMD_ID, 8008);
+        assert_eq!(TRAIN_PARTY_GET_DATA_SC_RSP_CMD_ID, 8001);
+
+        let drink_response = GetDrinkMakerDataScRspCompat {
+            day_id: 1,
+            guest_sequence_id: 11,
+            chat_id: 1101,
+            gameplay_data: Some(EmptyCompat {}),
+            retcode: 0,
+        };
+        payload.clear();
+        drink_response.encode(&mut payload).unwrap();
+        let decoded = GetDrinkMakerDataScRspCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(decoded.day_id, 1);
+        assert_eq!(decoded.guest_sequence_id, 11);
+        assert_eq!(decoded.chat_id, 1101);
+        assert!(decoded.gameplay_data.is_some());
+        assert_eq!(GET_DRINK_MAKER_DATA_CS_REQ_CMD_ID, 6999);
+        assert_eq!(GET_DRINK_MAKER_DATA_SC_RSP_CMD_ID, 6994);
+
+        for (request_id, response_id) in [
+            (1042, 1012),
+            (2708, 2701),
+            (4106, 4157),
+            (6608, 6601),
+            (7175, 7180),
+            (7418, 7450),
+            (8978, 8991),
+            (9179, 9170),
+            (9300, 9278),
+            (9349, 9350),
+            (9979, 9980),
+            (10019, 10014),
+            (10080, 10073),
+            (10239, 10234),
+            (10249, 10246),
+            (10279, 10274),
+            (10299, 10294),
+            (10679, 10674),
+        ] {
+            assert_eq!(empty_rsp_cmd_id(request_id), Some(response_id));
+        }
+    }
+
+    #[test]
     fn set_client_paused_response_preserves_requested_state() {
+        assert_eq!(SET_CLIENT_PAUSED_CS_REQ_CMD_ID, 1426);
+        assert_eq!(SET_CLIENT_PAUSED_SC_RSP_CMD_ID, 1455);
+        assert!(is_set_client_paused_request(1426));
+        assert!(!is_set_client_paused_request(1474));
+
         for paused in [false, true] {
             let request = SetClientPausedCsReq { paused };
             let mut encoded = Vec::new();
@@ -408,5 +1072,237 @@ mod tests {
             assert_eq!(response.paused, paused);
             assert_eq!(response.retcode, 0);
         }
+    }
+
+    #[test]
+    fn scene_position_version_notification_is_not_a_pause_request() {
+        let notification =
+            SceneUpdatePositionVersionNotifyCompat::decode(&[0x60, 0x01][..]).unwrap();
+
+        assert_eq!(SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID, 1474);
+        assert_eq!(notification.position_version, 1);
+        assert!(!is_set_client_paused_request(
+            SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID
+        ));
+    }
+
+    #[test]
+    fn observed_quick_cocoon_packet_decodes_with_compat_command_id() {
+        let payload = [
+            0x0a, 0x04, 0x08, 0x01, 0x70, 0x01, 0x58, 0x06, 0x68, 0x9d, 0x0a, 0x78, 0x01,
+        ];
+        let request = QuickStartCocoonStageCsReq::decode(payload.as_slice()).unwrap();
+
+        assert_eq!(QUICK_START_COCOON_STAGE_CS_REQ_CMD_ID, 1360);
+        assert_eq!(QUICK_START_COCOON_STAGE_SC_RSP_CMD_ID, 1304);
+        assert_eq!(request.world_level, 6);
+        assert_eq!(request.cocoon_id, 1309);
+        assert_eq!(request.heccobfbjfi, 1);
+    }
+
+    #[test]
+    fn unlock_teleport_compat_messages_preserve_entry_and_response_fields() {
+        let request = GetUnlockTeleportCsReqCompat {
+            entry_id_list: vec![2060101, 2060201],
+        };
+        let mut payload = Vec::new();
+        request.encode(&mut payload).unwrap();
+        let decoded = GetUnlockTeleportCsReqCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(decoded.entry_id_list, request.entry_id_list);
+
+        let response = GetUnlockTeleportScRspCompat {
+            unlocked_teleport_list: vec![2060101, 2240],
+            retcode: 0,
+        };
+        payload.clear();
+        response.encode(&mut payload).unwrap();
+        let decoded = GetUnlockTeleportScRspCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(
+            decoded.unlocked_teleport_list,
+            response.unlocked_teleport_list
+        );
+        assert_eq!(decoded.retcode, 0);
+        assert_eq!(GET_UNLOCK_TELEPORT_CS_REQ_CMD_ID, 1489);
+        assert_eq!(GET_UNLOCK_TELEPORT_SC_RSP_CMD_ID, 1448);
+    }
+
+    #[test]
+    fn lineup_avatar_compat_response_uses_the_client_command_ids() {
+        let request = GetLineupAvatarDataCsReqCompat::decode(&[][..]).unwrap();
+        let response = GetLineupAvatarDataScRspCompat {
+            avatar_data_list: vec![LineupAvatarDataCompat {
+                avatar_type: proto::AvatarType::AvatarFormalType as i32,
+                hp: 10_000,
+                id: 1001,
+            }],
+            retcode: 0,
+        };
+        let mut payload = Vec::new();
+        response.encode(&mut payload).unwrap();
+        let decoded = GetLineupAvatarDataScRspCompat::decode(payload.as_slice()).unwrap();
+
+        assert_eq!(request, GetLineupAvatarDataCsReqCompat {});
+        assert_eq!(decoded.avatar_data_list.len(), 1);
+        assert_eq!(decoded.avatar_data_list[0].id, 1001);
+        assert_eq!(decoded.avatar_data_list[0].hp, 10_000);
+        assert_eq!(GET_LINEUP_AVATAR_DATA_CS_REQ_CMD_ID, 774);
+        assert_eq!(GET_LINEUP_AVATAR_DATA_SC_RSP_CMD_ID, 735);
+    }
+
+    #[test]
+    fn main_mission_custom_value_compat_response_preserves_requested_ids() {
+        let request = GetMainMissionCustomValueCsReqCompat {
+            sub_mission_id_list: vec![1001, 2002],
+        };
+        let mut payload = Vec::new();
+        request.encode(&mut payload).unwrap();
+        let decoded = GetMainMissionCustomValueCsReqCompat::decode(payload.as_slice()).unwrap();
+        let response = GetMainMissionCustomValueScRspCompat {
+            retcode: 0,
+            main_mission_list: decoded
+                .sub_mission_id_list
+                .into_iter()
+                .map(|id| proto::MainMission {
+                    id,
+                    status: proto::MissionStatus::MissionFinish as i32,
+                    ..Default::default()
+                })
+                .collect(),
+        };
+        payload.clear();
+        response.encode(&mut payload).unwrap();
+        let decoded = GetMainMissionCustomValueScRspCompat::decode(payload.as_slice()).unwrap();
+
+        assert_eq!(decoded.retcode, 0);
+        assert_eq!(
+            decoded
+                .main_mission_list
+                .iter()
+                .map(|mission| mission.id)
+                .collect::<Vec<_>>(),
+            vec![1001, 2002]
+        );
+        assert!(decoded
+            .main_mission_list
+            .iter()
+            .all(|mission| mission.status == proto::MissionStatus::MissionFinish as i32));
+        assert_eq!(GET_MAIN_MISSION_CUSTOM_VALUE_CS_REQ_CMD_ID, 1294);
+        assert_eq!(GET_MAIN_MISSION_CUSTOM_VALUE_SC_RSP_CMD_ID, 1272);
+    }
+
+    #[test]
+    fn server_prefs_compat_response_matches_observed_update_packet() {
+        let payload = [0x32, 0x05, 0x68, 0x03, 0x72, 0x01, 0x00];
+        let request = UpdateServerPrefsCsReqCompat::decode(payload.as_slice()).unwrap();
+        let prefs = request.server_prefs.unwrap();
+        assert_eq!(prefs.server_prefs_id, 3);
+        assert_eq!(prefs.data, [0]);
+
+        let response = UpdateServerPrefsScRspCompat {
+            server_prefs_id: prefs.server_prefs_id,
+            retcode: 0,
+        };
+        let mut encoded = Vec::new();
+        response.encode(&mut encoded).unwrap();
+        let decoded = UpdateServerPrefsScRspCompat::decode(encoded.as_slice()).unwrap();
+
+        assert_eq!(decoded.server_prefs_id, 3);
+        assert_eq!(decoded.retcode, 0);
+        assert_eq!(UPDATE_SERVER_PREFS_CS_REQ_CMD_ID, 6160);
+        assert_eq!(UPDATE_SERVER_PREFS_SC_RSP_CMD_ID, 6104);
+    }
+
+    #[test]
+    fn observed_login_bootstrap_requests_have_compatible_responses() {
+        let request =
+            CommonRogueQueryCsReqCompat::decode([0x2a, 0x04, 0x03, 0x04, 0x0c, 0x0d].as_slice())
+                .unwrap();
+        let response = CommonRogueQueryScRspCompat {
+            unknown_value: 0,
+            retcode: 0,
+            data_list: request
+                .query_type_list
+                .iter()
+                .map(|_| EmptyCompat {})
+                .collect(),
+        };
+        let mut payload = Vec::new();
+        response.encode(&mut payload).unwrap();
+        let decoded = CommonRogueQueryScRspCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(decoded.data_list.len(), 4);
+        assert_eq!(COMMON_ROGUE_QUERY_CS_REQ_CMD_ID, 5634);
+        assert_eq!(COMMON_ROGUE_QUERY_SC_RSP_CMD_ID, 5640);
+
+        let shop_request = GetShopListCsReqCompat::decode(&[0x40, 0x02][..]).unwrap();
+        let shop_response = GetShopListScRspCompat {
+            shop_list: Vec::new(),
+            retcode: 0,
+            shop_type: shop_request.shop_type,
+        };
+        payload.clear();
+        shop_response.encode(&mut payload).unwrap();
+        let decoded = GetShopListScRspCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(decoded.shop_type, 2);
+        assert_eq!(GET_SHOP_LIST_CS_REQ_CMD_ID, 1508);
+        assert_eq!(GET_SHOP_LIST_SC_RSP_CMD_ID, 1501);
+
+        let handbook = GetRogueHandbookDataScRspCompat {
+            handbook_data: Some(EmptyCompat {}),
+            retcode: 0,
+        };
+        payload.clear();
+        handbook.encode(&mut payload).unwrap();
+        let decoded = GetRogueHandbookDataScRspCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(decoded.handbook_data, Some(EmptyCompat {}));
+        assert_eq!(GET_ROGUE_HANDBOOK_DATA_CS_REQ_CMD_ID, 5633);
+        assert_eq!(GET_ROGUE_HANDBOOK_DATA_SC_RSP_CMD_ID, 5629);
+
+        let (tutorial_ids, guide_ids) = common::resources::TUTORIAL_RESOURCE_IDS
+            .as_ref()
+            .expect("tutorial resource IDs should be available");
+        let tutorial = GetTutorialScRspCompat {
+            tutorial_list: tutorial_ids
+                .iter()
+                .map(|id| TutorialCompat { status: 2, id: *id })
+                .collect(),
+            retcode: 0,
+        };
+        let tutorial_guide = GetTutorialGuideScRspCompat {
+            tutorial_guide_list: guide_ids
+                .iter()
+                .map(|id| TutorialGuideCompat {
+                    status: 2,
+                    id: *id,
+                    guide_type: 0,
+                })
+                .collect(),
+            retcode: 0,
+        };
+        payload.clear();
+        tutorial.encode(&mut payload).unwrap();
+        let tutorial_decoded = GetTutorialScRspCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(tutorial_decoded.tutorial_list.len(), tutorial_ids.len());
+        assert!(tutorial_decoded
+            .tutorial_list
+            .iter()
+            .all(|entry| entry.status == 2));
+        payload.clear();
+        tutorial_guide.encode(&mut payload).unwrap();
+        let guide_decoded = GetTutorialGuideScRspCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(guide_decoded.tutorial_guide_list.len(), guide_ids.len());
+        assert!(guide_decoded
+            .tutorial_guide_list
+            .iter()
+            .all(|entry| entry.status == 2));
+        assert_eq!(GET_TUTORIAL_CS_REQ_CMD_ID, 1608);
+        assert_eq!(GET_TUTORIAL_SC_RSP_CMD_ID, 1601);
+        assert_eq!(GET_TUTORIAL_GUIDE_CS_REQ_CMD_ID, 1616);
+        assert_eq!(GET_TUTORIAL_GUIDE_SC_RSP_CMD_ID, 1688);
+        assert_eq!(GET_ROGUE_COMMON_DIALOGUE_DATA_CS_REQ_CMD_ID, 5630);
+        assert_eq!(GET_ROGUE_COMMON_DIALOGUE_DATA_SC_RSP_CMD_ID, 5669);
+        assert_eq!(GET_SWITCH_HAND_DATA_CS_REQ_CMD_ID, 8119);
+        assert_eq!(GET_SWITCH_HAND_DATA_SC_RSP_CMD_ID, 8114);
+        assert_eq!(tutorial_decoded.retcode, 0);
+        assert_eq!(guide_decoded.retcode, 0);
     }
 }

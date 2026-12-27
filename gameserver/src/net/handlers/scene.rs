@@ -1,14 +1,20 @@
 use std::collections::HashMap;
 
 use common::{
-    resources::{ENDGAME_SCENE_CONFIG, GAME_RES, MAP_ENTRANCE_CONFIG},
+    resources::{
+        MAP_ENTRANCE_CONFIG, PROP_INTERACTION_CONFIG, PlaneType, PropInteractionRule, PropState,
+        load_main_scene_config, main_game_data_dir,
+    },
     structs::{AvatarJson, Position},
 };
 use scene_entity_info::Entity;
 
+use crate::net::ScenePropEntity;
 use crate::util::{self};
 
 use super::*;
+
+const SCENE_CLIENT_POS_VERSION: u32 = 1;
 
 fn lighten_sections(sections: &[u32]) -> Vec<u32> {
     if !sections.is_empty() {
@@ -20,6 +26,60 @@ fn lighten_sections(sections: &[u32]) -> Vec<u32> {
         .chain([20_000])
         .chain(30_000..=30_019)
         .collect()
+}
+
+fn scene_game_mode_type(plane_type: u32) -> u32 {
+    match plane_type {
+        plane_type
+            if plane_type == PlaneType::Town as u32
+                || plane_type == PlaneType::Maze as u32
+                || plane_type == PlaneType::Train as u32 =>
+        {
+            1
+        }
+        plane_type if plane_type == PlaneType::Challenge as u32 => 4,
+        other => other,
+    }
+}
+
+fn scene_group_initial_state(has_state_transitions: bool) -> u32 {
+    if has_state_transitions { 0 } else { 1 }
+}
+
+pub(crate) fn get_unlock_teleport_ids(entry_ids: &[u32]) -> Vec<u32> {
+    let mut teleport_ids = std::collections::BTreeSet::new();
+    for entry_id in entry_ids {
+        teleport_ids.insert(*entry_id);
+        match load_main_scene_config(*entry_id) {
+            Ok(scene) => teleport_ids.extend(
+                scene
+                    .scenes
+                    .values()
+                    .flat_map(|group| group.teleports.keys().copied())
+                    .filter(|teleport_id| *teleport_id != 0),
+            ),
+            Err(error) => tracing::warn!(
+                "Unable to load teleport data for requested entry {entry_id}: {error:#}"
+            ),
+        }
+    }
+    teleport_ids.into_iter().collect()
+}
+
+fn next_prop_state(current_state: u32, rule: &PropInteractionRule) -> Option<u32> {
+    let chest_revealed = rule.source_state == PropState::ChestClosed as u32
+        && (current_state == PropState::Hidden as u32
+            || current_state == PropState::ChestLocked as u32);
+    if current_state != rule.source_state && !chest_revealed {
+        return None;
+    }
+    (current_state != rule.target_state).then_some(rule.target_state)
+}
+
+fn prop_interaction_is_supported(rule: &PropInteractionRule) -> bool {
+    rule.item_costs.is_empty()
+        && rule.interact_cost_type.is_empty()
+        && rule.target_state != PropState::ChestUsed as u32
 }
 
 pub async fn on_get_cur_scene_info_cs_req(
@@ -38,7 +98,8 @@ pub async fn on_get_cur_scene_info_cs_req(
     });
 
     let default_scene = SceneInfo {
-        game_mode_type: 3,
+        client_pos_version: SCENE_CLIENT_POS_VERSION,
+        game_mode_type: 1,
         entry_id: player.scene.entry_id,
         plane_id: player.scene.plane_id,
         floor_id: player.scene.floor_id,
@@ -47,10 +108,27 @@ pub async fn on_get_cur_scene_info_cs_req(
 
     let scene = load_scene(session, default_scene.entry_id, false, Option::<u32>::None).await;
 
-    res.scene = if let Ok(scene) = scene {
-        Some(scene)
-    } else {
-        Some(default_scene)
+    res.scene = match scene {
+        Ok(scene) => {
+            tracing::info!(
+                "Loaded login scene: entry_id={}, plane_id={}, floor_id={}, game_mode_type={}, client_pos_version={}, world_id={}, dimension_id={}, groups={}, entities={}",
+                scene.entry_id,
+                scene.plane_id,
+                scene.floor_id,
+                scene.game_mode_type,
+                scene.client_pos_version,
+                scene.world_id,
+                scene.dimension_id,
+                scene.entity_group_list.len(),
+                scene
+                    .entity_group_list
+                    .iter()
+                    .map(|group| group.entity_list.len())
+                    .sum::<usize>()
+            );
+            Some(scene)
+        }
+        Err(_) => Some(default_scene),
     };
 }
 
@@ -65,6 +143,139 @@ pub async fn on_enter_scene_cs_req(
     {
         res.retcode = 2605;
     };
+}
+
+pub async fn on_interact_prop_cs_req(
+    session: &mut PlayerSession,
+    req: &InteractPropCsReq,
+    res: &mut InteractPropScRsp,
+) {
+    res.prop_entity_id = req.prop_entity_id;
+    let Some(prop) = session
+        .scene_prop_entities
+        .get(&req.prop_entity_id)
+        .cloned()
+    else {
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    };
+    res.prop_state = prop.state;
+
+    let rules = match PROP_INTERACTION_CONFIG.as_ref() {
+        Ok(rules) => rules,
+        Err(error) => {
+            tracing::error!("Unable to load prop interaction rules: {error:#}");
+            res.retcode = Retcode::RetFail as u32;
+            return;
+        }
+    };
+    let Some(rule) = rules.get(&req.interact_id2) else {
+        return;
+    };
+    if !prop_interaction_is_supported(rule) {
+        if rule.target_state == PropState::ChestUsed as u32 {
+            tracing::warn!(
+                "Rejecting chest interaction {} until chest reward handling is implemented",
+                req.interact_id2
+            );
+        } else {
+            tracing::warn!(
+                "Rejecting prop interaction {} because item-cost handling is not implemented",
+                req.interact_id2
+            );
+        }
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    }
+    let Some(next_state) = next_prop_state(prop.state, rule) else {
+        return;
+    };
+
+    let floor_id = session.current_scene_floor;
+    let Some(player) = session.json_data.get_mut() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    let previous_state = player
+        .scene_prop_states
+        .get(&floor_id)
+        .and_then(|groups| groups.get(&prop.group_id))
+        .and_then(|props| props.get(&prop.inst_id))
+        .copied();
+    player
+        .scene_prop_states
+        .entry(floor_id)
+        .or_default()
+        .entry(prop.group_id)
+        .or_default()
+        .insert(prop.inst_id, next_state);
+    if let Err(error) = player.save_persistent_checked().await {
+        let remove_group = if let Some(groups) = player.scene_prop_states.get_mut(&floor_id) {
+            if let Some(props) = groups.get_mut(&prop.group_id) {
+                if let Some(previous_state) = previous_state {
+                    props.insert(prop.inst_id, previous_state);
+                } else {
+                    props.remove(&prop.inst_id);
+                }
+                props.is_empty()
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        if remove_group {
+            if let Some(groups) = player.scene_prop_states.get_mut(&floor_id) {
+                groups.remove(&prop.group_id);
+            }
+        }
+        if player
+            .scene_prop_states
+            .get(&floor_id)
+            .is_some_and(|groups| groups.is_empty())
+        {
+            player.scene_prop_states.remove(&floor_id);
+        }
+        tracing::error!("Unable to persist prop interaction: {error:#}");
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    }
+
+    if let Some(live_prop) = session.scene_prop_entities.get_mut(&req.prop_entity_id) {
+        live_prop.state = next_state;
+    }
+    let entity = SceneEntityInfo {
+        entity_id: req.prop_entity_id,
+        group_id: prop.group_id,
+        inst_id: prop.inst_id,
+        motion: Some(prop.motion),
+        entity: Some(Entity::Prop(ScenePropInfo {
+            prop_id: prop.prop_id,
+            prop_state: next_state,
+            ..Default::default()
+        })),
+    };
+    if let Err(error) = session
+        .send(SceneGroupRefreshScNotify {
+            group_refresh_list: vec![GroupRefreshInfo {
+                group_id: prop.group_id,
+                refresh_type: SceneGroupRefreshType::Loaded.into(),
+                refresh_entity: vec![SceneEntityRefreshInfo {
+                    refresh_type: Some(scene_entity_refresh_info::RefreshType::AddEntity(entity)),
+                }],
+                ..Default::default()
+            }],
+            floor_id,
+            dimension_id: 0,
+        })
+        .await
+    {
+        tracing::error!("Unable to notify prop interaction: {error:#}");
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    }
+
+    res.prop_state = next_state;
 }
 
 pub async fn on_enter_section_cs_req(
@@ -87,15 +298,14 @@ pub async fn on_enter_section_cs_req(
     let entry_id = player.scene.entry_id;
     let plane_id = player.scene.plane_id;
     let floor_id = player.scene.floor_id;
-    let Some(scene) = GAME_RES
-        .level_output_configs
-        .get(&entry_id)
-        .and_then(|scenes| scenes.get(&format!("P{plane_id}_F{floor_id}")))
-    else {
-        session.pending_spawned_monsters = false;
-        return;
+    let scene = match load_main_scene_config(entry_id) {
+        Ok(scene) => scene,
+        Err(error) => {
+            tracing::error!("Unable to load scene entry {entry_id} from main game data: {error:#}");
+            session.pending_spawned_monsters = false;
+            return;
+        }
     };
-
     let mut next_inst_id = scene
         .scenes
         .values()
@@ -203,41 +413,22 @@ pub async fn on_get_scene_map_info_cs_req(
             ..Default::default()
         };
 
-        let floor_configs = GAME_RES
-            .map_default_entrance_map
-            .get(&floor_id)
-            .and_then(|v| {
-                GAME_RES
-                    .level_output_configs
-                    .get(v)
-                    .and_then(|v| v.iter().next())
-            })
-            .or_else(|| {
-                GAME_RES
-                    .level_output_configs
-                    .iter()
-                    .filter_map(|(entry_id, entries)| {
-                        entries.iter().find_map(|(name, config)| {
-                            name.rsplit_once("_F")
-                                .and_then(|(_, id)| id.parse::<u32>().ok())
-                                .filter(|id| *id == floor_id)
-                                .map(|_| (*entry_id, name, config))
-                        })
-                    })
-                    .min_by_key(|(entry_id, _, config)| (!config.is_entered_scene_info, *entry_id))
-                    .map(|(_, name, config)| (name, config))
-            })
-            .or_else(|| {
-                ENDGAME_SCENE_CONFIG.iter().find_map(|(_, floors)| {
-                    floors.iter().find(|(name, _)| {
-                        name.rsplit_once("_F")
-                            .and_then(|(_, id)| id.parse::<u32>().ok())
-                            == Some(floor_id)
-                    })
+        let floor_entry = MAP_ENTRANCE_CONFIG
+            .values()
+            .filter(|entry| entry.floor_id == floor_id)
+            .map(|entry| entry.id)
+            .min();
+        let floor_config = floor_entry.and_then(|entry_id| {
+            load_main_scene_config(entry_id)
+                .map_err(|error| {
+                    tracing::warn!(
+                        "Unable to load map data for floor {floor_id} using entry {entry_id}: {error:#}"
+                    );
                 })
-            });
+                .ok()
+        });
 
-        if let Some((_, floor_config)) = floor_configs {
+        if let Some(floor_config) = floor_config {
             for (group_id, group) in floor_config.scenes.iter() {
                 map_info.group_list.push(MapInfoGroup {
                     group_id: *group_id,
@@ -322,24 +513,27 @@ pub async fn on_get_entered_scene_cs_req(
     _req: &GetEnteredSceneCsReq,
     res: &mut GetEnteredSceneScRsp,
 ) {
-    res.entered_scene_info_list = GAME_RES
-        .level_output_configs
-        .iter()
-        .flat_map(|(_, v)| {
-            v.iter()
-                .filter(|(_, v)| v.is_entered_scene_info)
-                .map(|(k, _)| {
-                    let split: Vec<_> = k.split("_").collect();
-                    let plane_id = &split[0][1..];
-                    let floor_id = &split[1][1..];
-                    EnteredSceneInfo {
-                        floor_id: floor_id.parse().unwrap(),
-                        plane_id: plane_id.parse().unwrap(),
-                    }
-                })
-                .collect::<Vec<_>>()
-        })
-        .collect::<Vec<_>>();
+    let data_root = match main_game_data_dir() {
+        Ok(path) => path,
+        Err(error) => {
+            tracing::error!("Unable to list entered scenes from main game data: {error:#}");
+            return;
+        }
+    };
+    let mut entered_scenes = std::collections::BTreeSet::new();
+    for entrance in MAP_ENTRANCE_CONFIG.values() {
+        let floor_path = data_root.join(format!(
+            "Config/LevelOutput/RuntimeFloor/P{}_F{}.json",
+            entrance.plane_id, entrance.floor_id
+        ));
+        if floor_path.is_file() {
+            entered_scenes.insert((entrance.plane_id, entrance.floor_id));
+        }
+    }
+    res.entered_scene_info_list = entered_scenes
+        .into_iter()
+        .map(|(plane_id, floor_id)| EnteredSceneInfo { floor_id, plane_id })
+        .collect();
 }
 
 pub(super) async fn load_scene(
@@ -348,58 +542,22 @@ pub(super) async fn load_scene(
     is_enter_scene: bool,
     teleport_id: Option<u32>,
 ) -> Result<SceneInfo> {
+    session.scene_monster_entities.clear();
+    session.scene_monster_positions.clear();
     let Some(json) = session.json_data.get_mut() else {
         tracing::error!("data is not set!");
         return Err(anyhow::format_err!("data is not set!"));
     };
 
-    let scene_configs = GAME_RES
-        .level_output_configs
-        .get(&entry_id)
-        .or_else(|| ENDGAME_SCENE_CONFIG.get(&entry_id))
-        .ok_or_else(|| {
-            tracing::error!("Map Entrance Not Found {}", entry_id);
-            anyhow::format_err!("Map Entrance Not Found {}", entry_id)
-        })?;
-
-    // Prefer the exact floor declared for the map entry. Some entry IDs point
-    // at a floor whose scene payload is stored under another floor key, so
-    // fall back to a scene payload from the same plane in that case.
-    let current_scene_key = format!("P{}_F{}", json.scene.plane_id, json.scene.floor_id);
-    let entrance = MAP_ENTRANCE_CONFIG.get(&entry_id);
-    let metadata_scene = entrance.and_then(|map| {
-        let exact_key = format!("P{}_F{}", map.plane_id, map.floor_id);
-        scene_configs.get_key_value(&exact_key).or_else(|| {
-            let plane_prefix = format!("P{}_F", map.plane_id);
-            scene_configs
-                .iter()
-                .filter(|(name, _)| name.starts_with(&plane_prefix))
-                .min_by_key(|(name, _)| *name)
-        })
-    });
-    let current_floor = (entry_id == json.scene.entry_id)
-        .then(|| scene_configs.get_key_value(&current_scene_key))
-        .flatten();
-    let (name, scene) = current_floor
-        .or(metadata_scene)
-        .map(|(name, scene)| (name.as_str(), scene))
-        .or_else(|| {
-            scene_configs
-                .iter()
-                .min_by_key(|(name, _)| *name)
-                .map(|(name, scene)| (name.as_str(), scene))
-        })
-        .ok_or_else(|| {
-            tracing::error!("No scene floors found for entry {}", entry_id);
-            anyhow::format_err!("No scene floors found for entry {}", entry_id)
-        })?;
-
-    let split: Vec<_> = name.split("_").collect();
-    let config_plane_id = split[0][1..].parse::<u32>()?;
-    let config_floor_id = split[1][1..].parse::<u32>()?;
-    let (plane_id, floor_id) = entrance
-        .map(|map| (map.plane_id, map.floor_id))
-        .unwrap_or((config_plane_id, config_floor_id));
+    let entrance = MAP_ENTRANCE_CONFIG.get(&entry_id).ok_or_else(|| {
+        tracing::error!("Map Entrance Not Found {}", entry_id);
+        anyhow::format_err!("Map Entrance Not Found {}", entry_id)
+    })?;
+    let scene = load_main_scene_config(entry_id).map_err(|error| {
+        tracing::error!("Unable to load scene entry {entry_id} from main game data: {error:#}");
+        error
+    })?;
+    let (plane_id, floor_id) = (entrance.plane_id, entrance.floor_id);
 
     let mut json_pos = json.position.clone();
     if let Some(teleport_id) = teleport_id {
@@ -425,10 +583,11 @@ pub(super) async fn load_scene(
     }
 
     let mut scene_info = SceneInfo {
+        client_pos_version: SCENE_CLIENT_POS_VERSION,
         floor_id,
         plane_id,
         entry_id,
-        game_mode_type: scene.plane_type,
+        game_mode_type: scene_game_mode_type(scene.plane_type),
         leader_entity_id: 1,
         world_id: if scene.world_id == 100 {
             501
@@ -483,12 +642,16 @@ pub(super) async fn load_scene(
     };
 
     let mut loaded_npc: Vec<u32> = vec![];
+    let mut loaded_prop_entities = HashMap::new();
+    let mut loaded_monster_entities = HashMap::new();
+    let mut loaded_monster_positions = HashMap::new();
     let mut prop_entity_id = 1_000;
     let mut npc_entity_id = 20_000;
     let mut monster_entity_id = 30_000;
 
     for (group_id, group) in &scene.scenes {
         let mut group_info = SceneEntityGroupInfo {
+            state: scene_group_initial_state(group.has_state_transitions),
             group_id: *group_id,
             ..Default::default()
         };
@@ -496,6 +659,13 @@ pub(super) async fn load_scene(
         // Load Props
         for prop in &group.props {
             prop_entity_id += 1;
+            let prop_state = json
+                .scene_prop_states
+                .get(&floor_id)
+                .and_then(|groups| groups.get(&prop.group_id))
+                .and_then(|props| props.get(&prop.inst_id))
+                .copied()
+                .unwrap_or(prop.prop_state);
 
             let prop_position = Position {
                 x: (prop.pos.x),
@@ -503,13 +673,14 @@ pub(super) async fn load_scene(
                 z: (prop.pos.z),
                 rot_y: (prop.rot.y),
             };
+            let prop_motion: MotionInfo = (&prop_position).into();
 
             let entity_info = SceneEntityInfo {
                 inst_id: prop.inst_id,
                 group_id: prop.group_id,
-                motion: Some(prop_position.into()),
+                motion: Some(prop_motion.clone()),
                 entity: Some(Entity::Prop(ScenePropInfo {
-                    prop_state: prop.prop_state,
+                    prop_state,
                     prop_id: prop.prop_id,
                     ..Default::default()
                 })),
@@ -517,6 +688,16 @@ pub(super) async fn load_scene(
             };
 
             group_info.entity_list.push(entity_info);
+            loaded_prop_entities.insert(
+                prop_entity_id,
+                ScenePropEntity {
+                    group_id: prop.group_id,
+                    inst_id: prop.inst_id,
+                    prop_id: prop.prop_id,
+                    state: prop_state,
+                    motion: prop_motion,
+                },
+            );
         }
 
         // Load NPCs
@@ -569,10 +750,14 @@ pub(super) async fn load_scene(
                 inst_id: monster.inst_id,
                 group_id: monster.group_id,
                 entity_id: monster_entity_id,
-                motion: Some(monster_position.into()),
+                motion: Some((&monster_position).into()),
                 entity: Some(Entity::NpcMonster(npc_monster)),
             };
 
+            if monster.monster_id != 0 {
+                loaded_monster_entities.insert(monster_entity_id, monster.monster_id);
+                loaded_monster_positions.insert(monster_entity_id, monster_position);
+            }
             group_info.entity_list.push(info);
         }
 
@@ -637,5 +822,69 @@ pub(super) async fn load_scene(
             .await?;
     }
 
+    session.current_scene_floor = floor_id;
+    session.scene_prop_entities = loaded_prop_entities;
+    session.scene_monster_entities = loaded_monster_entities;
+    session.scene_monster_positions = loaded_monster_positions;
+
     Ok(scene_info)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maze_planes_use_adventure_mode_and_challenge_planes_keep_challenge_mode() {
+        assert_eq!(
+            scene_game_mode_type(PlaneType::Maze as u32),
+            1,
+            "MazePlane.PlaneType is not SceneInfo.GameModeType"
+        );
+        assert_eq!(
+            scene_game_mode_type(PlaneType::Challenge as u32),
+            4
+        );
+    }
+
+    #[test]
+    fn scene_groups_without_state_transitions_start_active() {
+        assert_eq!(scene_group_initial_state(false), 1);
+        assert_eq!(scene_group_initial_state(true), 0);
+    }
+
+    #[test]
+    fn unlock_teleports_include_requested_entries_and_map_teleports() {
+        let teleport_ids = get_unlock_teleport_ids(&[100000104]);
+
+        assert!(teleport_ids.contains(&100000104));
+        assert!(teleport_ids.contains(&2240));
+        assert!(teleport_ids.contains(&2243));
+    }
+
+    #[test]
+    fn prop_interactions_require_matching_state_and_allow_chest_reveal() {
+        let rules = PROP_INTERACTION_CONFIG
+            .as_ref()
+            .expect("4.8.51 InteractConfig should load");
+        let open = rules.get(&1010).expect("open interaction should exist");
+        assert_eq!(next_prop_state(PropState::Closed as u32, open), Some(1));
+        assert_eq!(next_prop_state(PropState::Locked as u32, open), None);
+
+        let reveal = rules
+            .get(&120120)
+            .expect("chest reveal interaction should exist");
+        assert_eq!(
+            next_prop_state(PropState::Hidden as u32, reveal),
+            Some(PropState::ChestClosed as u32)
+        );
+
+        assert!(prop_interaction_is_supported(open));
+        assert!(!prop_interaction_is_supported(
+            rules.get(&3011).expect("costed interaction should exist")
+        ));
+        assert!(!prop_interaction_is_supported(
+            rules.get(&112131).expect("chest interaction should exist")
+        ));
+    }
 }

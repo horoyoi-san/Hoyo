@@ -1,0 +1,146 @@
+{
+  "GroupConfigName": "FollowUnit",
+  "ConfigEntityPath": "Config/ConfigEntity/SummonUnit/SummonUnit_Simple_Entity.json",
+  "ResidentEffects": [
+    {
+      "$type": "RPG.GameCore.TriggerEffect",
+      "EffectPath": "Effects/Eff_Prefab/Eff_Avatar/Eff_FireflyA_00/Eff_Avatar_FireflyA_00_MazeSkill02_04.prefab",
+      "PositionOffset": {
+        "X": 0,
+        "Y": 1,
+        "Z": 0
+      },
+      "Scale": {
+        "X": 1,
+        "Y": 1,
+        "Z": 1
+      },
+      "ForceSimulateImmediately": false,
+      "PositionOffsetDeltaY": {
+        "IsDynamic": false,
+        "FixedValue": {
+          "Value": 1
+        }
+      }
+    }
+  ],
+  "AttachPoint": "Root",
+  "OnCreate": [],
+  "OnDestroy": [],
+  "OnBeReplaced": [
+    {
+      "$type": "RPG.GameCore.RemoveMazeBuff",
+      "TargetType": {
+        "$type": "RPG.GameCore.TargetAlias",
+        "Alias": "CasterSummoner"
+      },
+      "ID": 160101
+    }
+  ],
+  "AnimConfig": {
+    "MaxWalkAnimSpeedRatio": 2,
+    "MaxRunAnimSpeedRatio": 3,
+    "ReferenceWalkSpeed": 10,
+    "ReferenceRunSpeed": 20,
+    "DisableAnimEventLayers": [
+      "Riboon Layer"
+    ],
+    "OverrideMovementStepToGroundCurveName": "StepToGroundCurve_SummonUnit_GroundSmall"
+  },
+  "TriggerConfig": {
+    "CustomTriggers": [
+      {
+        "TriggerName": "HitNpcMonsterTrigger",
+        "Radius": {
+          "IsDynamic": false,
+          "FixedValue": {
+            "Value": 1
+          }
+        },
+        "CenterOffset": {
+          "X": 0,
+          "Y": 1,
+          "Z": 0
+        },
+        "UseVerticalBound": true,
+        "NeedRaycast": true,
+        "TargetTypes": [
+          "NPCMonster"
+        ],
+        "OnTriggerEnter": [
+          {
+            "$type": "RPG.GameCore.AddMazeBuff",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "TaskActionTarget"
+            },
+            "ID": 141502,
+            "LifeTime": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 500
+              }
+            }
+          },
+          {
+            "$type": "RPG.GameCore.AdventureTriggerTargetAbility",
+            "SkillType": "CustomSkill",
+            "AbilityName": "SummonUnit_FireflyA_00_MazeSkill_Attack"
+          }
+        ],
+        "OnTriggerExit": [
+          {
+            "$type": "RPG.GameCore.RefreshMazeBuffTime",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetAlias",
+              "Alias": "TaskActionTarget"
+            },
+            "ID": 141502,
+            "LifeTime": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 1
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "MoveConfig": {
+    "NavTurnSpeed": 270,
+    "NavTurnBackTurnSpeed": 540,
+    "AdvAIControllerConfig": {
+      "HasTurn": false,
+      "NavMeshAgentNavigationConfig": {}
+    }
+  },
+  "AIConfig": {
+    "AIFile": "Config/ConfigAI/Adventure/SummonUnit/ST_SummonUnit_FireflyA_00.json",
+    "AdvAIConfig": {
+      "MinWalkScale": 0.7,
+      "MaxWalkScale": 2,
+      "MinRunScale": 0.65,
+      "MaxRunScale": 3
+    }
+  },
+  "SkillConfig": {
+    "SkillList": [
+      {
+        "Name": "MazeSkill",
+        "CanCastWithoutTarget": true,
+        "AdventureSkillType": "CustomSkill",
+        "TargetInfo": {
+          "TargetType": "EnemySelect"
+        },
+        "EntryAbility": "SummonUnit_FireflyA_00_MazeSkill_Attack",
+        "CustomSkillAnimStates": [
+          "MazeSkill"
+        ]
+      }
+    ],
+    "AbilityList": [
+      "SummonUnit_FireflyA_00_MazeSkill_Attack"
+    ]
+  }
+}

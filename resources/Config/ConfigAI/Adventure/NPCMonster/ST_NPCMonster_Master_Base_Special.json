@@ -1,0 +1,292 @@
+{
+  "AIName": "ST_NPCMonster_Master_Base",
+  "VariableList": [],
+  "GlobalVariableList": [],
+  "DecisionList": [],
+  "TransitionTable": [],
+  "RootState": {
+    "Name": "Root",
+    "TaskList": [],
+    "TransitionList": [],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "AbnormalLayer",
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "ControlledState",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ByAny",
+              "PredicateList": [
+                {
+                  "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                  "States": [
+                    "HangUp",
+                    "Confine"
+                  ]
+                },
+                {
+                  "$type": "RPG.GameCore.ST_ByOnHit"
+                },
+                {
+                  "$type": "RPG.GameCore.ByAnd",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                      "VarName": "Int_StateMemory",
+                      "CompareType": "GreaterEqual",
+                      "CompareValue": 200
+                    },
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                      "VarName": "Int_StateMemory",
+                      "CompareType": "LessEqual",
+                      "CompareValue": 299
+                    }
+                  ]
+                }
+              ]
+            },
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeSubTreeConfig",
+                "Name": "Ctrl_HangUp",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAny",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                      "States": [
+                        "HangUp"
+                      ]
+                    },
+                    {
+                      "$type": "RPG.GameCore.ST_ByOnHit"
+                    }
+                  ]
+                },
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToType": "TreeSucceed",
+                    "BoolVariableList": [],
+                    "FloatVariableList": []
+                  }
+                ],
+                "FilePath": "Config/ConfigAI/Adventure/NPCMonster/ST_NPCMonster_Sub_Controlled.json"
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "Ctrl_Confine",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.ByAny",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                      "States": [
+                        "Confine"
+                      ]
+                    },
+                    {
+                      "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                      "VarName": "Int_StateMemory",
+                      "CompareType": "Equal",
+                      "CompareValue": 201
+                    }
+                  ]
+                },
+                "TaskList": [
+                  {
+                    "$type": "JONPGIKCGBM",
+                    "CLJEBKODGHK": true,
+                    "PFDLMJILKBK": "Int_StateMemory",
+                    "HIDPIGLKPFB": 201
+                  }
+                ],
+                "SubStateList": [
+                  {
+                    "$type": "RPG.GameCore.StateTreeSubTreeConfig",
+                    "Name": "Ctrl_Confine_Sub",
+                    "TransitionList": [
+                      {
+                        "TransitionToState": "SpecialExitCombatState",
+                        "BoolVariableList": [],
+                        "FloatVariableList": [
+                          {
+                            "VariableName": "Int_StateMemory",
+                            "Value": 901
+                          }
+                        ]
+                      }
+                    ],
+                    "FilePath": "Config/ConfigAI/Adventure/NPCMonster/ST_NPCMonster_Sub_Confine.json",
+                    "OverrideVariableList": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "NormalLayer",
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToType": "TreeFail",
+            "Condition": {
+              "$type": "RPG.GameCore.ByAny",
+              "PredicateList": [
+                {
+                  "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                  "States": [
+                    "HangUp",
+                    "Confine"
+                  ]
+                },
+                {
+                  "$type": "RPG.GameCore.ST_ByOnHit"
+                }
+              ]
+            },
+            "BoolVariableList": [],
+            "FloatVariableList": []
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "HangUpState",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByAIHangUp"
+            },
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_HangUpByLevel"
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_OverrideVision",
+                "VisionSetName": "DefaultVision",
+                "Visions": []
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "SystemicState",
+                "Condition": {
+                  "$type": "RPG.GameCore.ST_ByAIHangUp",
+                  "Inverse": true
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              },
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "ControlledState",
+                "Condition": {
+                  "$type": "RPG.GameCore.ByAny",
+                  "PredicateList": [
+                    {
+                      "$type": "RPG.GameCore.ST_ByOnHit"
+                    },
+                    {
+                      "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                      "States": [
+                        "HangUp"
+                      ]
+                    }
+                  ]
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "SystemicLayer",
+            "TransitionList": [
+              {
+                "Trigger": "OnTick",
+                "TransitionToState": "HangUpState",
+                "Condition": {
+                  "$type": "RPG.GameCore.ST_ByAIHangUp"
+                },
+                "BoolVariableList": [],
+                "FloatVariableList": []
+              }
+            ],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "AIStrategyState",
+                "TransitionList": [],
+                "SubStateList": [
+                  {
+                    "$type": "RPG.GameCore.StateTreeSubTreeConfig",
+                    "Name": "AIStrategyState301",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ByAnd",
+                      "PredicateList": [
+                        {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "Int_AIStrategy",
+                          "CompareType": "Equal",
+                          "CompareValue": 301
+                        }
+                      ]
+                    },
+                    "TransitionList": [],
+                    "FilePath": "Config/ConfigAI/Adventure/NPCMonster/NPCMonster_XP_Minion04/ST_NPCMonster_XP_Minion04_Sub.json"
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeSubTreeConfig",
+                    "Name": "AIStrategyState302",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ByAnd",
+                      "PredicateList": [
+                        {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "Int_AIStrategy",
+                          "CompareType": "Equal",
+                          "CompareValue": 302
+                        }
+                      ]
+                    },
+                    "TransitionList": [],
+                    "FilePath": "Config/ConfigAI/Adventure/NPCMonster/NPCMonster_XP_Minion04/ST_NPCMonster_XP_Minion04_Sub.json"
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeSubTreeConfig",
+                    "Name": "AIStrategyState303",
+                    "EnterCondition": {
+                      "$type": "RPG.GameCore.ByAnd",
+                      "PredicateList": [
+                        {
+                          "$type": "RPG.GameCore.ST_ByCompareVariableFloat",
+                          "VarName": "Int_AIStrategy",
+                          "CompareType": "Equal",
+                          "CompareValue": 303
+                        }
+                      ]
+                    },
+                    "FilePath": "Config/ConfigAI/Adventure/NPCMonster/NPCMonster_Monkey_00/ST_NPCMonster_Monkey_00_Sub.json"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "OnDisable": {
+    "$type": "RPG.GameCore.TaskConfig"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.TaskConfig"
+  }
+}

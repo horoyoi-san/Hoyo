@@ -1,0 +1,126 @@
+{
+  "Blackboard": [
+    {
+      "$type": "RPG.GameCore.BangbooVsChenlingNumberActionBlackboardEntryConfig",
+      "Name": "SubmergeDelay",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+        "Value": {
+          "Value": 0.766667
+        }
+      }
+    },
+    {
+      "$type": "RPG.GameCore.BangbooVsChenlingNumberActionBlackboardEntryConfig",
+      "Name": "UnderwaterDuration",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+        "Value": {
+          "Value": 15
+        }
+      }
+    }
+  ],
+  "Action": {
+    "$type": "RPG.GameCore.BangbooVsChenlingRoutineSequenceConfig",
+    "Routines": [
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+        "TargetSelector": {
+          "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+        },
+        "AnimationCue": "Submerge"
+      },
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingPlayAudioActionConfig",
+        "Events": [
+          "Ev_sfx_Bangboo_Sharkboo_Ani_QTE"
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingWaitRoutineConfig",
+        "Duration": {
+          "$type": "RPG.GameCore.BangbooVsChenlingActionBlackboardValueProviderConfig",
+          "Name": "SubmergeDelay"
+        }
+      },
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingPlayEffectActionConfig",
+        "TargetSelector": {
+          "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+        },
+        "Effect": {
+          "EffectPath": "Effects/Eff_Prefab/Eff_ActivityProp/Eff_ActivityBangboo/Eff_Bangboo_Sharkboo_Diving.prefab"
+        }
+      },
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingWaitRoutineConfig",
+        "Duration": {
+          "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+          "Value": {
+            "Value": 0.08
+          }
+        }
+      },
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingSetUnitPersistentEffectActionConfig",
+        "TargetSelector": {
+          "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+        },
+        "EffectKey": "ChenlingSplash",
+        "Active": false
+      },
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingSetUnitVisibleActionConfig",
+        "TargetSelector": {
+          "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+        },
+        "Visible": false
+      },
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingAddStatusActionConfig",
+        "TargetSelector": {
+          "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+        },
+        "Status": {
+          "Type": "Untargetable",
+          "Value": {
+            "$type": "RPG.GameCore.BangbooVsChenlingActionBlackboardValueProviderConfig",
+            "Name": "UnderwaterDuration"
+          }
+        }
+      },
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingAddStatusActionConfig",
+        "TargetSelector": {
+          "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+        },
+        "Status": {
+          "Type": "Invulnerable",
+          "Value": {
+            "$type": "RPG.GameCore.BangbooVsChenlingActionBlackboardValueProviderConfig",
+            "Name": "UnderwaterDuration"
+          }
+        }
+      },
+      {
+        "$type": "RPG.GameCore.BangbooVsChenlingAttachModifierActionConfig",
+        "TargetSelector": {
+          "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+        },
+        "Modifier": {
+          "$type": "RPG.GameCore.BangbooVsChenlingTimedModifierConfig",
+          "ID": "Boss2_Submerged",
+          "Duration": {
+            "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig"
+          },
+          "OnRemove": {
+            "$type": "RPG.GameCore.BangbooVsChenlingInvokeTemplateActionConfig",
+            "TemplatePath": "Config/Gameplays/LittleGame/BangbooVsChenling/Template/BangbooVsChenling_Template_Boss2_Internal_EmergePresentation.json"
+          }
+        }
+      }
+    ]
+  },
+  "Desc": "行为b：Submerge → 等待 SubmergeDelay → 潜水特效 → 隐身 → 创建 Boss2_Submerged 一次性状态。UnderwaterDuration 为不可选中、无敌的持续秒数，须与主配置水下等待一致；状态自然到期，不支持用负值提前清除。 GroundDuration 为出水后地面停留秒数，默认15秒；由潜水调用点传入并转交内部出水表现，2_2覆盖为10秒。"
+}

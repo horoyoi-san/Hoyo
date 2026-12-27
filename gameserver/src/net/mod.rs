@@ -5,4 +5,4 @@ mod packet;
 mod session;
 
 pub use packet::NetPacket;
-pub use session::PlayerSession;
+pub use session::{PlayerSession, ScenePropEntity};

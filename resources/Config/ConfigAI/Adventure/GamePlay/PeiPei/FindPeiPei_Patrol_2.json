@@ -1,0 +1,158 @@
+{
+  "AIName": "BoomRobot_Monster_Patrol_Loop",
+  "VariableList": [],
+  "DecisionList": [
+    {
+      "$type": "RPG.GameCore.AIDecisionConfig",
+      "ScoreEvaluatorType": "AdventureDefaultDSE",
+      "ConsiderAxisList": [
+        {
+          "$type": "RPG.GameCore.CheckPredicateAxis",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAlertValueInRange",
+            "AlertValueMax": 5
+          },
+          "SuccessScore": {
+            "Value": 1
+          }
+        }
+      ],
+      "DecisionName": "Patrol",
+      "RootTask": {
+        "$type": "RPG.GameCore.SequenceConfig",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.AdvSetNpcVisionsConfig",
+            "VisionsByName": [],
+            "Visions": [
+              {
+                "$type": "RPG.GameCore.VisionConfig",
+                "VisionID": "default01",
+                "DistanceRange": 3,
+                "YawAngleRange": 360,
+                "PitchAngleLimitMin": -30,
+                "PitchAngleLimitMax": 20,
+                "AlertIntervalRightValue": 5,
+                "ExcludeEntityTags": []
+              },
+              {
+                "$type": "RPG.GameCore.VisionConfig",
+                "DistanceRange": 7,
+                "YawAngleRange": 60,
+                "PitchAngleLimitMin": -30,
+                "PitchAngleLimitMax": 30,
+                "AlertIntervalRightValue": 100,
+                "ExcludeEntityTags": []
+              },
+              {
+                "$type": "RPG.GameCore.VisionConfig",
+                "VisionID": "default02",
+                "DistanceRange": 12,
+                "AlertIntervalRightValue": 20,
+                "ExcludeEntityTags": []
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.AdvNPCPatrol",
+            "StayOnWaypoint": true,
+            "StayOnWaypointDuration": 3
+          }
+        ]
+      }
+    },
+    {
+      "$type": "RPG.GameCore.AIDecisionConfig",
+      "ScoreEvaluatorType": "AdventureDefaultDSE",
+      "Weight": {
+        "Value": 2
+      },
+      "ConsiderAxisList": [
+        {
+          "$type": "RPG.GameCore.CheckPredicateAxis",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAlertValueInRange",
+            "AlertValueMin": 5,
+            "AlertValueMax": 25
+          },
+          "SuccessScore": {
+            "Value": 1
+          }
+        }
+      ],
+      "DecisionName": "Guarding",
+      "RootTask": {
+        "$type": "RPG.GameCore.SequenceConfig",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.AdvSetNpcVisionsConfig",
+            "VisionsByName": [],
+            "Visions": [
+              {
+                "$type": "RPG.GameCore.VisionConfig",
+                "VisionID": "default01",
+                "DistanceRange": 5,
+                "AlertIntervalRightValue": 50,
+                "ExcludeEntityTags": []
+              },
+              {
+                "$type": "RPG.GameCore.VisionConfig",
+                "DistanceRange": 12,
+                "AlertIntervalRightValue": 20,
+                "ExcludeEntityTags": []
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.AdvNPCGuarding"
+          }
+        ]
+      }
+    },
+    {
+      "$type": "RPG.GameCore.AIDecisionConfig",
+      "ScoreEvaluatorType": "AdventureDefaultDSE",
+      "Weight": {
+        "Value": 2
+      },
+      "ConsiderAxisList": [
+        {
+          "$type": "RPG.GameCore.CheckPredicateAxis",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAlertValueInRange",
+            "AlertValueMin": 25,
+            "AlertValueMax": 50
+          },
+          "SuccessScore": {
+            "Value": 1
+          }
+        }
+      ],
+      "DecisionName": "Guarding",
+      "RootTask": {
+        "$type": "RPG.GameCore.SequenceConfig",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.TriggerCustomString",
+            "CustomString": {
+              "Value": "PeiPeiWasFound_2"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "OnDisable": {
+    "$type": "RPG.GameCore.AdvNPCIdle"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.AdvSetNpcAlertConfig",
+    "TargetType": {
+      "$type": "RPG.GameCore.TargetFetchAdvNpcEx"
+    },
+    "AlertLimitMax": 45,
+    "AlertGuardLimitMin": 5,
+    "AlertGuardLimitMax": 25,
+    "AlertDeclineSpeed": 5
+  }
+}

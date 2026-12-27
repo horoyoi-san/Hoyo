@@ -1,0 +1,357 @@
+{
+  "OnInitSequece": [
+    {
+      "TaskList": []
+    }
+  ],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+            "Name": "FSV_C002UFOGuideTriggered"
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.AdvSetupCustomTaskTrigger",
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300003
+                ]
+              },
+              "TriggerName": "C002UFOExploreGuideTrigger",
+              "OnEnter": [
+                {
+                  "$type": "RPG.GameCore.TriggerGroupEvent",
+                  "EventName": {
+                    "Value": "C002_UFOExploreGuide_Hit"
+                  }
+                }
+              ],
+              "OnEnterFilter": {
+                "$type": "RPG.GameCore.ByAnd",
+                "PredicateList": [
+                  {
+                    "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                    "Name": "SceneStateByMainMission",
+                    "CompareValue": 1
+                  },
+                  {
+                    "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                    "Name": "FSV_C002UFOGuideTriggered"
+                  }
+                ]
+              },
+              "DisableAfterTriggered": true,
+              "IsOverrideValidGuestConfig": true,
+              "OverridedValidGuestConfig": {
+                "FakePlayer": true
+              }
+            },
+            {
+              "$type": "RPG.GameCore.WaitGroupEvent",
+              "IsLoop": false,
+              "EventName": {
+                "Value": "C002_UFOExploreGuide_Hit"
+              },
+              "OnEvent": [
+                {
+                  "$type": "RPG.GameCore.PredicateTaskList",
+                  "Predicate": {
+                    "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                    "Name": "FSV_C002UFOGuideTriggered"
+                  },
+                  "SuccessTaskList": [
+                    {
+                      "$type": "RPG.GameCore.TutorialTaskUnlock",
+                      "TriggerParam": {
+                        "Value": "Bagua_UFOExplore"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.RequestSetServerGroupPropertyV2",
+                      "GroupID": 83,
+                      "DynamicName": {
+                        "Value": "SGP_C002UFOGuideTriggered"
+                      },
+                      "Value": 1
+                    }
+                  ],
+                  "FailedTaskList": []
+                }
+              ]
+            }
+          ],
+          "FailedTaskList": []
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEventV2",
+          "EventName": {
+            "Value": "Clt_OnFirstSeqFinished"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.TriggerEntityEventV2",
+              "EventName": {
+                "Value": "Clt_TriggerSecondSeq"
+              },
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300002
+                ]
+              }
+            }
+          ],
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300001
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEventV2",
+          "EventName": {
+            "Value": "Clt_OnFirstSeqFinished"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.TriggerEntityEventV2",
+              "EventName": {
+                "Value": "Clt_TriggerSecondSeq"
+              },
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300004
+                ]
+              }
+            }
+          ],
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300003
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Order": 20,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.GenericSwitchCase",
+          "SwitchRef": {
+            "$type": "RPG.GameCore.SwitchRefFloorSavedValue",
+            "Name": {
+              "Value": "FSV_C002FM"
+            }
+          },
+          "Cases": [
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.SetGraphDynamicString",
+                  "Name": "RaidenGameRef",
+                  "TargetSelf": false,
+                  "TargetIDs": [
+                    300003
+                  ],
+                  "Value": {
+                    "Custom": true,
+                    "Key": "C002_RouteFM0"
+                  }
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.SetGraphDynamicString",
+                  "Name": "RaidenGameRef",
+                  "TargetSelf": false,
+                  "TargetIDs": [
+                    300003
+                  ],
+                  "Value": {
+                    "Custom": true,
+                    "Key": "C002_RouteFM1"
+                  }
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.SetGraphDynamicString",
+                  "Name": "RaidenGameRef",
+                  "TargetSelf": false,
+                  "TargetIDs": [
+                    300003
+                  ],
+                  "Value": {
+                    "Custom": true,
+                    "Key": "C002_RouteFM2"
+                  }
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 2
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Order": 20,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitFloorSavedValueChangeV2",
+          "Name": {
+            "Value": "FSV_C002FM"
+          },
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.GenericSwitchCase",
+              "SwitchRef": {
+                "$type": "RPG.GameCore.SwitchRefFloorSavedValue",
+                "Name": {
+                  "Value": "FSV_C002FM"
+                }
+              },
+              "Cases": [
+                {
+                  "$type": "RPG.GameCore.NumberCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.SetGraphDynamicString",
+                      "Name": "RaidenGameRef",
+                      "TargetSelf": false,
+                      "TargetIDs": [
+                        300003
+                      ],
+                      "Value": {
+                        "Custom": true,
+                        "Key": "C002_RouteFM0"
+                      }
+                    }
+                  ],
+                  "Case": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.NumberCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.SetGraphDynamicString",
+                      "Name": "RaidenGameRef",
+                      "TargetSelf": false,
+                      "TargetIDs": [
+                        300003
+                      ],
+                      "Value": {
+                        "Custom": true,
+                        "Key": "C002_RouteFM1"
+                      }
+                    }
+                  ],
+                  "Case": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 1
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.NumberCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.SetGraphDynamicString",
+                      "Name": "RaidenGameRef",
+                      "TargetSelf": false,
+                      "TargetIDs": [
+                        300003
+                      ],
+                      "Value": {
+                        "Custom": true,
+                        "Key": "C002_RouteFM2"
+                      }
+                    }
+                  ],
+                  "Case": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 2
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ValueSource": {
+    "Values": [
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "C002_RouteFM0",
+        "Value": "83,110001,1057"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "C002_RouteFM1",
+        "Value": "83,110001,3"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "C002_RouteFM2",
+        "Value": "83,110001,5430"
+      }
+    ]
+  },
+  "Type": "Group",
+  "EntityEventList": []
+}

@@ -1,0 +1,1066 @@
+{
+  "OnInitSequece": [],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PropStateChangeListenerConfig",
+          "ToState": "Open",
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCheckFloorCustomBool",
+                "Name": {
+                  "Value": "IsIsometricReset"
+                }
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.TriggerEntityEvent",
+                  "EventName": {
+                    "Value": "IsometricSwitch_Enter_Instant"
+                  },
+                  "InstanceID": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                }
+              ],
+              "FailedTaskList": [
+                {
+                  "$type": "RPG.GameCore.TriggerEntityEvent",
+                  "EventName": {
+                    "Value": "IsometricSwitch_Enter"
+                  },
+                  "InstanceID": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.SetFloorCustomBool",
+                  "Name": {
+                    "Value": "IsIsometricReset"
+                  },
+                  "Value": {
+                    "Value": true
+                  }
+                }
+              ]
+            }
+          ],
+          "TargetType": {
+            "$type": "RPG.GameCore.TargetFetchAdvPropEx",
+            "SinglePropKey": {
+              "Custom": true,
+              "Key": "ManagerPropKey"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PropStateChangeListenerConfig",
+          "FromState": "Open",
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCheckFloorCustomBool",
+                "Name": {
+                  "Value": "IsIsometricReset"
+                }
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.TriggerEntityEvent",
+                  "EventName": {
+                    "Value": "IsometricSwitch_Exit_Instant"
+                  },
+                  "InstanceID": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                }
+              ],
+              "FailedTaskList": [
+                {
+                  "$type": "RPG.GameCore.TriggerEntityEvent",
+                  "EventName": {
+                    "Value": "IsometricSwitch_Exit"
+                  },
+                  "InstanceID": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.SetFloorCustomBool",
+                  "Name": {
+                    "Value": "IsIsometricReset"
+                  },
+                  "Value": {
+                    "Value": true
+                  }
+                }
+              ]
+            }
+          ],
+          "TargetType": {
+            "$type": "RPG.GameCore.TargetFetchAdvPropEx",
+            "SinglePropKey": {
+              "Custom": true,
+              "Key": "ManagerPropKey"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "IsometricSwitch_Enter"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1.1
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.SetHudTemplate",
+              "TemplateID": 1006,
+              "EnableTemplate": true
+            },
+            {
+              "$type": "RPG.GameCore.AdventureCameraToOrthographic",
+              "OrethographicSize": {
+                "IsDynamic": true,
+                "PostfixExpr": {
+                  "OpCodes": "AQAR",
+                  "FixedValues": [],
+                  "DynamicHashes": [
+                    1669954678
+                  ]
+                }
+              },
+              "BlendIn": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 3
+                }
+              },
+              "BlendOut": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 3
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.TransitEnvProfile",
+              "Path": {
+                "Value": "Stages/Outputs/Chapter03_DesignerBackup/EnviroProfile/Chap03_CloseView_ADV_MAZ_PenroseCE_Night_01_Varient1.enviroProfile.asset"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0.5
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.ActiveVirtualCamera",
+              "LevelAreaCameraKey": {
+                "Custom": true,
+                "Key": "OrthCameraAnchor"
+              },
+              "WaitBlendFinish": true,
+              "BlendConfig": {
+                "ExportToJson": true,
+                "BlendType": "EaseInOut",
+                "BlendTime": 3
+              },
+              "DynamicParams": {}
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0.2
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.UnLockPlayerControl"
+            },
+            {
+              "$type": "RPG.GameCore.ShowFuncBtn",
+              "PuzzleFunc": "IsometricView"
+            },
+            {
+              "$type": "RPG.GameCore.TriggerCustomString",
+              "CustomString": {
+                "Custom": true,
+                "Key": "OnStartCustomString"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.TriggerCustomString",
+              "CustomString": {
+                "Custom": true,
+                "Key": "TriggerToggleAirWallString"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.TriggerEntityEvent",
+              "EventName": {
+                "Value": "IsometricSwitch_EnableConnector"
+              },
+              "InstanceID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.PropEnableCollider",
+              "OPType": "TriggerOnly",
+              "Enabled": true,
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+              }
+            }
+          ],
+          "InstanceID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "IsometricSwitch_Enter_Instant"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.AdventureCameraToOrthographic",
+              "OrethographicSize": {
+                "IsDynamic": true,
+                "PostfixExpr": {
+                  "OpCodes": "AQAR",
+                  "FixedValues": [],
+                  "DynamicHashes": [
+                    1669954678
+                  ]
+                }
+              },
+              "BlendIn": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              },
+              "BlendOut": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.SetHudTemplate",
+              "TemplateID": 1006,
+              "EnableTemplate": true
+            },
+            {
+              "$type": "RPG.GameCore.TransitEnvProfile",
+              "Path": {
+                "Value": "Stages/Outputs/Chapter03_DesignerBackup/EnviroProfile/Chap03_CloseView_ADV_MAZ_PenroseCE_Night_01_Varient1.enviroProfile.asset"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.ActiveVirtualCamera",
+              "LevelAreaCameraKey": {
+                "Custom": true,
+                "Key": "OrthCameraAnchor"
+              },
+              "BlendConfig": {
+                "ExportToJson": true,
+                "BlendType": "Cut"
+              },
+              "DynamicParams": {},
+              "ImmediatelyRefresh": true
+            },
+            {
+              "$type": "RPG.GameCore.AdventureCameraLookAt",
+              "LookAtTransitionDuration": 0.2,
+              "LockCameraInput": true,
+              "LookAtDuration": 99999,
+              "MaxAngle": 360,
+              "LookAtTargetAreaName": {
+                "Custom": true,
+                "Key": "PreLookAtArea"
+              },
+              "LookAtTargetAnchorName": {
+                "Custom": true,
+                "Key": "PreLookAtAnchor"
+              },
+              "LookAtGroupID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              },
+              "LookAtID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.ShowFuncBtn",
+              "PuzzleFunc": "IsometricView"
+            },
+            {
+              "$type": "RPG.GameCore.TriggerEntityEvent",
+              "EventName": {
+                "Value": "IsometricSwitch_EnableConnector"
+              },
+              "InstanceID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            }
+          ],
+          "InstanceID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "IsometricSwitch_Exit"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.AdvEndIsometric"
+            },
+            {
+              "$type": "RPG.GameCore.SetHudTemplate",
+              "TemplateID": 1006
+            },
+            {
+              "$type": "RPG.GameCore.AdventureCameraToOrthographic",
+              "Reset": true,
+              "OrethographicSize": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 8
+                }
+              },
+              "BlendIn": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 3
+                }
+              },
+              "BlendOut": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 3
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.TransitEnvProfile",
+              "Path": {
+                "Value": "Stages/Outputs/Chapter03_DesignerBackup/EnviroProfile/Chap03_CloseView_ADV_MAZ_PenroseCE_Night_01.enviroProfile.asset"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.ActiveVirtualCamera",
+              "LevelAreaCameraKey": {
+                "Custom": true,
+                "Key": "OrthCameraAnchor"
+              },
+              "IsActive": false,
+              "WaitBlendFinish": true,
+              "BlendConfig": {
+                "ExportToJson": true,
+                "BlendType": "EaseInOut",
+                "BlendTime": 3
+              },
+              "DynamicParams": {}
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0.1
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.UnLockPlayerControl"
+            },
+            {
+              "$type": "RPG.GameCore.ShowFuncBtn",
+              "Show": false,
+              "PuzzleFunc": "IsometricView",
+              "CDDuration": 0
+            },
+            {
+              "$type": "RPG.GameCore.AdventureCameraLookAt",
+              "LookAtTransitionDuration": 1,
+              "MaxAngle": 360,
+              "Reset": true,
+              "LookAtTargetAreaName": {
+                "Custom": true,
+                "Key": "PreLookAtArea"
+              },
+              "LookAtTargetAnchorName": {
+                "Custom": true,
+                "Key": "PreLookAtAnchor"
+              },
+              "LookAtGroupID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              },
+              "LookAtID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.TriggerCustomString",
+              "CustomString": {
+                "Custom": true,
+                "Key": "TriggerToggleAirWallString"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.PropEnableCollider",
+              "OPType": "TriggerOnly",
+              "Enabled": true,
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+              }
+            }
+          ],
+          "InstanceID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "IsometricSwitch_Exit_Instant"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.AdvEndIsometric"
+            },
+            {
+              "$type": "RPG.GameCore.SetHudTemplate",
+              "TemplateID": 1006
+            },
+            {
+              "$type": "RPG.GameCore.AdventureCameraToOrthographic",
+              "Reset": true,
+              "OrethographicSize": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 8
+                }
+              },
+              "BlendIn": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              },
+              "BlendOut": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.TransitEnvProfile",
+              "Path": {
+                "Value": "Stages/Outputs/Chapter03_DesignerBackup/EnviroProfile/Chap03_CloseView_ADV_MAZ_PenroseCE_Night_01.enviroProfile.asset"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.ActiveVirtualCamera",
+              "LevelAreaCameraKey": {
+                "Custom": true,
+                "Key": "OrthCameraAnchor"
+              },
+              "IsActive": false,
+              "BlendConfig": {
+                "ExportToJson": true,
+                "BlendType": "Cut"
+              },
+              "DynamicParams": {}
+            },
+            {
+              "$type": "RPG.GameCore.ShowFuncBtn",
+              "Show": false,
+              "PuzzleFunc": "IsometricView",
+              "CDDuration": 0
+            },
+            {
+              "$type": "RPG.GameCore.AdventureCameraLookAt",
+              "LookAtTransitionDuration": 1,
+              "MaxAngle": 360,
+              "Reset": true,
+              "LookAtTargetAreaName": {
+                "Custom": true,
+                "Key": "PreLookAtArea"
+              },
+              "LookAtTargetAnchorName": {
+                "Custom": true,
+                "Key": "PreLookAtAnchor"
+              },
+              "LookAtGroupID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              },
+              "LookAtID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.TriggerCustomString",
+              "CustomString": {
+                "Custom": true,
+                "Key": "TriggerToggleAirWallString"
+              }
+            }
+          ],
+          "InstanceID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "IsometricSwitch_EnableConnector"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "ConnectorGroup1",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                },
+                "CompareType": "Greater"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.AdvStartIsometric"
+                }
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "ConnectorGroup2",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                },
+                "CompareType": "Greater"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.AdvStartIsometric"
+                }
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "ConnectorGroup3",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                },
+                "CompareType": "Greater"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.AdvStartIsometric"
+                }
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "ConnectorGroup4",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                },
+                "CompareType": "Greater"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.AdvStartIsometric"
+                }
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "ConnectorGroup5",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                },
+                "CompareType": "Greater"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.AdvStartIsometric"
+                }
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "ConnectorGroup6",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                },
+                "CompareType": "Greater"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.AdvStartIsometric"
+                }
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "ConnectorGroup7",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                },
+                "CompareType": "Greater"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.AdvStartIsometric"
+                }
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "ConnectorGroup8",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                },
+                "CompareType": "Greater"
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.AdvStartIsometric"
+                }
+              ]
+            }
+          ],
+          "InstanceID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.LoopWaitTeleportByAnchor"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.LoopWaitTeleportByAnchor"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.LoopWaitTeleportByAnchor"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.LoopWaitTeleportByAnchor"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PropStateExecute",
+          "TargetType": {
+            "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+          },
+          "State": "Open",
+          "Execute": [
+            {
+              "$type": "RPG.GameCore.TriggerEntityEvent",
+              "EventName": {
+                "Value": "IsometricSwitch_Enter_Instant"
+              },
+              "InstanceID": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PropSetupUITrigger",
+          "ButtonCallback": [
+            {
+              "$type": "RPG.GameCore.SelectorConfig",
+              "TaskList": [
+                {
+                  "$type": "RPG.GameCore.PropStateExecute",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.TargetFetchAdvPropEx",
+                    "FetchType": "SinglePropByPropKey",
+                    "SinglePropKey": {
+                      "Custom": true,
+                      "Key": "ManagerPropKey"
+                    }
+                  },
+                  "Execute": [
+                    {
+                      "$type": "RPG.GameCore.PropEnableCollider",
+                      "OPType": "TriggerOnly",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.LockPlayerControl"
+                    },
+                    {
+                      "$type": "RPG.GameCore.AdventureCameraLookAt",
+                      "LookAtTransitionDuration": 1,
+                      "LockCameraInput": true,
+                      "LookAtDuration": 99999,
+                      "MaxAngle": 360,
+                      "LookAtTargetAreaName": {
+                        "Custom": true,
+                        "Key": "PreLookAtArea"
+                      },
+                      "LookAtTargetAnchorName": {
+                        "Custom": true,
+                        "Key": "PreLookAtAnchor"
+                      },
+                      "LookAtGroupID": {
+                        "IsDynamic": false,
+                        "FixedValue": {
+                          "Value": 0
+                        }
+                      },
+                      "LookAtID": {
+                        "IsDynamic": false,
+                        "FixedValue": {
+                          "Value": 0
+                        }
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.SetFloorCustomBool",
+                      "Name": {
+                        "Value": "IsIsometricReset"
+                      },
+                      "Value": {}
+                    },
+                    {
+                      "$type": "RPG.GameCore.PropReqInteract",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      },
+                      "InteractID": {
+                        "IsDynamic": false,
+                        "FixedValue": {
+                          "Value": 1010
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "$type": "RPG.GameCore.PropStateExecute",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.TargetFetchAdvPropEx",
+                    "FetchType": "SinglePropByPropKey",
+                    "SinglePropKey": {
+                      "Custom": true,
+                      "Key": "ManagerPropKey"
+                    }
+                  },
+                  "State": "Open",
+                  "Execute": [
+                    {
+                      "$type": "RPG.GameCore.PropEnableCollider",
+                      "OPType": "TriggerOnly",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.LockPlayerControl"
+                    },
+                    {
+                      "$type": "RPG.GameCore.SetFloorCustomBool",
+                      "Name": {
+                        "Value": "IsIsometricReset"
+                      },
+                      "Value": {}
+                    },
+                    {
+                      "$type": "RPG.GameCore.PropReqInteract",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      },
+                      "InteractID": {
+                        "IsDynamic": false,
+                        "FixedValue": {
+                          "Value": 1100
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "OverrideTargetTypes": [],
+          "TargetType": {
+            "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+          },
+          "HoldButtonConfig": {}
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.LoopWaitServerPropStateChange"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.LoopWaitServerPropStateChange"
+        }
+      ]
+    }
+  ],
+  "ValueSource": {
+    "Values": [
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "PreLookAtArea"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "PreLookAtAnchor"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "OrthCameraAnchor"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "ManagerPropKey"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "OnStartCustomString",
+        "Value": "OnStartCustomString"
+      },
+      {
+        "$type": "RPG.GameCore.SharedFloat",
+        "Key": "OrthSize",
+        "Value": 8
+      },
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "ConnectorGroup1"
+      },
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "ConnectorGroup2"
+      },
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "ConnectorGroup3"
+      },
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "ConnectorGroup4"
+      },
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "AirWallGroup"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "TriggerToggleAirWallString",
+        "Value": "TriggerToggleAirWallString"
+      },
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "ConnectorGroup5"
+      },
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "ConnectorGroup6"
+      },
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "ConnectorGroup7"
+      },
+      {
+        "$type": "RPG.GameCore.SharedInt",
+        "Key": "ConnectorGroup8"
+      }
+    ]
+  }
+}

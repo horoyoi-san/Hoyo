@@ -1,0 +1,819 @@
+{
+  "OnInitSequece": [],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+            "Name": "FSV_C002UFOGuideTriggered"
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.AdvSetupCustomTaskTrigger",
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300001
+                ]
+              },
+              "TriggerName": "C002UFOExploreGuideTrigger",
+              "OnEnter": [
+                {
+                  "$type": "RPG.GameCore.TriggerGroupEvent",
+                  "EventName": {
+                    "Value": "C002_UFOExploreGuide_Hit"
+                  }
+                }
+              ],
+              "OnEnterFilter": {
+                "$type": "RPG.GameCore.ByAnd",
+                "PredicateList": [
+                  {
+                    "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                    "Name": "SceneStateByMainMission",
+                    "CompareValue": 1
+                  },
+                  {
+                    "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                    "Name": "FSV_C002UFOGuideTriggered"
+                  }
+                ]
+              },
+              "DisableAfterTriggered": true,
+              "IsOverrideValidGuestConfig": true,
+              "OverridedValidGuestConfig": {
+                "FakePlayer": true
+              }
+            },
+            {
+              "$type": "RPG.GameCore.WaitGroupEvent",
+              "IsLoop": false,
+              "EventName": {
+                "Value": "C002_UFOExploreGuide_Hit"
+              },
+              "OnEvent": [
+                {
+                  "$type": "RPG.GameCore.PredicateTaskList",
+                  "Predicate": {
+                    "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                    "Name": "FSV_C002UFOGuideTriggered"
+                  },
+                  "SuccessTaskList": [
+                    {
+                      "$type": "RPG.GameCore.TutorialTaskUnlock",
+                      "TriggerParam": {
+                        "Value": "Bagua_UFOExplore"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.RequestSetServerGroupPropertyV2",
+                      "GroupID": 83,
+                      "DynamicName": {
+                        "Value": "SGP_C002UFOGuideTriggered"
+                      },
+                      "Value": 1
+                    }
+                  ],
+                  "FailedTaskList": []
+                }
+              ]
+            }
+          ],
+          "FailedTaskList": []
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.CollectDataConditions",
+          "TaskIDList": [
+            106500338
+          ],
+          "MainMissionIDList": [],
+          "PerformanceIDList": [],
+          "PerformanceIDDsList": [],
+          "CustomValueMainMissionIDList": []
+        },
+        {
+          "$type": "RPG.GameCore.WaitEntityEventV2",
+          "EventName": {
+            "Value": "Clt_OnRideUFOReady"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByAnd",
+                "PredicateList": [
+                  {
+                    "$type": "RPG.GameCore.ByCompareSubMissionState",
+                    "SubMissionID": 106500338,
+                    "SubMissionState": "Started"
+                  },
+                  {
+                    "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                    "Name": "FSV_C002FM",
+                    "CompareValue": 2
+                  },
+                  {
+                    "$type": "RPG.GameCore.ByCompareGroupProperty",
+                    "DynamicName": {
+                      "Value": "GP_FM03LaunchPlayed"
+                    }
+                  }
+                ]
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.SetClientGroupProperty",
+                  "DynamicName": {
+                    "Value": "GP_FM03LaunchPlayed"
+                  },
+                  "Value": 1
+                },
+                {
+                  "$type": "RPG.GameCore.SetHudTemplate",
+                  "TemplateID": 1021,
+                  "EnableTemplate": true
+                },
+                {
+                  "$type": "RPG.GameCore.HideTopPageWithoutAnim"
+                },
+                {
+                  "$type": "RPG.GameCore.SetEntityVisible",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                    "TargetType": "Prop",
+                    "Targets": [
+                      300001,
+                      300002
+                    ]
+                  },
+                  "MuteTriggerWhenInvisible": true
+                },
+                {
+                  "$type": "RPG.GameCore.SetEntityVisible",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                    "TargetType": "Prop",
+                    "Targets": [
+                      300006
+                    ]
+                  },
+                  "Visible": true,
+                  "MuteTriggerWhenInvisible": true,
+                  "SetAudio": true
+                },
+                {
+                  "$type": "RPG.GameCore.TriggerCustomString",
+                  "CustomString": {
+                    "Value": "C002_FM03_TailFlameIdle"
+                  }
+                },
+                {
+                  "$type": "KDCFKMOCHFB",
+                  "HILNFHCPEAD": {
+                    "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                    "TargetType": "Prop",
+                    "Targets": [
+                      300006
+                    ]
+                  },
+                  "BAHLDFMIJFG": {
+                    "Value": "Anchor"
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.ParallelConfig",
+                  "TaskList": [
+                    {
+                      "$type": "RPG.GameCore.SequenceConfig",
+                      "TaskList": [
+                        {
+                          "$type": "RPG.GameCore.AnimSetParameter",
+                          "TargetType": {
+                            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                            "TargetType": "Prop",
+                            "Targets": [
+                              300006
+                            ]
+                          },
+                          "ParameterName": "Lanching",
+                          "ParameterType": "Trigger"
+                        },
+                        {
+                          "$type": "RPG.GameCore.ActiveVirtualCamera",
+                          "AreaName": "LevelArea_P20602_F20602001_G23",
+                          "AnchorName": "CamLaunchEnd",
+                          "BlendConfig": {
+                            "ExportToJson": true,
+                            "BlendType": "Cut",
+                            "CustomCurveData": {}
+                          }
+                        },
+                        {
+                          "$type": "EAIBGNCKIDD",
+                          "MCLLALGABAB": {
+                            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                            "TargetType": "Prop",
+                            "Targets": [
+                              300006
+                            ]
+                          },
+                          "FMHBDAOIDED": "Chap06_Polymer_Anim_C002_FM03_Launching_Lod0",
+                          "FBEHJIEMEBB": "CamRoot/RollRoot/YellRoot/OffsetRoot/Anchor",
+                          "GKFJLCNEOBF": "CamRoot/RollRoot/YellRoot/VCam"
+                        },
+                        {
+                          "$type": "RPG.GameCore.TriggerCustomString",
+                          "CustomString": {
+                            "Value": "C002_FM03_LaunchAnimationEnd"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$type": "RPG.GameCore.SequenceConfig",
+                      "TaskList": [
+                        {
+                          "$type": "RPG.GameCore.PlayMissionTalk",
+                          "SimpleTalkList": [
+                            {
+                              "TalkSentenceID": 160033601
+                            }
+                          ],
+                          "ChangeStyle": true,
+                          "StyleList": [
+                            {
+                              "StyleType": "Communication",
+                              "SpeakerID": "Firefly"
+                            }
+                          ]
+                        },
+                        {
+                          "$type": "RPG.GameCore.WaitSecond",
+                          "WaitTime": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 4
+                            }
+                          }
+                        },
+                        {
+                          "$type": "RPG.GameCore.PlayMissionTalk",
+                          "SimpleTalkList": [
+                            {
+                              "TalkSentenceID": 160033602
+                            }
+                          ],
+                          "ChangeStyle": true,
+                          "StyleList": [
+                            {
+                              "StyleType": "Communication",
+                              "SpeakerID": "Firefly"
+                            }
+                          ]
+                        },
+                        {
+                          "$type": "RPG.GameCore.WaitSecond",
+                          "WaitTime": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 3.5
+                            }
+                          }
+                        },
+                        {
+                          "$type": "RPG.GameCore.PlayMissionTalk",
+                          "SimpleTalkList": [
+                            {
+                              "TalkSentenceID": 160033603
+                            },
+                            {
+                              "TalkSentenceID": 160033604
+                            }
+                          ],
+                          "ChangeStyle": true,
+                          "StyleList": [
+                            {
+                              "StyleType": "Communication",
+                              "SpeakerID": "Firefly"
+                            },
+                            {
+                              "StyleType": "Communication",
+                              "SpeakerID": "Firefly"
+                            }
+                          ]
+                        },
+                        {
+                          "$type": "RPG.GameCore.WaitSecond",
+                          "WaitTime": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 6.3
+                            }
+                          }
+                        },
+                        {
+                          "$type": "RPG.GameCore.PlayMissionTalk",
+                          "SimpleTalkList": [
+                            {
+                              "TalkSentenceID": 160033605
+                            }
+                          ],
+                          "ChangeStyle": true,
+                          "StyleList": [
+                            {
+                              "StyleType": "Communication",
+                              "SpeakerID": "Firefly"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "$type": "RPG.GameCore.ParallelSelectorConfig",
+                      "TaskList": [
+                        {
+                          "$type": "RPG.GameCore.WaitCustomString",
+                          "CustomString": {
+                            "Value": "C002_FM03_LaunchAnimationEnd"
+                          }
+                        },
+                        {
+                          "$type": "RPG.GameCore.SequenceConfig",
+                          "TaskList": [
+                            {
+                              "$type": "RPG.GameCore.WaitPropAnimState",
+                              "TargetType": {
+                                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                                "TargetType": "Prop",
+                                "Targets": [
+                                  300006
+                                ]
+                              },
+                              "AnimState": "Chap06_Polymer_Anim_C002_FM03_Launching_Lod0",
+                              "NormalizedTime": {
+                                "IsDynamic": false,
+                                "FixedValue": {
+                                  "Value": 0.9
+                                }
+                              },
+                              "ForwardCallback": [
+                                {
+                                  "$type": "RPG.GameCore.TriggerCustomString",
+                                  "CustomString": {
+                                    "Value": "C002_FM03_TailFlameMin"
+                                  }
+                                }
+                              ],
+                              "IsLoop": false
+                            },
+                            {
+                              "$type": "RPG.GameCore.WaitPropAnimState",
+                              "TargetType": {
+                                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                                "TargetType": "Prop",
+                                "Targets": [
+                                  300006
+                                ]
+                              },
+                              "AnimState": "Chap06_Polymer_Anim_C002_FM03_Launching_Lod0",
+                              "NormalizedTime": {
+                                "IsDynamic": false,
+                                "FixedValue": {
+                                  "Value": 0.921875
+                                }
+                              },
+                              "ForwardCallback": [
+                                {
+                                  "$type": "RPG.GameCore.TriggerCustomString",
+                                  "CustomString": {
+                                    "Value": "C002_FM03_TailFlameMax"
+                                  }
+                                }
+                              ],
+                              "IsLoop": false
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "$type": "RPG.GameCore.HideTopPageWithoutAnim",
+                  "Hide": true
+                },
+                {
+                  "$type": "RPG.GameCore.SetHudTemplate",
+                  "TemplateID": 1021
+                },
+                {
+                  "$type": "DGBKDCJDAIF",
+                  "GNEAELOEHGG": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 5
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.ActiveVirtualCamera",
+                  "AreaName": "LevelArea_P20602_F20602001_G23",
+                  "AnchorName": "CamLaunchEnd",
+                  "IsActive": false,
+                  "BlendConfig": {
+                    "ExportToJson": true,
+                    "BlendType": "Cut",
+                    "CustomCurveData": {}
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.WaitSecond",
+                  "WaitTime": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 1.5
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.SetEntityVisible",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                    "TargetType": "Prop",
+                    "Targets": [
+                      300006
+                    ]
+                  },
+                  "MuteTriggerWhenInvisible": true,
+                  "SetAudio": true
+                },
+                {
+                  "$type": "RPG.GameCore.SetEntityVisible",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                    "TargetType": "Prop",
+                    "Targets": [
+                      300001,
+                      300002
+                    ]
+                  },
+                  "Visible": true,
+                  "MuteTriggerWhenInvisible": true
+                }
+              ],
+              "FailedTaskList": [
+                {
+                  "$type": "RPG.GameCore.TriggerEntityEventV2",
+                  "EventName": {
+                    "Value": "Clt_ContinueFirstSeq"
+                  },
+                  "TargetType": {
+                    "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                    "TargetType": "Prop",
+                    "Targets": [
+                      300001
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300001
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEventV2",
+          "EventName": {
+            "Value": "Clt_OnFirstSeqFinished"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.TriggerEntityEventV2",
+              "EventName": {
+                "Value": "Clt_TriggerSecondSeq"
+              },
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300002
+                ]
+              }
+            }
+          ],
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300001
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEventV2",
+          "EventName": {
+            "Value": "Clt_OnFirstSeqFinished"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.TriggerEntityEventV2",
+              "EventName": {
+                "Value": "Clt_TriggerSecondSeq"
+              },
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300004
+                ]
+              }
+            }
+          ],
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300003
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Order": 20,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.GenericSwitchCase",
+          "SwitchRef": {
+            "$type": "RPG.GameCore.SwitchRefFloorSavedValue",
+            "Name": {
+              "Value": "FSV_C002FM"
+            }
+          },
+          "Cases": [
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.SetGraphDynamicString",
+                  "Name": "RaidenGameRef",
+                  "TargetSelf": false,
+                  "TargetIDs": [
+                    300001
+                  ],
+                  "Value": {
+                    "Value": "83,110001,1065"
+                  }
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.SetGraphDynamicString",
+                  "Name": "RaidenGameRef",
+                  "TargetSelf": false,
+                  "TargetIDs": [
+                    300001
+                  ],
+                  "Value": {
+                    "Value": "83,110001,5429"
+                  }
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.SetGraphDynamicString",
+                  "Name": "RaidenGameRef",
+                  "TargetSelf": false,
+                  "TargetIDs": [
+                    300001
+                  ],
+                  "Value": {
+                    "Value": "83,110001,53"
+                  }
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 2
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Order": 20,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitFloorSavedValueChange",
+          "Name": "FSV_C002FM",
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.GenericSwitchCase",
+              "SwitchRef": {
+                "$type": "RPG.GameCore.SwitchRefFloorSavedValue",
+                "Name": {
+                  "Value": "FSV_C002FM"
+                }
+              },
+              "Cases": [
+                {
+                  "$type": "RPG.GameCore.NumberCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.SetGraphDynamicString",
+                      "Name": "RaidenGameRef",
+                      "TargetSelf": false,
+                      "TargetIDs": [
+                        300001
+                      ],
+                      "Value": {
+                        "Value": "83,110001,1065"
+                      }
+                    }
+                  ],
+                  "Case": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.NumberCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.SetGraphDynamicString",
+                      "Name": "RaidenGameRef",
+                      "TargetSelf": false,
+                      "TargetIDs": [
+                        300001
+                      ],
+                      "Value": {
+                        "Value": "83,110001,5429"
+                      }
+                    }
+                  ],
+                  "Case": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 1
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.NumberCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.SetGraphDynamicString",
+                      "Name": "RaidenGameRef",
+                      "TargetSelf": false,
+                      "TargetIDs": [
+                        300001
+                      ],
+                      "Value": {
+                        "Value": "83,110001,53"
+                      }
+                    }
+                  ],
+                  "Case": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 2
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.SetEntityVisible",
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300006
+                ]
+              },
+              "MuteTriggerWhenInvisible": true,
+              "SetAudio": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.GenericSwitchCase",
+          "SwitchRef": {
+            "$type": "RPG.GameCore.SwitchRefFloorSavedValue",
+            "Name": {
+              "Value": "FSV_C002C01FrontUFOUnlocked"
+            }
+          },
+          "Cases": [
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.ChangePropState"
+                },
+                {
+                  "$type": "RPG.GameCore.ChangePropState"
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.ChangePropState"
+                },
+                {
+                  "$type": "RPG.GameCore.ChangePropState"
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.LoopWaitServerFloorSavedValueChange"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.SetEntityVisible",
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300006
+            ]
+          },
+          "MuteTriggerWhenInvisible": true,
+          "SetAudio": true
+        }
+      ]
+    }
+  ],
+  "Type": "Group",
+  "EntityEventList": []
+}

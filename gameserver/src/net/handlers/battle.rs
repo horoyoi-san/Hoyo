@@ -5,10 +5,11 @@ use rand::RngExt;
 
 use common::{
     resources::{
-        ENDGAME_CHALLENGE_CONFIG, EndgameNode, EndgameTierceNode, GAME_RES, resolve_endgame_node,
-        resolve_endgame_tierce_node,
+        AA_CHALLENGE_CONFIG, AVATAR_CONFIG, CURRENCY_WARS_CATALOG, ENDGAME_CHALLENGE_CONFIG,
+        EndgameNode, EndgameStageConfig, EndgameTierceNode, resolve_cocoon_stages,
+        resolve_endgame_node, resolve_endgame_tierce_node,
     },
-    structs::{AvatarJson, BattleBuffJson, BattleType, Monster, Position, Scene},
+    structs::{AvatarJson, BattleBuffJson, BattleConfig, BattleType, Monster, Position, Scene},
 };
 
 use super::*;
@@ -28,23 +29,94 @@ fn challenge_lineup(
     avatar_ids: &[u32],
     fallback: &std::collections::BTreeMap<u32, u32>,
 ) -> std::collections::BTreeMap<u32, u32> {
-    let ids = if !avatar_lineup.is_empty() {
+    let ids = if !avatar_ids.is_empty() {
+        avatar_ids.to_vec()
+    } else if !avatar_lineup.is_empty() {
         avatar_lineup
             .iter()
             .map(|avatar| avatar.id)
             .collect::<Vec<_>>()
-    } else if !avatar_ids.is_empty() {
-        avatar_ids.to_vec()
     } else {
         fallback.values().copied().collect()
     };
 
+    let mut seen = BTreeSet::new();
     ids.into_iter()
-        .filter(|avatar_id| *avatar_id != 0)
+        .filter(|avatar_id| *avatar_id != 0 && seen.insert(*avatar_id))
         .take(4)
         .enumerate()
         .map(|(slot, avatar_id)| (slot as u32, avatar_id))
         .collect()
+}
+
+fn set_battle_monster_waves(battle_info: &mut SceneBattleInfo, monsters: &[Vec<Monster>]) {
+    battle_info.monster_wave_list = Monster::to_scene_monster_waves(monsters);
+    battle_info.jaoiokbbmfc = battle_info.monster_wave_list.len() as u32;
+}
+
+fn cocoon_battle_config(
+    base_config: &BattleConfig,
+    stages: &[&EndgameStageConfig],
+) -> Option<BattleConfig> {
+    let first_stage = *stages.first()?;
+    if stages
+        .iter()
+        .any(|stage| stage.monster_list.is_empty() || stage.monster_list.iter().any(Vec::is_empty))
+    {
+        return None;
+    }
+
+    let mut config = base_config.clone();
+    config.battle_type = BattleType::Default;
+    config.stage_id = first_stage.stage_id;
+    config.cycle_count = 30;
+    config.monsters = stages
+        .iter()
+        .flat_map(|stage| {
+            stage.monster_list.iter().map(|wave| {
+                wave.iter()
+                    .map(|monster_id| Monster {
+                        level: stage.level,
+                        monster_id: *monster_id,
+                        max_hp: 0,
+                    })
+                    .collect()
+            })
+        })
+        .collect();
+    config.blessings.clear();
+    config.challenge_id = None;
+    config.challenge_group_id = None;
+    config.challenge_node = None;
+    config.challenge_second_lineup = None;
+    config.scepters.clear();
+    config.custom_battle_lineup = None;
+    Some(config)
+}
+
+async fn create_battle_info_with_config(
+    session: &mut PlayerSession,
+    config: BattleConfig,
+) -> SceneBattleInfo {
+    let previous_config = session
+        .json_data
+        .get_mut()
+        .map(|player| std::mem::replace(&mut player.battle_config, config));
+    let battle_info = create_battle_info(session, 0, 0).await;
+    if let Some(previous_config) = previous_config
+        && let Some(player) = session.json_data.get_mut()
+    {
+        player.battle_config = previous_config;
+    }
+    battle_info
+}
+
+fn cocoon_attempt_count(configured_attempts: u32, wave: u32) -> u32 {
+    if configured_attempts != 0 {
+        configured_attempts
+    } else {
+        wave
+    }
 }
 
 async fn load_challenge_scene(
@@ -52,15 +124,7 @@ async fn load_challenge_scene(
     node: &EndgameNode<'_>,
     lineup: &std::collections::BTreeMap<u32, u32>,
 ) -> Result<(SceneInfo, Position)> {
-    load_challenge_scene_parts(
-        session,
-        node.entry_id,
-        node.group_id,
-        node.event_id,
-        node.monster_id,
-        lineup,
-    )
-    .await
+    load_challenge_scene_parts(session, node.entry_id, node.group_id, lineup).await
 }
 
 async fn load_tierce_challenge_scene(
@@ -68,26 +132,13 @@ async fn load_tierce_challenge_scene(
     node: &EndgameTierceNode<'_>,
     lineup: &std::collections::BTreeMap<u32, u32>,
 ) -> Result<(SceneInfo, Position)> {
-    load_challenge_scene_parts(
-        session,
-        node.entry_id,
-        node.group_id,
-        node.event_id,
-        // Keep the configured NPC as the scene interaction trigger. The
-        // actual battle monsters are supplied separately from StageConfig;
-        // replacing this NPC with a wave monster can make the trigger inert.
-        node.monster_id,
-        lineup,
-    )
-    .await
+    load_challenge_scene_parts(session, node.entry_id, node.group_id, lineup).await
 }
 
 async fn load_challenge_scene_parts(
     session: &mut PlayerSession,
     entry_id: u32,
     group_id: u32,
-    event_id: u32,
-    monster_id: u32,
     lineup: &std::collections::BTreeMap<u32, u32>,
 ) -> Result<(SceneInfo, Position)> {
     let Some(json) = session.json_data.get_mut() else {
@@ -100,40 +151,7 @@ async fn load_challenge_scene_parts(
     }
     let mut scene = scene_result?;
 
-    let group = scene
-        .entity_group_list
-        .iter_mut()
-        .find(|group| group.group_id == group_id)
-        .ok_or_else(|| anyhow::anyhow!("challenge spawn group {group_id} is missing"))?;
-    let mut spawn_motion = None;
-    let mut entities = Vec::with_capacity(group.entity_list.len());
-    for mut entity in group.entity_list.drain(..) {
-        if let Some(scene_entity_info::Entity::NpcMonster(monster)) = entity.entity.as_mut() {
-            if spawn_motion.is_some() {
-                continue;
-            }
-            monster.monster_id = monster_id;
-            monster.event_id = event_id;
-            monster.world_level = 6;
-            spawn_motion = entity.motion.clone();
-        }
-        entities.push(entity);
-    }
-    group.entity_list = entities;
-
-    let spawn_motion =
-        spawn_motion.ok_or_else(|| anyhow::anyhow!("challenge spawn monster is missing"))?;
-    let spawn_pos = spawn_motion
-        .pos
-        .as_ref()
-        .ok_or_else(|| anyhow::anyhow!("challenge spawn position is missing"))?;
-    let spawn_rot = spawn_motion.rot.as_ref();
-    let monster_position = Position {
-        x: spawn_pos.x,
-        y: spawn_pos.y,
-        z: spawn_pos.z,
-        rot_y: spawn_rot.map(|rot| rot.y).unwrap_or_default(),
-    };
+    let monster_position = activate_challenge_scene_monster(&mut scene, group_id)?;
 
     // Challenge maps expose the boss as a scene monster that starts combat when
     // the player hits it. Spawning the player on the exact same coordinates
@@ -156,8 +174,31 @@ async fn load_challenge_scene_parts(
             .wrapping_add(180_000)
             .rem_euclid(360_000),
     };
+    let spawn_group_entities = scene
+        .entity_group_list
+        .iter()
+        .filter(|group| group.group_id == group_id)
+        .map(|group| {
+            (
+                group.state,
+                group
+                    .entity_list
+                    .iter()
+                    .map(|entity| {
+                        let monster = match entity.entity.as_ref() {
+                            Some(scene_entity_info::Entity::NpcMonster(monster)) => {
+                                Some((monster.monster_id, monster.event_id))
+                            }
+                            _ => None,
+                        };
+                        (entity.entity_id, monster)
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect::<Vec<_>>();
     tracing::info!(
-        "Challenge scene entry={entry_id} npc_monster={monster_id} group={group_id} monster_position={monster_position:?} player_position={player_position:?}"
+        "Challenge scene entry={entry_id} group={group_id} group_entities={spawn_group_entities:?} monster_position={monster_position:?} player_position={player_position:?}"
     );
 
     if let Some(player_group) = scene
@@ -173,6 +214,69 @@ async fn load_challenge_scene_parts(
     }
 
     Ok((scene, player_position))
+}
+
+fn activate_challenge_scene_monster(scene: &mut SceneInfo, group_id: u32) -> Result<Position> {
+    let mut spawn_entity = None;
+    let mut found_group = false;
+    for group in &mut scene.entity_group_list {
+        let is_spawn_group = group.group_id == group_id;
+        if is_spawn_group {
+            found_group = true;
+        }
+
+        let mut entities = Vec::with_capacity(group.entity_list.len());
+        for mut entity in group.entity_list.drain(..) {
+            if let Some(scene_entity_info::Entity::NpcMonster(monster)) = entity.entity.take() {
+                if !is_spawn_group || spawn_entity.is_some() {
+                    continue;
+                }
+                spawn_entity = Some(SceneEntityInfo {
+                    inst_id: entity.inst_id,
+                    group_id,
+                    entity_id: 30_001,
+                    motion: entity.motion,
+                    entity: Some(scene_entity_info::Entity::NpcMonster(monster)),
+                    ..Default::default()
+                });
+                continue;
+            }
+            entities.push(entity);
+        }
+        group.entity_list = entities;
+    }
+
+    if !found_group {
+        anyhow::bail!("challenge spawn group {group_id} is missing");
+    }
+
+    scene
+        .entity_group_list
+        .retain(|group| group.group_id == 0 || !group.entity_list.is_empty());
+    let spawn_entity =
+        spawn_entity.ok_or_else(|| anyhow::anyhow!("challenge spawn monster is missing"))?;
+    let spawn_motion = spawn_entity
+        .motion
+        .clone()
+        .ok_or_else(|| anyhow::anyhow!("challenge spawn position is missing"))?;
+    let spawn_pos = spawn_motion
+        .pos
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("challenge spawn position is missing"))?;
+    let spawn_rot = spawn_motion.rot.as_ref();
+    let spawn_position = Position {
+        x: spawn_pos.x,
+        y: spawn_pos.y,
+        z: spawn_pos.z,
+        rot_y: spawn_rot.map(|rot| rot.y).unwrap_or_default(),
+    };
+    scene.entity_group_list.push(SceneEntityGroupInfo {
+        state: 1,
+        group_id,
+        entity_list: vec![spawn_entity],
+        ..Default::default()
+    });
+    Ok(spawn_position)
 }
 
 fn challenge_mode(challenge_id: u32) -> BattleType {
@@ -328,6 +432,12 @@ pub async fn on_start_challenge_cs_req(
         res.retcode = 2805;
         return;
     }
+    tracing::info!(
+        "Starting endgame challenge {} with node lineups first={:?} second={:?}",
+        req.challenge_id,
+        first_lineup,
+        second_lineup
+    );
 
     let (mut scene, spawn_position) =
         match load_challenge_scene(session, &node, &first_lineup).await {
@@ -363,6 +473,14 @@ pub async fn on_start_challenge_cs_req(
             .unwrap_or_default(),
         1,
     ));
+    res.lineup_list.push(challenge_lineup_info(
+        &second_lineup,
+        res.scene
+            .as_ref()
+            .map(|scene| scene.plane_id)
+            .unwrap_or_default(),
+        2,
+    ));
 }
 
 pub async fn on_start_challenge_tierce_cs_req(
@@ -370,37 +488,31 @@ pub async fn on_start_challenge_tierce_cs_req(
     req: &StartChallengeTierceCsReq,
     res: &mut StartChallengeTierceScRsp,
 ) {
-    let Some(node) = resolve_endgame_tierce_node(req.challenge_id) else {
+    let Some(node) = resolve_endgame_tierce_node(req.challenge_id, req.stage_index) else {
         res.retcode = 2801;
         return;
     };
     let stage_index = req.stage_index as usize;
-    // The client sends a zero-based stage index (room 1 => 0, room 2 => 1).
-    // Use it directly so later rooms don't accidentally replay the first wave.
-    // The client exposes three lineup rooms for this challenge, while this
-    // StageConfig currently contains only two monster waves. Keep the selected
-    // room's lineup, and reuse the final configured wave for any extra room
-    // until the resource provides a dedicated encounter for it.
-    let wave_index = stage_index.min(node.stage.monster_list.len().saturating_sub(1));
-    let Some(wave) = node.stage.monster_list.get(wave_index) else {
+    if node.stage.monster_list.is_empty()
+        || node.stage.monster_list.iter().any(|wave| wave.is_empty())
+    {
         tracing::warn!(
-            "Tierce challenge {} requested stage_index={} (wave_index={}), but stage {} has {} waves",
+            "Tierce challenge {} resolved stage_index={} to stage {}, but its monster waves are empty",
             req.challenge_id,
             req.stage_index,
-            wave_index,
             node.stage.stage_id,
-            node.stage.monster_list.len()
         );
         res.retcode = 2801;
         return;
-    };
+    }
     tracing::info!(
-        "Tierce challenge {} starting stage_index={} wave_index={} stage_id={} monsters={:?}",
+        "Tierce challenge {} starting stage_index={} entry_id={} group_id={} stage_id={} monsters={:?}",
         req.challenge_id,
         req.stage_index,
-        wave_index,
+        node.entry_id,
+        node.group_id,
         node.stage.stage_id,
-        wave
+        node.stage.monster_list
     );
     let Some(player) = session.json_data.get() else {
         res.retcode = 2801;
@@ -478,19 +590,26 @@ pub async fn on_start_challenge_tierce_cs_req(
         let battle_type = challenge_mode(req.challenge_id);
         player.battle_config.battle_type = battle_type.clone();
         player.battle_config.challenge_id = Some(req.challenge_id);
-        player.battle_config.challenge_group_id = Some(req.challenge_id / 10);
+        player.battle_config.challenge_group_id = common::resources::ENDGAME_CHALLENGE_CONFIG
+            .get(&node.challenge.pre_challenge_maze_id)
+            .map(|challenge| challenge.group_id);
         player.battle_config.challenge_node = Some(req.stage_index);
         player.battle_config.stage_id = node.stage.stage_id;
         player.battle_config.cycle_count = if battle_type == BattleType::PF { 4 } else { 30 };
-        player.battle_config.monsters = vec![
-            wave.iter()
-                .map(|monster_id| Monster {
-                    level: node.stage.level,
-                    monster_id: *monster_id,
-                    max_hp: 0,
-                })
-                .collect(),
-        ];
+        player.battle_config.monsters = node
+            .stage
+            .monster_list
+            .iter()
+            .map(|wave| {
+                wave.iter()
+                    .map(|monster_id| Monster {
+                        level: node.stage.level,
+                        monster_id: *monster_id,
+                        max_hp: 0,
+                    })
+                    .collect()
+            })
+            .collect();
         let buff_id = req
             .lineup_tierce_list
             .get(stage_index)
@@ -648,11 +767,36 @@ pub async fn on_start_cocoon_stage_cs_req(
     req: &StartCocoonStageCsReq,
     res: &mut StartCocoonStageScRsp,
 ) {
-    let battle_info = create_battle_info(session, 0, 0).await;
-
+    let attempts = cocoon_attempt_count(req.heccobfbjfi, req.wave);
     res.prop_entity_id = req.prop_entity_id;
     res.cocoon_id = req.cocoon_id;
     res.wave = req.wave;
+    res.challenge_cnt = attempts;
+    let Some(stages) = resolve_cocoon_stages(req.cocoon_id, req.world_level, attempts) else {
+        tracing::error!(
+            "Unable to resolve Cocoon battle stages (cocoon_id={}, world_level={}, attempts={})",
+            req.cocoon_id,
+            req.world_level,
+            attempts
+        );
+        res.retcode = Retcode::RetBattleStageNotMatch as u32;
+        return;
+    };
+    let Some(player) = session.json_data.get() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    let Some(config) = cocoon_battle_config(&player.battle_config, &stages) else {
+        tracing::error!(
+            "Cocoon stage {} has no configured monster waves",
+            stages[0].stage_id
+        );
+        res.retcode = Retcode::RetBattleStageNotMatch as u32;
+        return;
+    };
+    let mut battle_info = create_battle_info_with_config(session, config).await;
+    battle_info.world_level = req.world_level;
+
     res.battle_info = Some(battle_info);
 }
 
@@ -661,11 +805,35 @@ pub async fn on_quick_start_cocoon_stage_cs_req(
     req: &QuickStartCocoonStageCsReq,
     res: &mut QuickStartCocoonStageScRsp,
 ) {
-    let mut battle_info = create_battle_info(session, 0, 0).await;
-
-    battle_info.world_level = req.world_level;
+    let attempts = cocoon_attempt_count(req.heccobfbjfi, req.wave);
     res.cocoon_id = req.cocoon_id;
     res.wave = req.wave;
+    let Some(stages) = resolve_cocoon_stages(req.cocoon_id, req.world_level, attempts) else {
+        tracing::error!(
+            "Unable to resolve quick Cocoon battle stages (cocoon_id={}, world_level={}, attempts={})",
+            req.cocoon_id,
+            req.world_level,
+            attempts
+        );
+        res.retcode = Retcode::RetBattleStageNotMatch as u32;
+        return;
+    };
+    let Some(player) = session.json_data.get() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    let Some(config) = cocoon_battle_config(&player.battle_config, &stages) else {
+        tracing::error!(
+            "Quick Cocoon request has no configured monster waves (cocoon_id={}, attempts={})",
+            req.cocoon_id,
+            attempts
+        );
+        res.retcode = Retcode::RetBattleStageNotMatch as u32;
+        return;
+    };
+    let mut battle_info = create_battle_info_with_config(session, config).await;
+
+    battle_info.world_level = req.world_level;
     res.battle_info = Some(battle_info);
 }
 
@@ -677,6 +845,361 @@ pub async fn on_scene_enter_stage_cs_req(
     let battle_info = create_battle_info(session, 0, 0).await;
 
     res.battle_info = Some(battle_info);
+}
+
+fn aa_peak_group(
+    group_id: u32,
+    hard_mode: bool,
+    peak_lineups: &BTreeMap<u32, Vec<u32>>,
+) -> ChallengePeakGroup {
+    let mut stages = AA_CHALLENGE_CONFIG
+        .values()
+        .filter(|stage| stage.group_id == group_id)
+        .collect::<Vec<_>>();
+    stages.sort_unstable_by_key(|stage| stage.id);
+
+    let mut obtained_stars = 0;
+    let mut count_of_peaks = 0;
+    let mut taken_star_rewards = Vec::new();
+    let mut peaks = Vec::new();
+    let mut boss = None;
+
+    for stage in stages {
+        if stage.is_boss {
+            boss = Some(ChallengePeakBoss {
+                bfbhckejdig: stage
+                    .hard_target_id
+                    .checked_add(0)
+                    .filter(|target| *target != 0)
+                    .map(|_| 1)
+                    .unwrap_or_default(),
+                finished_target_list: vec![stage.hard_target_id],
+                hard_mode: Some(ChallengePeakBossClearance {
+                    has_passed: false,
+                    buff_id: stage.hard_buff_ids.last().copied().unwrap_or_default(),
+                    ..Default::default()
+                }),
+                easy_mode: Some(ChallengePeakBossClearance::default()),
+                hard_mode_has_passed: false,
+            });
+            continue;
+        }
+
+        obtained_stars += stage.target_ids.len() as u32;
+        count_of_peaks += 1;
+        let stage_number = taken_star_rewards.len() as u32;
+        taken_star_rewards.extend(
+            stage
+                .target_ids
+                .iter()
+                .enumerate()
+                .map(|(index, _)| stage_number + index as u32 + 1),
+        );
+        peaks.push(ChallengePeak {
+            peak_id: stage.id,
+            peak_avatar_id_list: peak_lineups.get(&stage.id).cloned().unwrap_or_default(),
+            has_passed: true,
+            finished_target_list: stage.target_ids.clone(),
+            ..Default::default()
+        });
+    }
+
+    ChallengePeakGroup {
+        taken_star_rewards,
+        peak_group_id: group_id,
+        obtained_stars,
+        disable_hard_mode: !hard_mode,
+        peaks,
+        peak_boss: boss,
+        count_of_peaks,
+        ..Default::default()
+    }
+}
+
+pub async fn on_get_challenge_peak_data_cs_req(
+    session: &mut PlayerSession,
+    _req: &GetChallengePeakDataCsReq,
+    res: &mut GetChallengePeakDataScRsp,
+) {
+    let mut groups = BTreeSet::new();
+    for stage in AA_CHALLENGE_CONFIG.values() {
+        if stage.group_id != 0 {
+            groups.insert(stage.group_id);
+        }
+    }
+    if groups.is_empty() {
+        res.retcode = 2801;
+        return;
+    }
+
+    let peak_lineups = session
+        .json_data
+        .get()
+        .map(|player| player.peak_lineups.clone())
+        .unwrap_or_default();
+    let peak_hard_modes = session
+        .json_data
+        .get()
+        .map(|player| player.peak_hard_modes.clone())
+        .unwrap_or_default();
+    res.retcode = 0;
+    res.current_peak_group_id = groups.iter().next().copied().unwrap_or_default();
+    res.challenge_peak_groups = groups
+        .into_iter()
+        .map(|group_id| {
+            aa_peak_group(
+                group_id,
+                peak_hard_modes.get(&group_id).copied().unwrap_or_default(),
+                &peak_lineups,
+            )
+        })
+        .collect();
+}
+
+pub async fn on_set_challenge_peak_mob_lineup_avatar_cs_req(
+    session: &mut PlayerSession,
+    req: &SetChallengePeakMobLineupAvatarCsReq,
+    res: &mut SetChallengePeakMobLineupAvatarScRsp,
+) {
+    let valid_stage_ids = AA_CHALLENGE_CONFIG
+        .values()
+        .filter(|stage| stage.group_id == req.peak_group_id)
+        .map(|stage| stage.id)
+        .collect::<BTreeSet<_>>();
+    if valid_stage_ids.is_empty() {
+        res.retcode = 2801;
+        return;
+    }
+
+    let Some(player) = session.json_data.get_mut() else {
+        res.retcode = 2801;
+        return;
+    };
+    for lineup in &req.lineup_list {
+        if valid_stage_ids.contains(&lineup.peak_id) {
+            player
+                .peak_lineups
+                .insert(lineup.peak_id, lineup.peak_avatar_id_list.clone());
+        }
+    }
+    player.save_persistent().await;
+    res.retcode = 0;
+}
+
+pub async fn on_set_challenge_peak_boss_hard_mode_cs_req(
+    session: &mut PlayerSession,
+    req: &SetChallengePeakBossHardModeCsReq,
+    res: &mut SetChallengePeakBossHardModeScRsp,
+) {
+    if let Some(player) = session.json_data.get_mut() {
+        player
+            .peak_hard_modes
+            .insert(req.peak_group_id, req.is_hard_mode);
+        player.save_persistent().await;
+    }
+    res.retcode = 0;
+    res.peak_group_id = req.peak_group_id;
+    res.is_hard_mode = req.is_hard_mode;
+}
+
+pub async fn on_get_cur_challenge_peak_cs_req(
+    session: &mut PlayerSession,
+    _req: &GetCurChallengePeakCsReq,
+    res: &mut GetCurChallengePeakScRsp,
+) {
+    let player = session.json_data.get();
+    res.retcode = 0;
+    res.peak_id = player
+        .map(|player| player.active_peak_id)
+        .unwrap_or_default();
+}
+
+pub async fn on_start_challenge_peak_cs_req(
+    session: &mut PlayerSession,
+    req: &StartChallengePeakCsReq,
+    res: &mut StartChallengePeakScRsp,
+) {
+    let Some(stage) = AA_CHALLENGE_CONFIG.get(&req.peak_id) else {
+        res.retcode = 2801;
+        return;
+    };
+    if stage.event_id == 0 && stage.hard_event_id == 0 {
+        res.retcode = 2801;
+        return;
+    }
+    if let Some(player) = session.json_data.get_mut() {
+        player.active_peak_id = req.peak_id;
+        player.save_persistent().await;
+    }
+    res.retcode = 0;
+}
+
+pub async fn on_leave_challenge_peak_cs_req(
+    session: &mut PlayerSession,
+    _req: &LeaveChallengePeakCsReq,
+    res: &mut LeaveChallengePeakScRsp,
+) {
+    if let Some(player) = session.json_data.get_mut() {
+        player.active_peak_id = 0;
+        player.save_persistent().await;
+    }
+    res.retcode = 0;
+}
+
+pub async fn on_re_start_challenge_peak_cs_req(
+    _session: &mut PlayerSession,
+    _req: &ReStartChallengePeakCsReq,
+    res: &mut ReStartChallengePeakScRsp,
+) {
+    res.retcode = 0;
+}
+
+pub async fn on_confirm_challenge_peak_settle_cs_req(
+    _session: &mut PlayerSession,
+    req: &ConfirmChallengePeakSettleCsReq,
+    res: &mut ConfirmChallengePeakSettleScRsp,
+) {
+    res.peak_id = req.peak_id;
+    res.iobcimipeom = req.iobcimipeom;
+    res.retcode = 0;
+}
+
+pub async fn on_take_challenge_peak_reward_cs_req(
+    _session: &mut PlayerSession,
+    req: &TakeChallengePeakRewardCsReq,
+    res: &mut TakeChallengePeakRewardScRsp,
+) {
+    res.peak_group_id = req.peak_group_id;
+    res.retcode = 0;
+}
+
+pub async fn on_grid_fight_get_data_cs_req(
+    session: &mut PlayerSession,
+    _req: &GridFightGetDataCsReq,
+    res: &mut GridFightGetDataScRsp,
+) {
+    res.retcode = match CURRENCY_WARS_CATALOG.as_ref() {
+        Ok(_) => 0,
+        Err(error) => {
+            tracing::error!("Unable to load Currency Wars catalog: {error:#}");
+            2801
+        }
+    };
+    if res.retcode == 0
+        && let Some(player) = session.json_data.get()
+        && player.currency_wars_active
+    {
+        res.dhfoflfclah = Some(Mpimaemcefh {
+            ljngpckpjlf: player.currency_wars_unique_id,
+            mpjplkkjnge: player.currency_wars_unique_id,
+            unique_id: player.currency_wars_unique_id,
+            division_id: player.currency_wars_division_id,
+            is_overlock: player.currency_wars_is_overlock,
+        });
+    }
+}
+
+pub async fn on_grid_fight_start_game_play_cs_req(
+    session: &mut PlayerSession,
+    req: &GridFightStartGamePlayCsReq,
+    res: &mut GridFightStartGamePlayScRsp,
+) {
+    let catalog = match CURRENCY_WARS_CATALOG.as_ref() {
+        Ok(catalog) => catalog,
+        Err(error) => {
+            tracing::error!("Unable to load Currency Wars catalog: {error:#}");
+            res.retcode = 2801;
+            return;
+        }
+    };
+    if !catalog
+        .divisions
+        .iter()
+        .any(|division| division.id == req.division_id)
+    {
+        res.retcode = 2801;
+        return;
+    }
+    let Some(player) = session.json_data.get_mut() else {
+        res.retcode = 2801;
+        return;
+    };
+    if player.currency_wars_active {
+        res.retcode = 2801;
+        return;
+    }
+    player.currency_wars_active = true;
+    player.currency_wars_division_id = req.division_id;
+    player.currency_wars_is_overlock = req.is_overlock;
+    player.currency_wars_unique_id = player.currency_wars_unique_id.wrapping_add(1).max(1);
+    player.save_persistent().await;
+
+    let run = Mpimaemcefh {
+        ljngpckpjlf: player.currency_wars_unique_id,
+        mpjplkkjnge: player.currency_wars_unique_id,
+        unique_id: player.currency_wars_unique_id,
+        division_id: req.division_id,
+        is_overlock: req.is_overlock,
+    };
+    res.dhfoflfclah = Some(run);
+    res.retcode = 0;
+}
+
+pub async fn on_grid_fight_quit_leave_game_play_cs_req(
+    session: &mut PlayerSession,
+    _req: &GridFightQuitLeaveGamePlayCsReq,
+    res: &mut GridFightQuitLeaveGamePlayScRsp,
+) {
+    if let Some(player) = session.json_data.get_mut() {
+        player.currency_wars_active = false;
+        player.save_persistent().await;
+    }
+    res.retcode = 0;
+}
+
+pub async fn on_grid_fight_finish_tutorial_cs_req(
+    _session: &mut PlayerSession,
+    _req: &GridFightFinishTutorialCsReq,
+    res: &mut GridFightFinishTutorialScRsp,
+) {
+    res.retcode = 0;
+}
+
+pub async fn on_grid_fight_enter_battle_stage_cs_req(
+    session: &mut PlayerSession,
+    _req: &GridFightEnterBattleStageCsReq,
+    res: &mut GridFightEnterBattleStageScRsp,
+) {
+    let battle_info = create_battle_info(session, 0, 0).await;
+    res.battle_info = Some(battle_info);
+    res.retcode = 0;
+}
+
+pub async fn on_grid_fight_quit_settle_cs_req(
+    session: &mut PlayerSession,
+    _req: &GridFightQuitSettleCsReq,
+    res: &mut GridFightQuitSettleScRsp,
+) {
+    if let Some(player) = session.json_data.get_mut() {
+        player.currency_wars_active = false;
+        player.save_persistent().await;
+    }
+    res.retcode = 0;
+}
+
+fn empty_cur_battle_info_response() -> GetCurBattleInfoScRsp {
+    GetCurBattleInfoScRsp {
+        battle_info: Some(SceneBattleInfo::default()),
+        ..Default::default()
+    }
+}
+
+pub async fn on_get_cur_battle_info_cs_req(
+    _session: &mut PlayerSession,
+    _req: &GetCurBattleInfoCsReq,
+    res: &mut GetCurBattleInfoScRsp,
+) {
+    *res = empty_cur_battle_info_response();
 }
 
 pub async fn on_pve_battle_result_cs_req(
@@ -699,7 +1222,7 @@ pub async fn on_pve_battle_result_cs_req(
             player.battle_config = original_config;
         }
         player.spawned_battle_active = false;
-        tracing::info!("Restored battle config after spawned monster encounter");
+        tracing::info!("Restored battle config after scene monster encounter");
     }
 
     if req.end_status != BattleEndStatus::BattleEndWin as i32 {
@@ -850,10 +1373,41 @@ pub async fn on_get_challenge_cs_req(
         })
         .collect();
 
-    for (level, reward_display_type) in [(15, 101_015), (12, 101_212), (4, 101_404), (4, 101_404)] {
+    append_challenge_max_levels(res);
+}
+
+fn append_challenge_max_levels(res: &mut GetChallengeScRsp) {
+    for (level, reward_display_type) in [(15, 1), (6, 2), (12, 3), (4, 4), (4, 5), (6, 6)] {
+        for unlocked in [true, false] {
+            res.max_level_list.push(ChallengeHistoryMaxLevel {
+                level,
+                reward_display_type,
+                hnhcfjjnjce: unlocked,
+                ..Default::default()
+            });
+        }
+    }
+
+    for (level, start, end) in [
+        (15, 101_001, 101_015),
+        (6, 101_016, 101_021),
+        (12, 101_201, 101_212),
+        (4, 101_401, 101_404),
+    ] {
+        for reward_display_type in start..=end {
+            res.max_level_list.push(ChallengeHistoryMaxLevel {
+                level,
+                reward_display_type,
+                hnhcfjjnjce: true,
+                ..Default::default()
+            });
+        }
+    }
+    for reward_display_type in [101_713, 101_913, 102_113] {
         res.max_level_list.push(ChallengeHistoryMaxLevel {
-            level,
+            level: 4,
             reward_display_type,
+            hnhcfjjnjce: true,
             ..Default::default()
         });
     }
@@ -861,23 +1415,293 @@ pub async fn on_get_challenge_cs_req(
 
 #[cfg(test)]
 mod tests {
-    use super::{known_endgame_challenges, resolve_endgame_node};
-    use common::resources::{ENDGAME_CHALLENGE_CONFIG, ENDGAME_SCENE_CONFIG};
-    use std::collections::HashSet;
+    use super::{
+        activate_challenge_scene_monster, append_challenge_max_levels, challenge_start_lineups,
+        cocoon_battle_config, empty_cur_battle_info_response, known_endgame_challenges,
+        resolve_endgame_node, resolve_endgame_tierce_node, set_battle_monster_waves,
+    };
+    use common::resources::{
+        ENDGAME_CHALLENGE_CONFIG, ENDGAME_TIERCE_CHALLENGE_CONFIG, MAP_ENTRANCE_CONFIG,
+        load_main_scene_config, resolve_cocoon_stages,
+    };
+    use common::structs::{BattleConfig, Monster, Position};
+    use prost::Message;
+    use proto::{
+        AvatarLineup, GetChallengeScRsp, SceneBattleInfo, SceneEntityGroupInfo, SceneEntityInfo,
+        SceneInfo, SceneNpcMonsterInfo, ScenePropInfo, StartChallengeCsReq,
+        StartChallengeTierceCsReq,
+    };
+    use std::collections::{BTreeMap, HashSet};
 
     #[test]
-    fn includes_all_configured_endgame_rooms() {
+    fn decodes_tierce_teams_from_the_client_packet() {
+        let payload = [
+            0x60, 0xb5, 0x2d, 0x6a, 0x07, 0x22, 0x05, 0x58, 0x03, 0x60, 0xc1, 0x0c, 0x6a, 0x07,
+            0x22, 0x05, 0x58, 0x03, 0x60, 0xc5, 0x09, 0x6a, 0x07, 0x22, 0x05, 0x58, 0x03, 0x60,
+            0xe3, 0x0b,
+        ];
+        let req = StartChallengeTierceCsReq::decode(payload.as_slice()).unwrap();
+
+        assert_eq!(req.challenge_id, 5813);
+        assert_eq!(req.lineup_tierce_list.len(), 3);
+        assert_eq!(
+            req.lineup_tierce_list
+                .iter()
+                .map(|lineup| {
+                    lineup
+                        .tierce_avatar_id_list
+                        .iter()
+                        .map(|avatar| avatar.id)
+                        .collect::<Vec<_>>()
+                })
+                .collect::<Vec<_>>(),
+            [vec![1601], vec![1221], vec![1507]]
+        );
+    }
+
+    #[test]
+    fn challenge_scene_loads_and_activates_the_json_monster_group() {
+        let spawn = Position {
+            x: -194_474,
+            y: 14_680,
+            z: 10,
+            rot_y: 270_000,
+        };
+        let mut scene = SceneInfo {
+            entity_group_list: vec![
+                SceneEntityGroupInfo {
+                    group_id: 14,
+                    entity_list: vec![
+                        SceneEntityInfo {
+                            inst_id: 200_001,
+                            group_id: 14,
+                            entity_id: 42_000,
+                            motion: Some((&spawn).into()),
+                            entity: Some(proto::scene_entity_info::Entity::NpcMonster(
+                                SceneNpcMonsterInfo {
+                                    monster_id: 1_002_040,
+                                    event_id: 99_999_011,
+                                    ..Default::default()
+                                },
+                            )),
+                            ..Default::default()
+                        },
+                        SceneEntityInfo {
+                            inst_id: 200_002,
+                            group_id: 14,
+                            entity_id: 1_001,
+                            entity: Some(proto::scene_entity_info::Entity::Prop(ScenePropInfo {
+                                prop_id: 1,
+                                ..Default::default()
+                            })),
+                            ..Default::default()
+                        },
+                    ],
+                    ..Default::default()
+                },
+                SceneEntityGroupInfo {
+                    group_id: 15,
+                    entity_list: vec![SceneEntityInfo {
+                        entity_id: 42_001,
+                        entity: Some(proto::scene_entity_info::Entity::NpcMonster(
+                            SceneNpcMonsterInfo {
+                                monster_id: 1_002_041,
+                                ..Default::default()
+                            },
+                        )),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+
+        let monster_position = activate_challenge_scene_monster(&mut scene, 14).unwrap();
+
+        assert_eq!(monster_position.x, spawn.x);
+        assert_eq!(monster_position.y, spawn.y);
+        assert_eq!(monster_position.z, spawn.z);
+        let prop_group = scene
+            .entity_group_list
+            .iter()
+            .find(|group| group.group_id == 14 && group.state == 0)
+            .expect("challenge props should remain in the regular scene group");
+        assert_eq!(prop_group.entity_list.len(), 1);
+        let group = scene
+            .entity_group_list
+            .iter()
+            .find(|group| group.group_id == 14 && group.state == 1)
+            .expect("challenge boss should use its own active scene group");
+        assert_eq!(group.entity_list.len(), 1);
+        let Some(proto::scene_entity_info::Entity::NpcMonster(monster)) =
+            group.entity_list[0].entity.as_ref()
+        else {
+            panic!("challenge spawn group should contain its boss trigger");
+        };
+        assert_eq!(monster.monster_id, 1_002_040);
+        assert_eq!(monster.event_id, 99_999_011);
+        assert_eq!(group.entity_list[0].entity_id, 30_001);
+        assert!(
+            scene
+                .entity_group_list
+                .iter()
+                .all(|group| group.group_id != 15)
+        );
+    }
+
+    #[test]
+    fn tierce_challenge_scene_has_a_monster_on_its_entrance_floor() {
+        let node = resolve_endgame_tierce_node(5813, 0)
+            .expect("Tierce challenge should resolve its first stage");
+        let scene = load_main_scene_config(node.entry_id)
+            .expect("Tierce challenge should load its floor from main game data");
+        let group = scene
+            .scenes
+            .get(&node.group_id)
+            .expect("Tierce challenge spawn group should exist on its entrance floor");
+
+        assert!(
+            group
+                .monsters
+                .iter()
+                .any(|monster| monster.group_id == node.group_id && monster.inst_id != 0),
+            "Tierce challenge spawn group should have a monster placement"
+        );
+        for (entry_id, group_ids) in [(3015003, [14, 15]), (3014802, [5, 6])] {
+            let scene = load_main_scene_config(entry_id)
+                .expect("MoC/PF challenge floors should load from main game data");
+            assert!(group_ids.into_iter().all(|group_id| {
+                scene.scenes.values().any(|group| {
+                    group
+                        .monsters
+                        .iter()
+                        .any(|monster| monster.group_id == group_id)
+                })
+            }));
+        }
+    }
+
+    #[test]
+    fn selected_challenge_teams_override_avatar_lineup_fallbacks() {
+        let req = StartChallengeCsReq {
+            first_lineup: vec![1510, 1409, 1510, 0, 1601, 1602],
+            second_lineup: vec![1301, 1302],
+            avatar_lineup_first: vec![AvatarLineup {
+                id: 8001,
+                ..Default::default()
+            }],
+            avatar_lineup_second: vec![AvatarLineup {
+                id: 8002,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let fallback = BTreeMap::from([(0, 1001)]);
+        let (first, second) = challenge_start_lineups(&req, &fallback);
+
+        assert_eq!(
+            first.values().copied().collect::<Vec<_>>(),
+            [1510, 1409, 1601, 1602]
+        );
+        assert_eq!(second.values().copied().collect::<Vec<_>>(), [1301, 1302]);
+
+        let req = StartChallengeCsReq {
+            avatar_lineup_first: vec![AvatarLineup {
+                id: 8001,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let (first, _) = challenge_start_lineups(&req, &fallback);
+        assert_eq!(first.values().copied().collect::<Vec<_>>(), [8001]);
+    }
+
+    #[test]
+    fn battle_info_reports_configured_monster_wave_count() {
+        let mut battle_info = SceneBattleInfo::default();
+        set_battle_monster_waves(
+            &mut battle_info,
+            &[
+                vec![Monster {
+                    level: 95,
+                    monster_id: 6002010,
+                    max_hp: 0,
+                }],
+                vec![Monster {
+                    level: 95,
+                    monster_id: 6024010,
+                    max_hp: 0,
+                }],
+            ],
+        );
+
+        assert_eq!(battle_info.jaoiokbbmfc, 2);
+        assert_eq!(battle_info.monster_wave_list.len(), 2);
+        assert_eq!(
+            battle_info.monster_wave_list[0].monster_list[0].monster_id,
+            6002010
+        );
+        assert_eq!(
+            battle_info.monster_wave_list[1].monster_list[0].monster_id,
+            6024010
+        );
+    }
+
+    #[test]
+    fn get_cur_battle_info_response_has_non_null_battle_info() {
+        let response = empty_cur_battle_info_response();
+        let mut payload = Vec::new();
+        response.encode(&mut payload).unwrap();
+        let decoded = proto::GetCurBattleInfoScRsp::decode(payload.as_slice()).unwrap();
+
+        assert_eq!(decoded.retcode, 0);
+        assert!(decoded.battle_info.is_some());
+    }
+
+    #[test]
+    fn cocoon_battle_uses_the_selected_stage_monsters() {
+        let stages = resolve_cocoon_stages(1001, 6, 1).unwrap();
+        let config = cocoon_battle_config(&BattleConfig::default(), &stages).unwrap();
+
+        assert_eq!(config.stage_id, 1022016);
+        assert_eq!(
+            config.monsters[0]
+                .iter()
+                .map(|monster| monster.monster_id)
+                .collect::<Vec<_>>(),
+            vec![8_001_010, 8_001_020, 8_001_010, 8_001_020]
+        );
+        assert_eq!(config.monsters[0][0].level, 80);
+
+        let repeated_stages = resolve_cocoon_stages(1001, 6, 2).unwrap();
+        let repeated_config =
+            cocoon_battle_config(&BattleConfig::default(), &repeated_stages).unwrap();
+        assert_eq!(repeated_config.stage_id, 1022016);
+        assert_eq!(repeated_config.monsters.len(), 2);
+        assert_eq!(
+            repeated_config.monsters[1]
+                .iter()
+                .map(|monster| monster.monster_id)
+                .collect::<Vec<_>>(),
+            vec![8_001_020, 8_001_010, 8_001_020, 8_001_020]
+        );
+    }
+
+    #[test]
+    fn includes_all_configured_moc_pf_and_as_rooms() {
         let challenges = known_endgame_challenges();
         let ids = challenges.iter().map(|(id, _)| *id).collect::<HashSet<_>>();
 
-        assert_eq!(challenges.len(), 843);
-        assert_eq!(ids.len(), 843);
+        assert_eq!(challenges.len(), 879);
+        assert_eq!(ids.len(), 879);
         assert!(ids.contains(&1));
-        assert!(ids.contains(&5612));
+        assert!(ids.contains(&5812));
         assert!(ids.contains(&20011));
-        assert!(ids.contains(&20284));
+        assert!(ids.contains(&20294));
         assert!(ids.contains(&30011));
-        assert!(ids.contains(&30234));
+        assert!(MAP_ENTRANCE_CONFIG.contains_key(&3015003));
+        assert!(MAP_ENTRANCE_CONFIG.contains_key(&3014802));
 
         let mut resolved_nodes = 0;
         for challenge in ENDGAME_CHALLENGE_CONFIG.values() {
@@ -890,22 +1714,46 @@ mod tests {
                 assert!(node.stage.monster_list.iter().all(|wave| !wave.is_empty()));
             }
         }
-        assert_eq!(resolved_nodes, 1676);
+        assert_eq!(resolved_nodes, 1748);
 
-        for (entry_id, group_ids) in [(3000205, [6, 7]), (3014003, [6, 7])] {
-            let entry = ENDGAME_SCENE_CONFIG
-                .get(&entry_id)
-                .expect("challenge fallback scene should exist");
-            assert!(group_ids.into_iter().all(|group_id| {
-                entry.values().any(|floor| {
-                    floor.scenes.values().any(|scene| {
-                        scene
-                            .monsters
-                            .iter()
-                            .any(|monster| monster.group_id == group_id)
-                    })
+        assert_eq!(ENDGAME_TIERCE_CHALLENGE_CONFIG.len(), 21);
+        let first_tierce_node = resolve_endgame_tierce_node(5813, 0)
+            .expect("the first Tierce node should resolve from its parent challenge");
+        assert_eq!(first_tierce_node.event_id, 30129121);
+        assert_eq!(first_tierce_node.group_id, 14);
+        assert_eq!(first_tierce_node.monster_id, 6024010);
+        assert_eq!(first_tierce_node.stage.stage_id, 30129121);
+
+        let second_tierce_node = resolve_endgame_tierce_node(5813, 1)
+            .expect("the second Tierce node should resolve from its parent challenge");
+        assert_eq!(second_tierce_node.event_id, 30129122);
+        assert_eq!(second_tierce_node.group_id, 15);
+        assert_eq!(second_tierce_node.monster_id, 5014030);
+
+        let tierce = resolve_endgame_tierce_node(5813, 2)
+            .expect("the final Tierce node should resolve from Tierce config");
+        assert_eq!(tierce.challenge.pre_challenge_maze_id, 5812);
+        assert_eq!(tierce.event_id, 30129123);
+        assert_eq!(tierce.group_id, 15);
+        assert!(!tierce.stage.monster_list.is_empty());
+    }
+
+    #[test]
+    fn challenge_max_levels_advertise_all_endgame_modes() {
+        let mut response = GetChallengeScRsp::default();
+        append_challenge_max_levels(&mut response);
+
+        for display_type in 1..=6 {
+            assert!(
+                response.max_level_list.iter().any(|entry| {
+                    entry.reward_display_type == display_type && entry.hnhcfjjnjce
                 })
-            }));
+            );
+            assert!(
+                response.max_level_list.iter().any(|entry| {
+                    entry.reward_display_type == display_type && !entry.hnhcfjjnjce
+                })
+            );
         }
     }
 }
@@ -944,23 +1792,15 @@ pub async fn on_scene_cast_skill_cs_req(
     res: &mut SceneCastSkillScRsp,
 ) {
     res.cast_entity_id = req.cast_entity_id;
-    let mut spawned_target_entity_id = None;
+    let mut selected_monster_entity_id = None;
 
     let target_position = req
         .target_motion
         .as_ref()
         .and_then(|motion| motion.pos.as_ref());
 
-    let targets = req
-        .hit_target_entity_id_list
-        .iter()
-        .chain(&req.assist_monster_entity_id_list)
-        // Entity IDs are allocated by the scene and can fall in the range
-        // 1,000..=30,000. These are still valid hit targets; only zero is an
-        // unset ID. Filtering by an arbitrary range silently blocked some
-        // Tierce rooms from starting combat.
-        .filter(|id| **id != 0)
-        .collect::<Vec<_>>();
+    let target_ids = scene_cast_target_ids(req);
+    let targets = target_ids.iter().collect::<Vec<_>>();
 
     let position_spawn_target = session.json_data.get().and_then(|player| {
         let target_position = target_position?;
@@ -999,16 +1839,29 @@ pub async fn on_scene_cast_skill_cs_req(
             .then_some((first.entity_id, first.monster_id))
     });
     let fallback_spawn_target = position_spawn_target.or(scene_spawn_target);
+    let is_active_challenge = session.json_data.get().is_some_and(|player| {
+        player.battle_config.challenge_id.is_some() || player.challenge_origin_scene.is_some()
+    });
+    let map_scene_target = if is_active_challenge {
+        None
+    } else {
+        scene_monster_battle_target(&targets, &session.scene_monster_entities).or_else(|| {
+            scene_monster_battle_target_by_position(
+                &targets,
+                target_position,
+                &session.scene_monster_entities,
+                &session.scene_monster_positions,
+            )
+        })
+    };
 
     if targets.is_empty() && fallback_spawn_target.is_none() {
-        let is_active_challenge = session.json_data.get().is_some_and(|player| {
-            player.battle_config.challenge_id.is_some() && player.challenge_origin_scene.is_some()
-        });
         if !is_active_challenge {
             tracing::warn!(
-                "scene cast skill has no targets (hit_targets={:?}, assist_targets={:?})",
+                "scene cast skill has no targets (hit_targets={:?}, assist_targets={:?}, assist_groups={:?})",
                 req.hit_target_entity_id_list,
-                req.assist_monster_entity_id_list
+                req.assist_monster_entity_id_list,
+                req.assist_monster_entity_info
             );
             return;
         }
@@ -1027,11 +1880,11 @@ pub async fn on_scene_cast_skill_cs_req(
         );
     }
 
-    // Scope the temporary config to attacks against spawned scene entities.
+    // Scope the temporary config to attacks against scene monsters.
     // Otherwise their custom wave remains active and contaminates every later
     // battle, including battles started after toggling EX-RANK.
     if let Some(player) = session.json_data.get_mut() {
-        let spawned_target = player
+        let selected_monster = player
             .spawned_monsters
             .iter()
             .find(|spawned| {
@@ -1041,6 +1894,7 @@ pub async fn on_scene_cast_skill_cs_req(
                     && targets.iter().any(|target| **target == spawned.entity_id)
             })
             .map(|spawned| (spawned.entity_id, spawned.monster_id))
+            .or(map_scene_target)
             .or(fallback_spawn_target);
         if !player.spawned_monsters.is_empty() {
             tracing::info!(
@@ -1064,8 +1918,8 @@ pub async fn on_scene_cast_skill_cs_req(
                     .collect::<Vec<_>>()
             );
         }
-        if let Some((entity_id, monster_id)) = spawned_target {
-            spawned_target_entity_id = Some(entity_id);
+        if let Some((entity_id, monster_id)) = selected_monster {
+            selected_monster_entity_id = Some(entity_id);
             if player.spawned_battle_config.is_none() {
                 player.spawned_battle_config = Some(player.battle_config.clone());
             }
@@ -1088,7 +1942,7 @@ pub async fn on_scene_cast_skill_cs_req(
                 player.battle_config = spawn_config;
                 player.spawned_battle_active = true;
                 tracing::info!(
-                    "Starting spawned monster battle entity_id={entity_id} monster_id={monster_id}"
+                    "Starting scene monster battle entity_id={entity_id} monster_id={monster_id}"
                 );
             }
         } else if !player.spawned_monsters.is_empty() {
@@ -1107,10 +1961,9 @@ pub async fn on_scene_cast_skill_cs_req(
     }
 
     let battle_info = create_battle_info(session, req.attacked_by_entity_id, req.skill_index).await;
-    let battle_target_ids =
-        scene_monster_battle_target_ids(&targets, spawned_target_entity_id);
+    let battle_target_ids = scene_monster_battle_target_ids(&targets, selected_monster_entity_id);
     tracing::info!(
-        "Scene cast battle response: stage_id={}, avatar_count={}, waves={:?}, monster_targets={:?}",
+        "Scene cast battle response: stage_id={}, avatar_count={}, waves={:?}, monster_targets={:?}, monster_battle_type={}",
         battle_info.stage_id,
         battle_info.battle_avatar_list.len(),
         battle_info
@@ -1122,18 +1975,82 @@ pub async fn on_scene_cast_skill_cs_req(
                 .map(|monster| monster.monster_id)
                 .collect::<Vec<_>>())
             .collect::<Vec<_>>(),
-        battle_target_ids
+        battle_target_ids,
+        MONSTER_BATTLE_TYPE_TRIGGER_BATTLE
     );
 
     res.cast_entity_id = req.cast_entity_id;
     res.battle_info = Some(battle_info);
-    res.monster_battle_info = battle_target_ids
-        .into_iter()
-        .map(|entity_id| HitMonsterBattleInfo {
+    res.monster_battle_info = scene_monster_trigger_battle_info(&battle_target_ids);
+}
+
+// The schema's enum labels are obfuscated; value 1 is TRIGGER_BATTLE.
+const MONSTER_BATTLE_TYPE_TRIGGER_BATTLE: i32 = MonsterBattleType::Dolgjfjblni as i32;
+
+fn scene_monster_trigger_battle_info(target_ids: &[u32]) -> Vec<HitMonsterBattleInfo> {
+    target_ids
+        .iter()
+        .map(|&entity_id| HitMonsterBattleInfo {
             target_monster_entity_id: entity_id,
-            ..Default::default()
+            monster_battle_type: MONSTER_BATTLE_TYPE_TRIGGER_BATTLE,
         })
-        .collect();
+        .collect()
+}
+
+fn scene_monster_battle_target(
+    targets: &[&u32],
+    scene_monsters: &HashMap<u32, u32>,
+) -> Option<(u32, u32)> {
+    targets.iter().find_map(|&&entity_id| {
+        let monster_id = *scene_monsters.get(&entity_id)?;
+        (monster_id != 0).then_some((entity_id, monster_id))
+    })
+}
+
+fn scene_cast_target_ids(req: &SceneCastSkillCsReq) -> Vec<u32> {
+    let mut seen = BTreeSet::new();
+    req.hit_target_entity_id_list
+        .iter()
+        .chain(&req.assist_monster_entity_id_list)
+        .chain(
+            req.assist_monster_entity_info
+                .iter()
+                .flat_map(|group| group.entity_id_list.iter()),
+        )
+        // Entity IDs are allocated by the scene and can fall in the range
+        // 1,000..=30,000. These are still valid hit targets; only zero is an
+        // unset ID. Filtering by an arbitrary range silently blocked some
+        // Tierce rooms from starting combat.
+        .filter(|id| **id != 0 && seen.insert(**id))
+        .copied()
+        .collect()
+}
+
+fn scene_monster_battle_target_by_position(
+    targets: &[&u32],
+    target_position: Option<&Vector>,
+    scene_monsters: &HashMap<u32, u32>,
+    scene_monster_positions: &HashMap<u32, Position>,
+) -> Option<(u32, u32)> {
+    if targets.is_empty() {
+        return None;
+    }
+    let target_position = target_position?;
+    let (target_entity_id, monster_id) = scene_monster_positions
+        .iter()
+        .filter_map(|(entity_id, position)| {
+            let monster_id = *scene_monsters.get(entity_id)?;
+            let dx = i128::from(target_position.x) - i128::from(position.x);
+            let dy = i128::from(target_position.y) - i128::from(position.y);
+            let dz = i128::from(target_position.z) - i128::from(position.z);
+            let distance_squared = dx * dx + dy * dy + dz * dz;
+            (distance_squared <= 2_500i128 * 2_500)
+                .then_some((distance_squared, *entity_id, monster_id))
+        })
+        .min_by_key(|(distance_squared, _, _)| *distance_squared)
+        .map(|(_, entity_id, monster_id)| (entity_id, monster_id))?;
+
+    Some((target_entity_id, monster_id))
 }
 
 fn scene_monster_battle_target_ids(
@@ -1235,7 +2152,7 @@ async fn create_battle_info(
 
             if caster_id > 0
                 && *avatar_index == (caster_id - 1)
-                && let Some(avatar_config) = GAME_RES.avatar_configs.get(&avatar_id)
+                && let Some(avatar_config) = AVATAR_CONFIG.get(&avatar_id)
                 && !avatar.techniques.contains(&1000119)
             {
                 battle_info.buff_list.push(BattleBuff {
@@ -1272,7 +2189,7 @@ async fn create_battle_info(
 
     // Hardcoded Cerydra & Danheng PT technique
     // and hardcode dahlia dance partner to 1st in lineup
-    let first_avatar_attack_id = if let Some(c) = GAME_RES.avatar_configs.get(&first_avatar_id) {
+    let first_avatar_attack_id = if let Some(c) = AVATAR_CONFIG.get(&first_avatar_id) {
         c.weakness_buff_id
     } else {
         0
@@ -1465,7 +2382,7 @@ async fn create_battle_info(
     }
 
     // Monsters
-    battle_info.monster_wave_list = Monster::to_scene_monster_waves(&player.battle_config.monsters);
+    set_battle_monster_waves(&mut battle_info, &player.battle_config.monsters);
 
     // Rogue Magic
     // TODO: i dont need these shit
@@ -1559,7 +2476,82 @@ async fn create_battle_info(
 
 #[cfg(test)]
 mod scene_cast_tests {
-    use super::scene_monster_battle_target_ids;
+    use super::{
+        scene_cast_target_ids, scene_monster_battle_target,
+        scene_monster_battle_target_by_position, scene_monster_battle_target_ids,
+        scene_monster_trigger_battle_info,
+    };
+    use common::structs::Position;
+    use proto::{AssistMonsterEntityInfo, SceneCastSkillCsReq, Vector};
+    use std::collections::HashMap;
+
+    #[test]
+    fn map_monster_target_uses_the_matching_scene_monster_id() {
+        let hit_target = 30_017;
+        let assist_target = 30_018;
+        let scene_monsters = HashMap::from([(30_017, 1_002_040), (30_018, 1_002_041)]);
+
+        assert_eq!(
+            scene_monster_battle_target(&[&hit_target, &assist_target], &scene_monsters),
+            Some((30_017, 1_002_040))
+        );
+    }
+
+    #[test]
+    fn map_monster_target_falls_back_to_resource_position() {
+        let client_target = 1366;
+        let scene_monsters = HashMap::from([(30_017, 6_012_010), (30_018, 6_012_011)]);
+        let scene_positions = HashMap::from([
+            (
+                30_017,
+                Position {
+                    x: 10_000,
+                    y: 0,
+                    z: 0,
+                    rot_y: 0,
+                },
+            ),
+            (
+                30_018,
+                Position {
+                    x: 20_000,
+                    y: 0,
+                    z: 0,
+                    rot_y: 0,
+                },
+            ),
+        ]);
+        let target_position = Vector {
+            x: 10_100,
+            y: 0,
+            z: 0,
+        };
+
+        assert_eq!(
+            scene_monster_battle_target_by_position(
+                &[&client_target],
+                Some(&target_position),
+                &scene_monsters,
+                &scene_positions,
+            ),
+            Some((30_017, 6_012_010))
+        );
+
+        let distant_target_position = Vector {
+            x: 50_000,
+            y: 0,
+            z: 0,
+        };
+        assert_eq!(
+            scene_monster_battle_target_by_position(
+                &[&client_target],
+                Some(&distant_target_position),
+                &scene_monsters,
+                &scene_positions,
+            ),
+            None
+        );
+    }
 
     #[test]
     fn spawned_monster_target_replaces_unrelated_assist_targets() {
@@ -1577,6 +2569,37 @@ mod scene_cast_tests {
         assert_eq!(
             scene_monster_battle_target_ids(&[&hit_target, &assist_target], None),
             vec![30_017, 30_018]
+        );
+    }
+
+    #[test]
+    fn scene_cast_marks_monster_targets_as_trigger_battle() {
+        let battle_info = scene_monster_trigger_battle_info(&[30_017, 30_018]);
+
+        assert_eq!(
+            battle_info
+                .iter()
+                .map(|info| info.target_monster_entity_id)
+                .collect::<Vec<_>>(),
+            vec![30_017, 30_018]
+        );
+        assert!(battle_info.iter().all(|info| info.monster_battle_type == 1));
+    }
+
+    #[test]
+    fn scene_cast_collects_nested_assist_group_targets() {
+        let request = SceneCastSkillCsReq {
+            hit_target_entity_id_list: vec![30_017, 0],
+            assist_monster_entity_id_list: vec![30_018, 30_017],
+            assist_monster_entity_info: vec![AssistMonsterEntityInfo {
+                entity_id_list: vec![30_019, 30_018],
+            }],
+            ..Default::default()
+        };
+
+        assert_eq!(
+            scene_cast_target_ids(&request),
+            vec![30_017, 30_018, 30_019]
         );
     }
 }

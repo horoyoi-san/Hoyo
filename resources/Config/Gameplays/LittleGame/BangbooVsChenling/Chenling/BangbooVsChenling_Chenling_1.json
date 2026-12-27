@@ -1,0 +1,233 @@
+{
+  "Width": 1,
+  "Height": 1,
+  "Tag": 2,
+  "PrefabPath": "Gameplays/ActivityBangboo/Chenling/ChenLingZombie_00.prefab",
+  "Attributes": [
+    {
+      "AttributeType": "MaxHealth",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingParameterValueProviderConfig"
+      }
+    },
+    {
+      "AttributeType": "Health",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingParameterValueProviderConfig",
+        "Index": 1
+      }
+    },
+    {
+      "AttributeType": "Speed",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+        "Value": {
+          "Value": 0.39
+        }
+      }
+    },
+    {
+      "AttributeType": "Attack",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingParameterValueProviderConfig",
+        "Index": 2
+      }
+    },
+    {
+      "AttributeType": "Cooldown",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingParameterValueProviderConfig",
+        "Index": 3
+      }
+    }
+  ],
+  "Abilities": [
+    {
+      "ID": "Chenling_BlockingAttack",
+      "EventHandlers": [
+        {
+          "Actions": [
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingAttachModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "Modifier": {
+                "$type": "RPG.GameCore.BangbooVsChenlingLoopModifierConfig",
+                "ID": "Chenling_BlockingAttackLoop",
+                "CoolDown": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingAttributeValueProviderConfig",
+                  "AttributeType": "Cooldown"
+                },
+                "Action": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingRoutineSequenceConfig",
+                  "Routines": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingExecutorTargetSelectorConfig"
+                      },
+                      "AnimationCue": "Attack"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingWaitRoutineConfig",
+                      "Duration": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+                        "Value": {
+                          "Value": 0.3
+                        }
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingAttackActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingBlockingTargetSelectorConfig",
+                        "IncludeTag": 1
+                      },
+                      "Damages": [
+                        {
+                          "Value": {
+                            "$type": "RPG.GameCore.BangbooVsChenlingAttributeValueProviderConfig",
+                            "AttributeType": "Attack"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "ModifierID": "Chenling_BlockingAttackLoop"
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingAttachModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "Modifier": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSentinelModifierConfig",
+                "ID": "Chenling_BlockingSentinel",
+                "Finder": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingBlockingTargetSelectorConfig",
+                  "IncludeTag": 1
+                },
+                "OnIdle": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingRoutineSequenceConfig",
+                  "Routines": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingWaitRoutineConfig",
+                      "Duration": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                      "Actions": [
+                        {
+                          "$type": "RPG.GameCore.BangbooVsChenlingRoutineSequenceConfig",
+                          "Routines": [
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                              "TargetSelector": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                              },
+                              "AnimationCue": "Move"
+                            },
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingWaitRoutineConfig",
+                              "Duration": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig"
+                              }
+                            },
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingStartMoveActionConfig",
+                              "TargetSelector": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                          "TargetSelector": {
+                            "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                          },
+                          "ModifierID": "Chenling_BlockingAttackLoop"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "OnAlert": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                  "Actions": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingRoutineSequenceConfig",
+                      "Routines": [
+                        {
+                          "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                          "TargetSelector": {
+                            "$type": "RPG.GameCore.BangbooVsChenlingExecutorTargetSelectorConfig"
+                          },
+                          "AnimationCue": "Stop"
+                        },
+                        {
+                          "$type": "RPG.GameCore.BangbooVsChenlingWaitRoutineConfig",
+                          "Duration": {
+                            "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig"
+                          }
+                        },
+                        {
+                          "$type": "RPG.GameCore.BangbooVsChenlingStopMoveActionConfig",
+                          "TargetSelector": {
+                            "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingEnableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "Chenling_BlockingAttackLoop"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "Scale": 1,
+  "TargetableWidthScale": 0.4,
+  "Emotions": [
+    {
+      "ID": "Normal",
+      "EmotionIndex": 12,
+      "Priority": 1
+    },
+    {
+      "ID": "Angry",
+      "EmotionIndex": 15,
+      "Priority": 2
+    },
+    {
+      "ID": "Dead",
+      "EmotionIndex": 13,
+      "Priority": 3
+    },
+    {
+      "ID": "Stun",
+      "EmotionIndex": 14,
+      "Priority": 4
+    }
+  ]
+}

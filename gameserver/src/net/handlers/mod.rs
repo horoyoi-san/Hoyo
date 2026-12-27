@@ -1,3 +1,4 @@
+mod activity;
 mod authentication;
 mod avatar;
 mod battle;
@@ -17,6 +18,7 @@ use proto::*;
 use super::PlayerSession;
 use crate::net::NetPacket;
 
+pub use activity::*;
 pub use authentication::*;
 pub use avatar::*;
 pub use battle::*;
@@ -85,7 +87,6 @@ dummy! {
     // GetTreasureDungeonActivityData, // ?3.7.51
     // PlayerReturnInfoQuery, // ?3.7.51
     // GetBag,
-    GetActivityScheduleConfig,
     GetMissionData,
     // GetRogueInfo, // ?3.7.51
     GetExpeditionData,
@@ -104,10 +105,8 @@ dummy! {
     // GetChatFriendHistory,
     GetSecretKeyInfo,
     GetVideoVersionKey,
-    GetCurBattleInfo,
     GetPhoneData,
     // PlayerLoginFinish,
-    InteractProp,
     FinishTalkMission,
     GetRechargeGiftInfo,
     // RelicRecommend

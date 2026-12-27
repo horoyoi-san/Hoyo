@@ -1,0 +1,201 @@
+{
+  "OnInitSequece": [
+    {
+      "TaskList": []
+    }
+  ],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.AdvSetupCustomTaskTrigger",
+          "TargetType": {
+            "$type": "RPG.GameCore.GroupFetchLocalTarget",
+            "TargetType": "Prop",
+            "Targets": [
+              300001
+            ]
+          },
+          "TriggerName": "EnterTrigger",
+          "OnEnter": [
+            {
+              "$type": "RPG.GameCore.SetClientGroupProperty",
+              "DynamicName": {
+                "Value": "OnBoard"
+              },
+              "Value": 1
+            }
+          ],
+          "OnExit": [
+            {
+              "$type": "RPG.GameCore.SetClientGroupProperty",
+              "DynamicName": {
+                "Value": "OnBoard"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitFloorSavedValueChangeV2",
+          "Name": {
+            "Value": "FSV_C002FM"
+          },
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.TriggerGroupEvent",
+              "EventName": {
+                "Value": "RefreshAuraWave"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupPropertyChange",
+          "Name": {
+            "Value": "OnBoard"
+          },
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.TriggerGroupEvent",
+              "EventName": {
+                "Value": "RefreshAuraWave"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Order": 1,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupEvent",
+          "EventName": {
+            "Value": "RefreshAuraWave"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                "DynamicName": {
+                  "Value": "FSV_C002FM"
+                },
+                "CompareValue": 1
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.PredicateTaskList",
+                  "Predicate": {
+                    "$type": "RPG.GameCore.ByCompareGroupProperty",
+                    "DynamicName": {
+                      "Value": "OnBoard"
+                    },
+                    "CompareValue": 1
+                  },
+                  "SuccessTaskList": [
+                    {
+                      "$type": "RPG.GameCore.BlockSetVisibility",
+                      "BlockAlias": [
+                        {
+                          "Value": "Chap06_MiddleDistantView_MAZ_C002_FM02_S99_AuraWave_Level01_BlockData"
+                        }
+                      ]
+                    },
+                    {
+                      "$type": "RPG.GameCore.BlockSetVisibility",
+                      "BlockAlias": [
+                        {
+                          "Value": "Chap06_CloseView_MAZ_C002_FM02_S99_AuraWave_Level01_BlockData"
+                        }
+                      ],
+                      "Visible": true
+                    }
+                  ],
+                  "FailedTaskList": [
+                    {
+                      "$type": "RPG.GameCore.BlockSetVisibility",
+                      "BlockAlias": [
+                        {
+                          "Value": "Chap06_CloseView_MAZ_C002_FM02_S99_AuraWave_Level01_BlockData"
+                        }
+                      ]
+                    },
+                    {
+                      "$type": "RPG.GameCore.BlockSetVisibility",
+                      "BlockAlias": [
+                        {
+                          "Value": "Chap06_MiddleDistantView_MAZ_C002_FM02_S99_AuraWave_Level01_BlockData"
+                        }
+                      ],
+                      "Visible": true
+                    }
+                  ]
+                }
+              ],
+              "FailedTaskList": [
+                {
+                  "$type": "RPG.GameCore.BlockSetVisibility",
+                  "BlockAlias": [
+                    {
+                      "Value": "Chap06_MiddleDistantView_MAZ_C002_FM02_S99_AuraWave_Level01_BlockData"
+                    },
+                    {
+                      "Value": "Chap06_CloseView_MAZ_C002_FM02_S99_AuraWave_Level01_BlockData"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.TriggerGroupEvent",
+          "EventName": {
+            "Value": "RefreshAuraWave"
+          }
+        }
+      ]
+    },
+    {
+      "Order": 1,
+      "TaskList": [
+        {
+          "$type": "BNFDPCPAELE",
+          "EPBLGKENFMK": "S99",
+          "EBBDLBHHPGB": [
+            "LogoHuwei",
+            "LogoCeyiNo3",
+            "LogoCeyiNo4",
+            "Door1",
+            "Door2"
+          ]
+        }
+      ]
+    }
+  ],
+  "ValueSource": {
+    "Values": [
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "SwitchAnchor"
+      }
+    ]
+  },
+  "Type": "Group",
+  "EntityEventList": [
+    {}
+  ]
+}

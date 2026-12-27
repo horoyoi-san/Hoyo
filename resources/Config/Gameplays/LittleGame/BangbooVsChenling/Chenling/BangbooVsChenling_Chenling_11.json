@@ -1,0 +1,469 @@
+{
+  "Width": 1,
+  "Height": 1,
+  "Tag": 2,
+  "PrefabPath": "Gameplays/ActivityBangboo/Chenling/ChenLingZombie_09.prefab",
+  "Attributes": [
+    {
+      "AttributeType": "MaxHealth",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingParameterValueProviderConfig"
+      }
+    },
+    {
+      "AttributeType": "Health",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingParameterValueProviderConfig",
+        "Index": 1
+      }
+    },
+    {
+      "AttributeType": "Speed",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+        "Value": {
+          "Value": 0.39
+        }
+      }
+    },
+    {
+      "AttributeType": "Attack",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingParameterValueProviderConfig",
+        "Index": 2
+      }
+    },
+    {
+      "AttributeType": "Cooldown",
+      "Value": {
+        "$type": "RPG.GameCore.BangbooVsChenlingParameterValueProviderConfig",
+        "Index": 3
+      }
+    }
+  ],
+  "Abilities": [
+    {
+      "ID": "FireDeterrence_RangedAttack",
+      "EventHandlers": [
+        {
+          "Actions": [
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingAttachModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "Modifier": {
+                "$type": "RPG.GameCore.BangbooVsChenlingLoopModifierConfig",
+                "ID": "FireDeterrence_AttackLoop",
+                "CoolDown": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingAttributeValueProviderConfig",
+                  "AttributeType": "Cooldown"
+                },
+                "Action": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingRoutineSequenceConfig",
+                  "Routines": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingExecutorTargetSelectorConfig"
+                      },
+                      "AnimationCue": "Attack"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingWaitRoutineConfig",
+                      "Duration": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+                        "Value": {
+                          "Value": 0.2
+                        }
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingSpawnActionConfig",
+                      "Spawner": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingProjectileSpawnerConfig",
+                        "Source": {
+                          "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                        },
+                        "ProjectilePath": "Config/Gameplays/LittleGame/BangbooVsChenling/Projectile/Chenling_11_Bullet.json"
+                      },
+                      "Count": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+                        "Value": {
+                          "Value": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "ModifierID": "FireDeterrence_AttackLoop"
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingAttachModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "Modifier": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSentinelModifierConfig",
+                "ID": "FireDeterrence_TargetSentinel",
+                "Finder": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingLaneForwardTargetSelectorConfig",
+                  "IncludeTag": 1,
+                  "ExcludeTag": 16,
+                  "Range": {
+                    "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+                    "Value": {
+                      "Value": -1
+                    }
+                  },
+                  "Direction": "RightToLeft"
+                },
+                "OnIdle": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                  "Actions": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingStartMoveActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "FireDeterrence_AttackLoop"
+                    }
+                  ]
+                },
+                "OnAlert": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                  "Actions": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "AnimationCue": "Stop"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingStopMoveActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingEnableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "FireDeterrence_AttackLoop"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "ModifierID": "FireDeterrence_TargetSentinel"
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingAttachModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "Modifier": {
+                "$type": "RPG.GameCore.BangbooVsChenlingLoopModifierConfig",
+                "ID": "Chenling_BlockingAttackLoop",
+                "CoolDown": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingAttributeValueProviderConfig",
+                  "AttributeType": "Cooldown"
+                },
+                "Action": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingRoutineSequenceConfig",
+                  "Routines": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingExecutorTargetSelectorConfig"
+                      },
+                      "AnimationCue": "Attack"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingWaitRoutineConfig",
+                      "Duration": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingConstantValueProviderConfig",
+                        "Value": {
+                          "Value": 0.3
+                        }
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingAttackActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingBlockingTargetSelectorConfig",
+                        "IncludeTag": 1
+                      },
+                      "Damages": [
+                        {
+                          "Value": {
+                            "$type": "RPG.GameCore.BangbooVsChenlingAttributeValueProviderConfig",
+                            "AttributeType": "Attack"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "ModifierID": "Chenling_BlockingAttackLoop"
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingAttachModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "Modifier": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSentinelModifierConfig",
+                "ID": "Chenling_BlockingSentinel",
+                "Finder": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingBlockingTargetSelectorConfig",
+                  "IncludeTag": 1
+                },
+                "OnIdle": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                  "Actions": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "Chenling_BlockingAttackLoop"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "AnimationCue": "Move"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingStartMoveActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      }
+                    }
+                  ]
+                },
+                "OnAlert": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                  "Actions": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "AnimationCue": "Stop"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingStopMoveActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingEnableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "Chenling_BlockingAttackLoop"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "ModifierID": "Chenling_BlockingSentinel"
+            },
+            {
+              "$type": "RPG.GameCore.BangbooVsChenlingAttachModifierActionConfig",
+              "TargetSelector": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+              },
+              "Modifier": {
+                "$type": "RPG.GameCore.BangbooVsChenlingSentinelModifierConfig",
+                "ID": "FireDeterrence_ArrivalSentinel",
+                "Finder": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingZonePlaceableTargetSelectorConfig",
+                  "Target": {
+                    "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                  }
+                },
+                "OnIdle": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                  "Actions": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "FireDeterrence_TargetSentinel"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "FireDeterrence_AttackLoop"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingEnableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "Chenling_BlockingSentinel"
+                    }
+                  ]
+                },
+                "OnAlert": {
+                  "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                  "Actions": [
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "Chenling_BlockingSentinel"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "Chenling_BlockingAttackLoop"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "AnimationCue": "Stop"
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingStopMoveActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingAttachModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "Modifier": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSentinelModifierConfig",
+                        "ID": "Chenling_CloseRangePrioritySentinel",
+                        "Finder": {
+                          "$type": "RPG.GameCore.BangbooVsChenlingBlockingTargetSelectorConfig",
+                          "IncludeTag": 1
+                        },
+                        "OnIdle": {
+                          "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                          "Actions": [
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                              "TargetSelector": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                              },
+                              "ModifierID": "Chenling_BlockingAttackLoop"
+                            },
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingEnableModifierActionConfig",
+                              "TargetSelector": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                              },
+                              "ModifierID": "FireDeterrence_TargetSentinel"
+                            }
+                          ]
+                        },
+                        "OnAlert": {
+                          "$type": "RPG.GameCore.BangbooVsChenlingListActionConfig",
+                          "Actions": [
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                              "TargetSelector": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                              },
+                              "ModifierID": "FireDeterrence_TargetSentinel"
+                            },
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                              "TargetSelector": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                              },
+                              "ModifierID": "FireDeterrence_AttackLoop"
+                            },
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingTriggerAnimationCueActionConfig",
+                              "TargetSelector": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                              },
+                              "AnimationCue": "Stop"
+                            },
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingStopMoveActionConfig",
+                              "TargetSelector": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                              }
+                            },
+                            {
+                              "$type": "RPG.GameCore.BangbooVsChenlingEnableModifierActionConfig",
+                              "TargetSelector": {
+                                "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                              },
+                              "ModifierID": "Chenling_BlockingAttackLoop"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.BangbooVsChenlingDisableModifierActionConfig",
+                      "TargetSelector": {
+                        "$type": "RPG.GameCore.BangbooVsChenlingSelfTargetSelectorConfig"
+                      },
+                      "ModifierID": "FireDeterrence_ArrivalSentinel"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "Scale": 1.25,
+  "TargetableWidthScale": 0.4,
+  "Emotions": []
+}

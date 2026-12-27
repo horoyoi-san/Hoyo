@@ -1,0 +1,527 @@
+{
+  "OnInitSequece": [],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "Self_UpdateTrigger"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.GenericSwitchCase",
+              "SwitchRef": {
+                "$type": "RPG.GameCore.SwitchRefPropState"
+              },
+              "Cases": [
+                {
+                  "$type": "RPG.GameCore.PropStateCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.AnimSetParameter",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      },
+                      "ParameterName": "IsShow",
+                      "ParameterType": "Bool",
+                      "Value": {
+                        "IsDynamic": false,
+                        "FixedValue": {
+                          "Value": 1
+                        }
+                      }
+                    },
+                    {
+                      "$type": "RPG.GameCore.SetEntityVisible",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      },
+                      "Visible": true,
+                      "MuteTriggerWhenInvisible": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.PropEnableCollider",
+                      "Enabled": true,
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "$type": "RPG.GameCore.PropStateCaseContainer",
+                  "OnSuccess": [
+                    {
+                      "$type": "RPG.GameCore.AnimSetParameter",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      },
+                      "ParameterName": "IsShow",
+                      "ParameterType": "Bool"
+                    },
+                    {
+                      "$type": "RPG.GameCore.SetEntityVisible",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      },
+                      "MuteTriggerWhenInvisible": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.PropEnableCollider",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                      }
+                    }
+                  ],
+                  "Case": "Open"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "Clt_TriggerClose"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.AdvClientChangePropState",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+              },
+              "FromState": "Open"
+            },
+            {
+              "$type": "RPG.GameCore.TriggerEntityEvent",
+              "EventName": {
+                "Value": "Self_UpdateTrigger"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitEntityEvent",
+          "EventName": {
+            "Value": "Clt_TriggerOpen"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.AdvClientChangePropState",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+              },
+              "ToState": "Open"
+            },
+            {
+              "$type": "RPG.GameCore.TriggerEntityEvent",
+              "EventName": {
+                "Value": "Self_UpdateTrigger"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "IsLoop": true,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitCustomString",
+          "CustomString": {
+            "Value": "TriggerMovePlatform"
+          },
+          "WaitOwnerOnly": true
+        },
+        {
+          "$type": "RPG.GameCore.TriggerEntityEvent",
+          "EventName": {
+            "Value": "Clt_TriggerClose"
+          }
+        },
+        {
+          "$type": "RPG.GameCore.GenericSwitchCase",
+          "SwitchRef": {
+            "$type": "RPG.GameCore.SwitchRefFloorSavedValue",
+            "Name": {
+              "Custom": true,
+              "Key": "FSV_PlayingRoomStage"
+            }
+          },
+          "Cases": [
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.PlayFullScreenTransfer",
+                  "Action": [
+                    {
+                      "$type": "RPG.GameCore.ScrTrfActPerformance",
+                      "CreateNpc": {
+                        "TaskEnabled": false
+                      },
+                      "DestroyNpc": {
+                        "TaskEnabled": false,
+                        "Hide": true
+                      },
+                      "CreateProp": {
+                        "TaskEnabled": false
+                      },
+                      "DestroyProp": {
+                        "TaskEnabled": false,
+                        "TargetType": {
+                          "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                        }
+                      },
+                      "CaptureNpc": [],
+                      "SwitchCharacterAnchor": {
+                        "IsLocalPlayer": true,
+                        "CharacterUniqueName": "LocalPlayer",
+                        "LevelAreaKey": {
+                          "Custom": true,
+                          "Key": "Teleport01"
+                        },
+                        "ResetTurnInPlace": true
+                      },
+                      "ActiveVirtualCamera": {
+                        "TaskEnabled": false
+                      },
+                      "ActiveTemplateVirtualCamera": {
+                        "TaskEnabled": false
+                      },
+                      "AdvNpcFaceToPlayer": {
+                        "TaskEnabled": false,
+                        "SteerImmediately": true,
+                        "FinishImmadiate": true
+                      },
+                      "WaitStreamingFinish": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.ScrTrfActTaskList",
+                      "TaskList": []
+                    }
+                  ]
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.PlayFullScreenTransfer",
+                  "Action": [
+                    {
+                      "$type": "RPG.GameCore.ScrTrfActPerformance",
+                      "CreateNpc": {
+                        "TaskEnabled": false
+                      },
+                      "DestroyNpc": {
+                        "TaskEnabled": false,
+                        "Hide": true
+                      },
+                      "CreateProp": {
+                        "TaskEnabled": false
+                      },
+                      "DestroyProp": {
+                        "TaskEnabled": false,
+                        "TargetType": {
+                          "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                        }
+                      },
+                      "CaptureNpc": [],
+                      "SwitchCharacterAnchor": {
+                        "IsLocalPlayer": true,
+                        "CharacterUniqueName": "LocalPlayer",
+                        "LevelAreaKey": {
+                          "Custom": true,
+                          "Key": "Teleport02"
+                        },
+                        "ResetTurnInPlace": true
+                      },
+                      "ActiveVirtualCamera": {
+                        "TaskEnabled": false
+                      },
+                      "ActiveTemplateVirtualCamera": {
+                        "TaskEnabled": false
+                      },
+                      "AdvNpcFaceToPlayer": {
+                        "TaskEnabled": false,
+                        "SteerImmediately": true,
+                        "FinishImmadiate": true
+                      },
+                      "WaitStreamingFinish": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.ScrTrfActTaskList",
+                      "TaskList": []
+                    }
+                  ]
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 2
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.PlayFullScreenTransfer",
+                  "Action": [
+                    {
+                      "$type": "RPG.GameCore.ScrTrfActPerformance",
+                      "CreateNpc": {
+                        "TaskEnabled": false
+                      },
+                      "DestroyNpc": {
+                        "TaskEnabled": false,
+                        "Hide": true
+                      },
+                      "CreateProp": {
+                        "TaskEnabled": false
+                      },
+                      "DestroyProp": {
+                        "TaskEnabled": false,
+                        "TargetType": {
+                          "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                        }
+                      },
+                      "CaptureNpc": [],
+                      "SwitchCharacterAnchor": {
+                        "IsLocalPlayer": true,
+                        "CharacterUniqueName": "LocalPlayer",
+                        "LevelAreaKey": {
+                          "Custom": true,
+                          "Key": "Teleport03"
+                        },
+                        "ResetTurnInPlace": true
+                      },
+                      "ActiveVirtualCamera": {
+                        "TaskEnabled": false
+                      },
+                      "ActiveTemplateVirtualCamera": {
+                        "TaskEnabled": false
+                      },
+                      "AdvNpcFaceToPlayer": {
+                        "TaskEnabled": false,
+                        "SteerImmediately": true,
+                        "FinishImmadiate": true
+                      },
+                      "WaitStreamingFinish": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.ScrTrfActTaskList",
+                      "TaskList": []
+                    }
+                  ]
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 3
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.NumberCaseContainer",
+              "OnSuccess": [
+                {
+                  "$type": "RPG.GameCore.PlayFullScreenTransfer",
+                  "Action": [
+                    {
+                      "$type": "RPG.GameCore.ScrTrfActPerformance",
+                      "CreateNpc": {
+                        "TaskEnabled": false
+                      },
+                      "DestroyNpc": {
+                        "TaskEnabled": false,
+                        "Hide": true
+                      },
+                      "CreateProp": {
+                        "TaskEnabled": false
+                      },
+                      "DestroyProp": {
+                        "TaskEnabled": false,
+                        "TargetType": {
+                          "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+                        }
+                      },
+                      "CaptureNpc": [],
+                      "SwitchCharacterAnchor": {
+                        "IsLocalPlayer": true,
+                        "CharacterUniqueName": "LocalPlayer",
+                        "LevelAreaKey": {
+                          "Custom": true,
+                          "Key": "Teleport04"
+                        },
+                        "ResetTurnInPlace": true
+                      },
+                      "ActiveVirtualCamera": {
+                        "TaskEnabled": false
+                      },
+                      "ActiveTemplateVirtualCamera": {
+                        "TaskEnabled": false
+                      },
+                      "AdvNpcFaceToPlayer": {
+                        "TaskEnabled": false,
+                        "SteerImmediately": true,
+                        "FinishImmadiate": true
+                      },
+                      "WaitStreamingFinish": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.ScrTrfActTaskList",
+                      "TaskList": []
+                    }
+                  ]
+                }
+              ],
+              "Case": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 4
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "IsLoop": true,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitCustomString",
+          "CustomString": {
+            "Value": "TriggerExitController"
+          },
+          "WaitOwnerOnly": true
+        },
+        {
+          "$type": "RPG.GameCore.EndPropInteract"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.TriggerEntityEvent",
+          "EventName": {
+            "Value": "Self_UpdateTrigger"
+          }
+        },
+        {
+          "$type": "RPG.GameCore.PropSetupUITrigger",
+          "ColliderRelativePath": "Trigger",
+          "IconType": {
+            "EnumIndex": 21,
+            "Value": 10
+          },
+          "ButtonText": {
+            "Hash": -1469631459,
+            "Hash64": 8447699362571980852
+          },
+          "ButtonCallback": [
+            {
+              "$type": "RPG.GameCore.StartPropInteractMode",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+              },
+              "Mode": "OpenUI"
+            },
+            {
+              "$type": "RPG.GameCore.PlayOptionTalk",
+              "OptionList": [
+                {
+                  "$type": "RPG.GameCore.OptionTalkInfo",
+                  "OptionTextmapID": {
+                    "Hash": -1108070600,
+                    "Hash64": 2594102891466891453
+                  },
+                  "OptionIconType": {
+                    "EnumIndex": 21,
+                    "Value": 10
+                  },
+                  "TriggerCustomString": "TriggerMovePlatform"
+                },
+                {
+                  "$type": "RPG.GameCore.OptionTalkInfo",
+                  "OptionTextmapID": {
+                    "Hash": -139863799,
+                    "Hash64": 13520775396572387505
+                  },
+                  "OptionIconType": {
+                    "EnumIndex": 21,
+                    "Value": 4
+                  },
+                  "TriggerCustomString": "TriggerExitController"
+                }
+              ]
+            }
+          ],
+          "OverrideTargetTypes": [],
+          "TargetType": {
+            "$type": "RPG.GameCore.TargetFetchAdvPropEx"
+          },
+          "HoldButtonConfig": {}
+        }
+      ]
+    }
+  ],
+  "ValueSource": {
+    "Values": [
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "FSV_PlayingRoomStage"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Teleport01"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Teleport02"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Teleport03"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "Teleport04"
+      }
+    ]
+  },
+  "Type": "Entity",
+  "EntityEventList": [
+    {
+      "Name": "Clt_TriggerOpen"
+    },
+    {
+      "Name": "Clt_TriggerClose"
+    },
+    {
+      "Name": "Self_UpdateTrigger",
+      "IsPrivate": true
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "OnInitSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.CreateLevelAreas",
+          "AssetPath": {
+            "Value": "Gameplays/MusicRhythm/ChoosePreset/MusicRhythm_ChoosePreset.prefab"
+          }
+        }
+      ]
+    }
+  ],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.CreateCharacter",
+          "CharacterUniqueName": "Avatar_Rappa",
+          "AvatarID": "NPC_Avatar_Maid_Rappa_00",
+          "UsePlayerPos": true,
+          "OverrideReplaceMaterialKeyList": []
+        },
+        {
+          "$type": "RPG.GameCore.CharacterTriggerFreeStyle",
+          "CharacterUniqueName": "Avatar_Rappa",
+          "StoryAvatarID": "NPC_Avatar_Maid_Rappa_00",
+          "StoryMotionID": 313170970
+        },
+        {
+          "$type": "RPG.GameCore.ActiveVirtualCamera",
+          "AreaName": "MusicRhythm_ChoosePreset",
+          "AnchorName": "LookatPhone_Camera",
+          "FollowTargetUniqueName": "Avatar_Rappa",
+          "LookAtTargetUniqueName": "Avatar_Rappa",
+          "WaitBlendFinish": true,
+          "BlendConfig": {
+            "ExportToJson": true,
+            "BlendType": "Cut",
+            "CustomCurveName": "BlendCut_08to1"
+          },
+          "VCameraDitherNPCOn": true,
+          "VCameraDitherMaxDistance": 3,
+          "DynamicParams": {}
+        },
+        {
+          "$type": "RPG.GameCore.ShowUI",
+          "Name": "Ui.MusicRhythm.Composition.MusicRhythmCompositionPresetDialog",
+          "WaitForExit": true,
+          "Param": {
+            "Value": "1"
+          },
+          "OnUIExitImmediately": [
+            {
+              "$type": "RPG.GameCore.TriggerCustomString",
+              "CustomString": {
+                "Value": "UIExit"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitCustomString",
+          "CustomString": {
+            "Value": "UIExit"
+          }
+        },
+        {
+          "$type": "RPG.GameCore.RemoveLevelAreas",
+          "AreaName": {
+            "Value": "LookatPhone"
+          }
+        },
+        {
+          "$type": "RPG.GameCore.DestroyCharacter",
+          "CharacterUniqueName": "Avatar_Rappa"
+        }
+      ]
+    }
+  ],
+  "ValueSource": {
+    "Values": [
+      {
+        "$type": "RPG.GameCore.SharedFloat",
+        "Key": "SongID"
+      }
+    ]
+  }
+}

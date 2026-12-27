@@ -1,0 +1,2045 @@
+{
+  "AIName": "AI_C001_Explore_FinalBoss_Controller",
+  "VariableList": [],
+  "GlobalVariableList": [
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "BattleStart",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "ActivePhase",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "DeathRequested",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "DeathHandled"
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "CueReady1",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "CueReady2",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "CueReady3",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "CueReady4",
+      "IsPrivate": false
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "FinaleStarted"
+    }
+  ],
+  "DecisionList": [],
+  "TransitionTable": [],
+  "RootState": {
+    "Name": "Root",
+    "TaskList": [],
+    "TransitionList": [
+      {
+        "Trigger": "OnTick",
+        "TransitionToState": "DeathStopMembers",
+        "Condition": {
+          "$type": "RPG.GameCore.ByAnd",
+          "PredicateList": [
+            {
+              "$type": "LDNFONFKMFJ",
+              "LLOBIMGOPOP": "DeathRequested",
+              "OOFECODHNPJ": "Equal",
+              "PJGLBPCJFEK": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "LDNFONFKMFJ",
+              "LLOBIMGOPOP": "DeathHandled",
+              "OOFECODHNPJ": "Equal",
+              "PJGLBPCJFEK": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            }
+          ]
+        },
+        "BoolVariableList": [],
+        "FloatVariableList": []
+      },
+      {
+        "Trigger": "OnTick",
+        "TransitionToState": "FinaleEnter",
+        "Condition": {
+          "$type": "RPG.GameCore.ByAnd",
+          "PredicateList": [
+            {
+              "$type": "LDNFONFKMFJ",
+              "LLOBIMGOPOP": "DeathRequested",
+              "OOFECODHNPJ": "Equal",
+              "PJGLBPCJFEK": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "LDNFONFKMFJ",
+              "LLOBIMGOPOP": "ActivePhase",
+              "OOFECODHNPJ": "GreaterEqual",
+              "PJGLBPCJFEK": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            },
+            {
+              "$type": "LDNFONFKMFJ",
+              "LLOBIMGOPOP": "FinaleStarted",
+              "OOFECODHNPJ": "Equal",
+              "PJGLBPCJFEK": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            },
+            {
+              "$type": "CPFAAGMCOKH",
+              "FCGFFAJIBKA": "Percentage",
+              "DPICNGBHFAC": 20
+            },
+            {
+              "$type": "CPFAAGMCOKH",
+              "EHCHAPPGJDJ": "Greater"
+            }
+          ]
+        },
+        "BoolVariableList": [],
+        "FloatVariableList": []
+      }
+    ],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "WaitBattleStart",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": -1
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "StopForPhase1",
+            "Condition": {
+              "$type": "RPG.GameCore.ByAnd",
+              "PredicateList": [
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "BattleStart",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 1
+                    }
+                  }
+                },
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "DeathRequested",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "StopForPhase1",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase"
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "DelayPhase1"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DelayPhase1",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 0.25
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Phase1"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Phase1",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "RoleSwap"
+          },
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 1
+              }
+            }
+          },
+          {
+            "$type": "ICDPHKDANHB",
+            "PKGIGDIFCOC": "ActivePhase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 1
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Phase1Gather"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Phase1Gather",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 2.55
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Gate80Publish1"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Gate80",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": -1
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "StopForPhase2",
+            "Condition": {
+              "$type": "RPG.GameCore.ByAnd",
+              "PredicateList": [
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "DeathRequested",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                },
+                {
+                  "$type": "ABOGJECPPKI",
+                  "EHCHAPPGJDJ": "GreaterEqual"
+                }
+              ]
+            }
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate80Publish0",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap"
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate80Wait0"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate80Wait0",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 4.9
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate80Publish1"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate80Publish1",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 1
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate80Wait1"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate80Wait1",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 6.85
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate80Publish2"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate80Publish2",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 2
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate80Wait2"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate80Wait2",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 4.9
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate80Publish3"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate80Publish3",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 3
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate80Wait3"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate80Wait3",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 6.85
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate80Publish0"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "StopForPhase2",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "RoleSwap"
+          },
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 5
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "DelayPhase2"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DelayPhase2",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 5.65
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "GridP2TransitionFire"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP2TransitionFire",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 16
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "GridP2TransitionFireWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP2TransitionFireWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 3.05
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Phase2"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP2IntroPrep",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 10
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "GridP2IntroMoveWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP2IntroMoveWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 3.95
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "GridP2IntroFire"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP2IntroFire",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 14
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "GridP2IntroFireWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP2IntroFireWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 1.4
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "SweepRelay"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "SweepRelay",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 17
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "SweepRelayWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "SweepRelayWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 4.5
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Phase2"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Phase2",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "RoleSwap",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 1
+              }
+            }
+          },
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 2
+              }
+            }
+          },
+          {
+            "$type": "ICDPHKDANHB",
+            "PKGIGDIFCOC": "ActivePhase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 2
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Gate60Publish1"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Gate60",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": -1
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "StopForPhase3",
+            "Condition": {
+              "$type": "RPG.GameCore.ByAnd",
+              "PredicateList": [
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "DeathRequested",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                },
+                {
+                  "$type": "ABOGJECPPKI",
+                  "EHCHAPPGJDJ": "GreaterEqual",
+                  "KBBDABKELKB": 1
+                }
+              ]
+            }
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate60Publish0",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap"
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate60Wait0"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate60Wait0",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 4.05
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GridP2IntroPrep"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate60Publish1",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 1
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate60Wait1"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate60Wait1",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 4.6
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate60Publish2"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate60Publish2",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 2
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate60Wait2"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate60Wait2",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 4.6
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate60Publish3"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate60Publish3",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 3
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate60Wait3"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate60Wait3",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 4.6
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate60Publish0"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "StopForPhase3",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "RoleSwap"
+          },
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 6
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "DelayPhase3"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DelayPhase3",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 0.2
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "WaitCuePhase3"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "WaitCuePhase3",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 3.5
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "Phase3",
+            "Condition": {
+              "$type": "RPG.GameCore.ByAnd",
+              "PredicateList": [
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "CueReady1",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 6
+                    }
+                  }
+                },
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "CueReady2",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 6
+                    }
+                  }
+                },
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "CueReady3",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 6
+                    }
+                  }
+                },
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "CueReady4",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 6
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Phase3"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Phase3",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "RoleSwap"
+          },
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 3
+              }
+            }
+          },
+          {
+            "$type": "ICDPHKDANHB",
+            "PKGIGDIFCOC": "ActivePhase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 3
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Gate40"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Gate40",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": -1
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "StopForPhase4",
+            "Condition": {
+              "$type": "RPG.GameCore.ByAnd",
+              "PredicateList": [
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "DeathRequested",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                },
+                {
+                  "$type": "ABOGJECPPKI",
+                  "EHCHAPPGJDJ": "GreaterEqual",
+                  "KBBDABKELKB": 2
+                }
+              ]
+            }
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate40Publish0",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap"
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate40Wait0"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate40Wait0",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 4.25
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate40Publish1"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate40Publish1",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 1
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate40Wait1"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate40Wait1",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 4.25
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate40Publish2"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate40Publish2",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 2
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate40Wait2"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate40Wait2",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 4.25
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate40Publish3"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate40Publish3",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 3
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "Gate40Wait3"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "Gate40Wait3",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 3.25
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GridP3Prep"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP3Prep",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 10
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "GridP3MoveWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP3MoveWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 5.45
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "GridP3Fire"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP3Fire",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 15
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "GridP3FireWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GridP3FireWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 1.4
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "PulseRelay"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "PulseRelay",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 18
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "PulseRelayWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "PulseRelayWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 2.75
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Phase3"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "StopForPhase4",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "RoleSwap"
+          },
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 7
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "DelayPhase4"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DelayPhase4",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 0.2
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "WaitCuePhase4"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "WaitCuePhase4",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 3.25
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "Phase4",
+            "Condition": {
+              "$type": "RPG.GameCore.ByAnd",
+              "PredicateList": [
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "CueReady1",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 7
+                    }
+                  }
+                },
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "CueReady2",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 7
+                    }
+                  }
+                },
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "CueReady3",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 7
+                    }
+                  }
+                },
+                {
+                  "$type": "LDNFONFKMFJ",
+                  "LLOBIMGOPOP": "CueReady4",
+                  "OOFECODHNPJ": "Equal",
+                  "PJGLBPCJFEK": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 7
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Phase4"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Phase4",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "RoleSwap",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 4
+              }
+            }
+          },
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 4
+              }
+            }
+          },
+          {
+            "$type": "ICDPHKDANHB",
+            "PKGIGDIFCOC": "ActivePhase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 4
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "Phase4Intro"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "Phase4Intro",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 3.9
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "GateFinalPublish5"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "GateFinal",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": -1
+          }
+        ],
+        "TransitionList": [],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalPublish0",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap"
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalWait0"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalPublish5",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 5
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalWait5"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalWait5",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 8.5
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalPublish0"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalWait0",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 5.15
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalPublish1"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalPublish1",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 1
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalWait1"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalWait1",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 6.95
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalPublish2"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalPublish2",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 2
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalWait2"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalWait2",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 5.15
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalPublish3"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalPublish3",
+            "TaskList": [
+              {
+                "$type": "AFKNCIMEHJE",
+                "LFBKPAJPBPA": true,
+                "PKGIGDIFCOC": "RoleSwap",
+                "MNDFOPKBHKP": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 3
+                  }
+                }
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalWait3"
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "GateFinalWait3",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_Wait",
+                "Time": 6.95
+              }
+            ],
+            "TransitionList": [
+              {
+                "Trigger": "OnStateSucceeded",
+                "TransitionToState": "GateFinalPublish5"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FinaleEnter",
+        "TaskList": [
+          {
+            "$type": "ICDPHKDANHB",
+            "PKGIGDIFCOC": "FinaleStarted",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 1
+              }
+            }
+          },
+          {
+            "$type": "ICDPHKDANHB",
+            "PKGIGDIFCOC": "ActivePhase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 5
+              }
+            }
+          },
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 10
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "FinaleMoveWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FinaleMoveWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 4.65
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "FinalePublish11"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FinalePublish11",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 11
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "FinaleAttackWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FinaleAttackWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 5.25
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "FinalePublish13"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FinalePublish13",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 13
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "FinaleCrossWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FinaleCrossWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 10.15
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "FinalePublish12"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FinalePublish12",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 12
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "FinaleRegroupWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FinaleRegroupWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 2.25
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "FinaleDone"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "FinaleDone",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait"
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "FinaleEnter"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DeathStopMembers",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 8
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "DeathMarkHandled"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DeathMarkHandled",
+        "TaskList": [
+          {
+            "$type": "ICDPHKDANHB",
+            "PKGIGDIFCOC": "DeathHandled",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 1
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "DeathScatterWait"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DeathScatterWait",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 1.05
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "DeathPublish9"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DeathPublish9",
+        "TaskList": [
+          {
+            "$type": "AFKNCIMEHJE",
+            "LFBKPAJPBPA": true,
+            "PKGIGDIFCOC": "Phase",
+            "MNDFOPKBHKP": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 9
+              }
+            }
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "DeathDelay"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DeathDelay",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": 2.45
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "BeginDying"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "BeginDying",
+        "TaskList": [
+          {
+            "$type": "EOFACPGHHAI"
+          }
+        ],
+        "TransitionList": [
+          {
+            "Trigger": "OnStateSucceeded",
+            "TransitionToState": "DeathDone"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "DeathDone",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Main_Wait",
+            "Time": -1
+          }
+        ],
+        "TransitionList": []
+      }
+    ]
+  }
+}

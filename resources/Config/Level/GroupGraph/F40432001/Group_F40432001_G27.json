@@ -1,0 +1,393 @@
+{
+  "OnInitSequece": [],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByComparePropState",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetFetchAdvPropEx",
+              "FetchType": "SinglePropByPropKey",
+              "SinglePropKey": {
+                "Custom": true,
+                "Key": "FollowAnchor"
+              },
+              "SinglePropID": {},
+              "PropIDInOwnerGroup": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 300002
+                }
+              }
+            },
+            "State": "Open"
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.SetFlipperLightDeviceFollowPlayer",
+              "DevicePropTarget": {
+                "$type": "RPG.GameCore.TargetFetchAdvPropEx",
+                "FetchType": "SinglePropByPropKey",
+                "SinglePropKey": {
+                  "Custom": true,
+                  "Key": "EraFlipperOwner"
+                },
+                "SinglePropID": {},
+                "PropIDInOwnerGroup": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 300002
+                  }
+                }
+              },
+              "PointPropTarget": {
+                "$type": "RPG.GameCore.TargetFetchAdvPropEx",
+                "FetchType": "SinglePropByPropKey",
+                "SinglePropKey": {
+                  "Custom": true,
+                  "Key": "FollowAnchor"
+                }
+              },
+              "AimAttachPoint": "Origin",
+              "FollowOffset": {
+                "X": 0,
+                "Y": 9,
+                "Z": 0
+              }
+            }
+          ],
+          "FailedTaskList": []
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.AdvDistrictSetupTrigger",
+          "DistrictID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 1
+            }
+          },
+          "OnEnter": [
+            {
+              "$type": "RPG.GameCore.AnimSetParameter",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchAdvPropEx",
+                "FetchType": "SinglePropByPropKey",
+                "SinglePropKey": {
+                  "Custom": true,
+                  "Key": "FollowAnchor"
+                }
+              },
+              "ParameterName": "OptionIndex",
+              "ParameterType": "Int",
+              "Value": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            }
+          ],
+          "OnExit": [
+            {
+              "$type": "RPG.GameCore.AnimSetParameter",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchAdvPropEx",
+                "FetchType": "SinglePropByPropKey",
+                "SinglePropKey": {
+                  "Custom": true,
+                  "Key": "FollowAnchor"
+                }
+              },
+              "ParameterName": "OptionIndex",
+              "ParameterType": "Int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+            "DynamicName": {
+              "Value": "FSV_Clt_OnUseFinishFollow"
+            }
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.AdvEnableTrigger",
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300007
+                ]
+              },
+              "TriggerName": "InteractTrigger"
+            }
+          ],
+          "FailedTaskList": [
+            {
+              "$type": "RPG.GameCore.AdvEnableTrigger",
+              "TargetType": {
+                "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                "TargetType": "Prop",
+                "Targets": [
+                  300007
+                ]
+              },
+              "IsEnable": true,
+              "TriggerName": "InteractTrigger"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitFloorSavedValueChangeV2",
+          "Name": {
+            "Value": "FSV_Clt_OnUseFinishFollow"
+          },
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                "DynamicName": {
+                  "Value": "FSV_Clt_OnUseFinishFollow"
+                }
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.AdvEnableTrigger",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                    "TargetType": "Prop",
+                    "Targets": [
+                      300007
+                    ]
+                  },
+                  "TriggerName": "InteractTrigger"
+                }
+              ],
+              "FailedTaskList": [
+                {
+                  "$type": "RPG.GameCore.PredicateTaskList",
+                  "Predicate": {
+                    "$type": "RPG.GameCore.ByCompareFloorSavedValue",
+                    "DynamicName": {
+                      "Value": "FSV_Clt_OnUseFinishFollow"
+                    },
+                    "CompareValue": 1
+                  },
+                  "SuccessTaskList": [
+                    {
+                      "$type": "RPG.GameCore.AdvEnableTrigger",
+                      "TargetType": {
+                        "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                        "TargetType": "Prop",
+                        "Targets": [
+                          300007
+                        ]
+                      },
+                      "IsEnable": true,
+                      "TriggerName": "InteractTrigger"
+                    },
+                    {
+                      "$type": "RPG.GameCore.TriggerEntityEventV2",
+                      "EventName": {
+                        "Value": "Clt_OnUseFinishFollow"
+                      },
+                      "TargetType": {
+                        "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                        "TargetType": "Prop",
+                        "Targets": [
+                          300007
+                        ]
+                      }
+                    }
+                  ],
+                  "FailedTaskList": [
+                    {
+                      "$type": "RPG.GameCore.PredicateTaskList",
+                      "Predicate": {
+                        "$type": "RPG.GameCore.ByComparePropState",
+                        "TargetType": {
+                          "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                          "TargetType": "Prop",
+                          "Targets": [
+                            300012
+                          ]
+                        },
+                        "State": "Open"
+                      },
+                      "SuccessTaskList": [
+                        {
+                          "$type": "RPG.GameCore.SetFollowLightDeviceDamp",
+                          "On": false
+                        },
+                        {
+                          "$type": "RPG.GameCore.AdvOverrideCameraModuleConfig",
+                          "OverrideConfigs": [
+                            {
+                              "OverrideType": "Freelook3rdModuleConfig",
+                              "OverrideConfigPath": "Camera/ModuleConfig/OverrideModuleConfig/Freelook3rdModuleConfig_ShallowWater.asset"
+                            },
+                            {
+                              "OverrideType": "ZoomModuleConfig",
+                              "OverrideConfigPath": "Camera/ModuleConfig/OverrideModuleConfig/ZoomModuleConfig_ShallowWater.asset"
+                            }
+                          ],
+                          "BlendTime": 3,
+                          "BlendCurve": "Camera/BlendCurve/EraFlipperCameraCurve.asset",
+                          "ClearWhenResetCamera": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitPropStateChangeV2",
+          "InstanceID": 300012,
+          "ToState": "Open",
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.SetFollowLightDeviceDamp",
+              "On": false
+            },
+            {
+              "$type": "RPG.GameCore.AdvOverrideCameraModuleConfig",
+              "OverrideConfigs": [
+                {
+                  "OverrideType": "Freelook3rdModuleConfig",
+                  "OverrideConfigPath": "Camera/ModuleConfig/OverrideModuleConfig/Freelook3rdModuleConfig_ShallowWater.asset"
+                },
+                {
+                  "OverrideType": "ZoomModuleConfig",
+                  "OverrideConfigPath": "Camera/ModuleConfig/OverrideModuleConfig/ZoomModuleConfig_ShallowWater.asset"
+                }
+              ],
+              "BlendTime": 3,
+              "BlendCurve": "Camera/BlendCurve/EraFlipperCameraCurve.asset",
+              "ClearWhenResetCamera": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitPropStateChangeV2",
+          "InstanceID": 300012,
+          "FromState": "Open",
+          "OnChange": [
+            {
+              "$type": "RPG.GameCore.SetFollowLightDeviceDamp",
+              "On": false
+            },
+            {
+              "$type": "RPG.GameCore.AdvOverrideCameraModuleConfig",
+              "OverrideConfigs": [],
+              "BlendTime": 3,
+              "BlendCurve": "Camera/BlendCurve/EraFlipperCameraCurve2.asset",
+              "IsReset": true,
+              "SetToDefaultYAxis": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByComparePropState",
+            "TargetType": {
+              "$type": "RPG.GameCore.GroupFetchLocalTarget",
+              "TargetType": "Prop",
+              "Targets": [
+                300012
+              ]
+            }
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.SetFollowLightDeviceDamp",
+              "On": false
+            },
+            {
+              "$type": "RPG.GameCore.AdvOverrideCameraModuleConfig",
+              "OverrideConfigs": [],
+              "BlendTime": 3,
+              "BlendCurve": "Camera/BlendCurve/EraFlipperCameraCurve2.asset",
+              "IsReset": true,
+              "SetToDefaultYAxis": true
+            }
+          ],
+          "FailedTaskList": [
+            {
+              "$type": "RPG.GameCore.SetFollowLightDeviceDamp",
+              "On": false
+            },
+            {
+              "$type": "RPG.GameCore.AdvOverrideCameraModuleConfig",
+              "OverrideConfigs": [
+                {
+                  "OverrideType": "Freelook3rdModuleConfig",
+                  "OverrideConfigPath": "Camera/ModuleConfig/OverrideModuleConfig/Freelook3rdModuleConfig_ShallowWater.asset"
+                },
+                {
+                  "OverrideType": "ZoomModuleConfig",
+                  "OverrideConfigPath": "Camera/ModuleConfig/OverrideModuleConfig/ZoomModuleConfig_ShallowWater.asset"
+                }
+              ],
+              "BlendTime": 3,
+              "BlendCurve": "Camera/BlendCurve/EraFlipperCameraCurve.asset",
+              "ClearWhenResetCamera": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": []
+    },
+    {
+      "TaskList": []
+    }
+  ],
+  "ValueSource": {
+    "Values": [
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "FollowAnchor"
+      },
+      {
+        "$type": "RPG.GameCore.SharedString",
+        "Key": "EraFlipperOwner"
+      }
+    ]
+  },
+  "Type": "Group",
+  "EntityEventList": []
+}

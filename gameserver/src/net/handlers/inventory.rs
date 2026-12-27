@@ -1,5 +1,5 @@
 use common::structs::outfit::player_outfit_item_ids;
-use common::{resources::GAME_RES, sr_tools::FreesrData};
+use common::{resources::RELIC_AVATAR_RECOMMEND, sr_tools::FreesrData};
 use prost::Message;
 use proto::{get_big_data_all_recommend_sc_rsp::RecommendType, *};
 
@@ -498,8 +498,7 @@ pub async fn on_get_big_data_all_recommend_cs_req(
     match req.big_data_recommend_type() {
         BigDataRecommendType::RelicAvatar => {
             res.recommend_type = Some(RecommendType::RelicAvatar(BigDataRecommendRelicAvatar {
-                recommended_avatar_info_list: GAME_RES
-                    .relic_avatar_recommend
+                recommended_avatar_info_list: RELIC_AVATAR_RECOMMEND
                     .iter()
                     .map(|(set_id, avatar_list)| RecomendedAvatarInfo {
                         avatar_id_list: avatar_list.clone(),

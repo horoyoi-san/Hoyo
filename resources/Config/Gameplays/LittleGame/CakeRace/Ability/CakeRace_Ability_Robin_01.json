@@ -1,0 +1,76 @@
+{
+  "Name": "RobinSkill01",
+  "Desc": "给周围猫上陶醉",
+  "CoolDownMs": 1000,
+  "InitCD": 1000,
+  "OnCreate": [
+    {
+      "$type": "RPG.GameCore.CakeRaceActionAddBuff",
+      "AddBuffs": [
+        {
+          "Name": "RobinPassive",
+          "DurationMs": -1,
+          "EventHandlers": [
+            {
+              "EventType": "BeforeSectionStart",
+              "Actions": [
+                {
+                  "$type": "RPG.GameCore.CakeRaceActionChangeRobinRadiusByVote",
+                  "MinVoteCount": 3,
+                  "MaxVoteCount": 7,
+                  "AddRadiusPerVote": 250
+                }
+              ]
+            },
+            {
+              "EventType": "SectionEnd",
+              "Actions": [
+                {
+                  "$type": "RPG.GameCore.CakeRaceActionPropertyModifier",
+                  "PropertyModifiers": [
+                    {
+                      "Property": "RobinDynamicRadius",
+                      "Operation": "Replace"
+                    }
+                  ],
+                  "TargetSelector": {
+                    "$type": "RPG.GameCore.CakeRaceSelfTargetSelectorConfig"
+                  }
+                }
+              ]
+            }
+          ],
+          "Params": []
+        }
+      ],
+      "TargetSelector": {
+        "$type": "RPG.GameCore.CakeRaceSelfTargetSelectorConfig"
+      }
+    }
+  ],
+  "OnUse": [],
+  "OnInvoke": [
+    {
+      "$type": "RPG.GameCore.CakeRaceActionAddBuff",
+      "AddBuffs": [
+        {
+          "DurationMs": 1001,
+          "StackType": "Replace",
+          "PropertyModifiers": [
+            {
+              "Property": "RobinDrinkinWaitTime",
+              "Operation": "Replace",
+              "Value": 1500
+            }
+          ],
+          "Params": []
+        }
+      ],
+      "TargetSelector": {
+        "$type": "RPG.GameCore.CakeRaceCircleTargetSelectorConfig",
+        "DynamicRadiusProperty": "RobinDynamicRadius",
+        "DynamicRadiusSetType": "ForceReplace"
+      }
+    }
+  ]
+}

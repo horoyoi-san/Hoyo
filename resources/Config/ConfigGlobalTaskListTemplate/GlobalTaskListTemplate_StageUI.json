@@ -1,0 +1,477 @@
+{
+  "TaskListTemplate": [
+    {
+      "Name": "TaskList_Stage_EnterBattleUIPerform",
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "JCBAIKOADID",
+            "EHCHAPPGJDJ": "Greater",
+            "DPICNGBHFAC": {
+              "IsDynamic": false,
+              "FixedValue": {
+                "Value": 0
+              }
+            }
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "NGCOKAIKPHC"
+            },
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "JCBAIKOADID",
+                "EHCHAPPGJDJ": "GreaterEqual",
+                "DPICNGBHFAC": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 4
+                  }
+                }
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.TutorialTaskUnlock",
+                  "TriggerParam": {
+                    "Value": "TantaoInvasionMaxLV"
+                  }
+                }
+              ],
+              "FailedTaskList": [
+                {
+                  "$type": "RPG.GameCore.TutorialTaskUnlock",
+                  "TriggerParam": {
+                    "Value": "TantaoInvasion"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByCompareStageType",
+                "Inverse": true,
+                "CurrentStageType": "AetherDivide"
+              },
+              {
+                "$type": "RPG.GameCore.ByContainCustomString",
+                "Inverse": true,
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "LevelEntity"
+                },
+                "Key": {
+                  "Hash": 2596507025
+                }
+              }
+            ]
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0.15
+                }
+              }
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareStageType",
+            "CurrentStageType": "EvolveBuildActivity"
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0.333
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.ShowEvolveBuildProgressInBattle"
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareStageType",
+            "CurrentStageType": "GridFightActivity"
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0.333
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.ShowUI",
+              "Name": "Ui.GridFight.Battle.GridFightBattleStageHintDialog",
+              "WaitForExit": true
+            },
+            {
+              "$type": "RPG.GameCore.GridFightShowMonsterCutIn"
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByCompareStageType",
+            "CurrentStageType": "RealityShowActivity"
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0.333
+                }
+              }
+            },
+            {
+              "$type": "CDLPFFIKLOC"
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.TriggerCustomString",
+          "CustomString": {
+            "Value": "Stage_InfoDetailPage_Pre"
+          }
+        }
+      ]
+    },
+    {
+      "Name": "Wave_ShowRoleTrialPage",
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByCompareStageType",
+                "CurrentStageType": "Trial"
+              },
+              {
+                "$type": "RPG.GameCore.ByCompareDynamicValue",
+                "DynamicKey": {
+                  "Value": "RoleTrialDetailPageShowed"
+                },
+                "CompareType": "Equal",
+                "CompareValue": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByCheckDarkTeamDestroy",
+                "Inverse": true,
+                "ForWaveEnd": true
+              },
+              {
+                "$type": "RPG.GameCore.ByAny",
+                "PredicateList": [
+                  {
+                    "$type": "RPG.GameCore.ByCompareAllWaveMonsterRank",
+                    "Inverse": true,
+                    "CompareType": "Less",
+                    "CompareValue": 3
+                  },
+                  {
+                    "$type": "RPG.GameCore.ByCheckRoleTrialNormalWaveShowDetail"
+                  }
+                ]
+              }
+            ]
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.SetDynamicValue",
+              "Value": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              },
+              "DynamicKey": {
+                "Value": "RoleTrialDetailPageShowed"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0.15
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.ShowUI",
+              "Name": "Ui.Activity.RoleTrial.RoleTrialDetailPage",
+              "WaitForExit": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "TaskList_ShowBattleStartUI",
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.TriggerUINotify",
+          "NotifyTypeName": "BattleShowBattleStartDialog"
+        }
+      ]
+    },
+    {
+      "Name": "TaskList_TriggerBattleStartUI",
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAny",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByContainCustomString",
+                "Key": {
+                  "Hash": 2515423482
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByContainCustomString",
+                "Key": {
+                  "Hash": 2306305961
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByContainCustomString",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "LevelEntity"
+                },
+                "Key": {
+                  "Hash": 1183560958
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByContainCustomString",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "LevelEntity"
+                },
+                "Key": {
+                  "Hash": 2596507025
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByHasInsertBattlePerform"
+              }
+            ]
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByContainCustomString",
+                "Inverse": true,
+                "Key": {
+                  "Hash": 2306305961
+                }
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.DefineDynamicValue",
+                  "TargetType": {
+                    "$type": "RPG.GameCore.TargetAlias",
+                    "Alias": "LevelEntity"
+                  },
+                  "DynamicKey": {
+                    "Value": "DelayTriggerBattleStartDialog"
+                  },
+                  "ResetValue": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 1
+                    }
+                  },
+                  "ContextScope": "TargetEntity"
+                }
+              ]
+            }
+          ],
+          "FailedTaskList": [
+            {
+              "$type": "RPG.GameCore.IncludeTaskListTemplate",
+              "Name": "TaskList_ShowBattleStartUI"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "TaskList_DelayTriggerBattleStartUI",
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByContainCustomString",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "LevelEntity"
+                },
+                "Key": {
+                  "Hash": 4071179718
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByCompareDynamicValue",
+                "DynamicKey": {
+                  "Value": "DelayTriggerBattleStartDialog"
+                },
+                "CompareType": "Equal",
+                "CompareValue": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 1
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByContainCustomString",
+                "Inverse": true,
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "LevelEntity"
+                },
+                "Key": {
+                  "Hash": 2596507025
+                }
+              }
+            ]
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.IncludeTaskListTemplate",
+              "Name": "TaskList_ShowBattleStartUI"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "TaskList_DelayTriggerBattleStartUI_AfterBattlePerform",
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByContainCustomString",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "LevelEntity"
+                },
+                "Key": {
+                  "Hash": 2596507025
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByCompareDynamicValue",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "LevelEntity"
+                },
+                "DynamicKey": {
+                  "Value": "BattlePerformInsertOnBattleEnter"
+                },
+                "ContextScope": "TargetEntity",
+                "CompareType": "GreaterEqual",
+                "CompareValue": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 1
+                  }
+                }
+              }
+            ]
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.WaitFrame"
+            },
+            {
+              "$type": "RPG.GameCore.WaitFor",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByHasInsertBattlePerform",
+                "Inverse": true
+              }
+            },
+            {
+              "$type": "RPG.GameCore.IncludeTaskListTemplate",
+              "Name": "TaskList_ShowBattleStartUI"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Name": "TaskList_Stage_InfoDetailPage",
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitCustomString",
+          "CustomString": {
+            "Value": "Stage_InfoDetailPage_Pre"
+          },
+          "GoNextImmediately": true
+        },
+        {
+          "$type": "RPG.GameCore.WaitSecond",
+          "WaitTime": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 0.22
+            }
+          }
+        },
+        {
+          "$type": "RPG.GameCore.TriggerCustomString",
+          "CustomString": {
+            "Value": "Stage_InfoDetailPage_Start"
+          }
+        },
+        {
+          "$type": "RPG.GameCore.TriggerUINotify",
+          "NotifyTypeName": "ShowStageDetailInfoStart"
+        }
+      ]
+    }
+  ]
+}

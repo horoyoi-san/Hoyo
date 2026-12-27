@@ -1,0 +1,384 @@
+{
+  "AIName": "ST_NPCMonster_W3_Junk_Master",
+  "VariableList": [
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "IsActive"
+    },
+    {
+      "$type": "RPG.GameCore.AIVariableBool",
+      "Name": "111"
+    }
+  ],
+  "GlobalVariableList": [
+    {
+      "$type": "RPG.GameCore.AIVariableString",
+      "Name": "BubbleTalkSentenceID",
+      "IsPrivate": false
+    }
+  ],
+  "DecisionList": [],
+  "TransitionTable": [],
+  "RootState": {
+    "Name": "Root",
+    "TaskList": [
+      {
+        "$type": "RPG.GameCore.ST_Side_MuteAlertValueDecline"
+      }
+    ],
+    "TransitionList": [],
+    "SubStateList": [
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "ControlledState",
+        "EnterCondition": {
+          "$type": "RPG.GameCore.ByAny",
+          "PredicateList": [
+            {
+              "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+              "States": [
+                "HangUp"
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.ST_ByOnHit"
+            }
+          ]
+        },
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.ST_Side_SetAlertLevel",
+            "AlertLevel": "Alert"
+          },
+          {
+            "$type": "NMDBHCPCNHK",
+            "CLJEBKODGHK": true,
+            "PFDLMJILKBK": "IsActive",
+            "HIDPIGLKPFB": true
+          }
+        ],
+        "TransitionList": [
+          {
+            "TransitionToState": "ActiveState"
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeSubTreeConfig",
+            "Name": "ControlledSubState",
+            "FilePath": "Config/ConfigAI/Adventure/NPCMonster/ST_NPCMonster_Sub_Controlled.json"
+          }
+        ]
+      },
+      {
+        "$type": "RPG.GameCore.StateTreeStateConfig",
+        "Name": "SystemicState",
+        "TransitionList": [
+          {
+            "Trigger": "OnTick",
+            "TransitionToType": "TreeFail",
+            "TransitionToState": "AbnormalState",
+            "Condition": {
+              "$type": "RPG.GameCore.ByAny",
+              "PredicateList": [
+                {
+                  "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                  "States": [
+                    "HangUp"
+                  ]
+                },
+                {
+                  "$type": "RPG.GameCore.ST_ByOnHit"
+                }
+              ]
+            }
+          },
+          {
+            "Trigger": "OnTick",
+            "TransitionToState": "HangUpState",
+            "Condition": {
+              "$type": "RPG.GameCore.ST_ByAIHangUp"
+            }
+          }
+        ],
+        "SubStateList": [
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "ActiveState",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByCompareVariableBool",
+              "VarName": "IsActive",
+              "CompareValue": true
+            },
+            "TaskList": [],
+            "TransitionList": [
+              {
+                "Trigger": "OnEvent",
+                "UserDefineEvent": "EVT_Fight",
+                "TransitionToState": "Attack"
+              }
+            ],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "ActiveEnter",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.AdvByInCustomZone",
+                  "CustomZoneName": "InDisguise"
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_DoSkill",
+                    "Name": "Maze_Disguise_Exit"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToType": "NextState"
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "ActiveWait",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Side_PlayBubbleTalk",
+                    "AutoSkipTime": 3,
+                    "TalkSentenceUseVariable": true,
+                    "TalkSentenceVarName": "BubbleTalkSentenceID"
+                  },
+                  {
+                    "$type": "RPG.GameCore.ST_Side_OverrideStandByStance",
+                    "Stance": "Detect"
+                  },
+                  {
+                    "$type": "RPG.GameCore.ST_Side_SetAlertLevel",
+                    "AlertLevel": "Alert"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnStateSucceeded",
+                    "TransitionToState": "RelaxState",
+                    "Condition": {
+                      "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                      "Inverse": true,
+                      "States": [
+                        "Taunt",
+                        "Fear",
+                        "Debuff"
+                      ]
+                    }
+                  }
+                ],
+                "SubStateList": [
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "Wait1",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Wait",
+                        "Time": 6
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "TransitionToType": "NextState",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                          "States": [
+                            "Debuff"
+                          ]
+                        }
+                      },
+                      {
+                        "TransitionToState": "RelaxState",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                          "Inverse": true,
+                          "States": [
+                            "Taunt",
+                            "Fear",
+                            "Enchanted",
+                            "Debuff"
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "$type": "RPG.GameCore.StateTreeStateConfig",
+                    "Name": "Wait2",
+                    "TaskList": [
+                      {
+                        "$type": "RPG.GameCore.ST_Main_Wait",
+                        "Time": -1
+                      }
+                    ],
+                    "TransitionList": [
+                      {
+                        "Trigger": "OnTick",
+                        "TransitionToState": "RelaxState",
+                        "Condition": {
+                          "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                          "Inverse": true,
+                          "States": [
+                            "Taunt",
+                            "Fear",
+                            "Enchanted",
+                            "Debuff"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "RelaxState",
+            "EnterCondition": {
+              "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+              "Inverse": true,
+              "States": [
+                "Taunt",
+                "Fear",
+                "Debuff"
+              ]
+            },
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Side_MuteVision",
+                "Duration": -1
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_SetAlertLevel"
+              }
+            ],
+            "TransitionList": [],
+            "SubStateList": [
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "RelaxWait",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.AdvByInCustomZone",
+                  "CustomZoneName": "InDisguise"
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_Wait",
+                    "Time": -1
+                  },
+                  {
+                    "$type": "RPG.GameCore.ST_Side_TriggerInstantAbility",
+                    "TriggerOnEnter": true,
+                    "EnterAbilityName": "MazeMonster_W3_Junk_00_Disguise_On",
+                    "TriggerOnExit": true,
+                    "ExitAbilityName": "MazeMonster_W3_Junk_00_Disguise_Off"
+                  },
+                  {
+                    "$type": "RPG.GameCore.ST_Side_EnableDialogue"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "Trigger": "OnEvent",
+                    "UserDefineEvent": "EVT_Fight",
+                    "TransitionToState": "AttackState"
+                  },
+                  {
+                    "Trigger": "OnTick",
+                    "TransitionToState": "RelaxToActive",
+                    "Condition": {
+                      "$type": "RPG.GameCore.ST_ByHasAbnormalState",
+                      "States": [
+                        "Debuff"
+                      ]
+                    }
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "RelaxEnter",
+                "EnterCondition": {
+                  "$type": "RPG.GameCore.AdvByInCustomZone",
+                  "Inverse": true,
+                  "CustomZoneName": "InDisguise"
+                },
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_DoSkill",
+                    "Name": "Maze_Disguise_Enter"
+                  },
+                  {
+                    "$type": "NMDBHCPCNHK",
+                    "AHEEAFKFALM": true,
+                    "KEFNJGCFHGH": "IsActive"
+                  }
+                ],
+                "TransitionList": [
+                  {
+                    "TransitionToState": "RelaxWait"
+                  }
+                ]
+              },
+              {
+                "$type": "RPG.GameCore.StateTreeStateConfig",
+                "Name": "RelaxToActive",
+                "TaskList": [
+                  {
+                    "$type": "RPG.GameCore.ST_Main_Wait",
+                    "Time": 0.2
+                  },
+                  {
+                    "$type": "NMDBHCPCNHK",
+                    "CLJEBKODGHK": true,
+                    "PFDLMJILKBK": "IsActive",
+                    "HIDPIGLKPFB": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.StateTreeStateConfig",
+            "Name": "AttackState",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.ST_Main_DoSkill",
+                "Name": "MazeAtk01"
+              },
+              {
+                "$type": "NMDBHCPCNHK",
+                "CLJEBKODGHK": true,
+                "PFDLMJILKBK": "IsActive",
+                "HIDPIGLKPFB": true
+              },
+              {
+                "$type": "RPG.GameCore.ST_Side_SetAlertLevel",
+                "AlertLevel": "Chase"
+              }
+            ],
+            "TransitionList": [
+              {
+                "TransitionToState": "ActiveState"
+              }
+            ],
+            "SubStateList": []
+          }
+        ]
+      }
+    ]
+  },
+  "OnDisable": {
+    "$type": "RPG.GameCore.TaskConfig"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.TaskConfig"
+  }
+}

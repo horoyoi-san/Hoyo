@@ -1,0 +1,331 @@
+{
+  "AIName": "Pam",
+  "VariableList": [
+    {
+      "$type": "RPG.GameCore.AIVariableInt",
+      "Name": "IsNaviSuccess"
+    }
+  ],
+  "DecisionList": [
+    {
+      "$type": "RPG.GameCore.AIDecisionConfig",
+      "ScoreEvaluatorType": "DefaultDSE",
+      "Weight": {
+        "Value": 4
+      },
+      "ConsiderAxisList": [
+        {
+          "$type": "RPG.GameCore.CheckPredicateAxis",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByPamOnlineFirst"
+          },
+          "SuccessScore": {
+            "Value": 1
+          }
+        }
+      ],
+      "DecisionName": "OnlineFirst",
+      "RootTask": {
+        "$type": "RPG.GameCore.ParallelConfig",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.AdvNpcFollowPlayer",
+            "WaitActionTask": {
+              "$type": "RPG.GameCore.TaskConfig"
+            },
+            "NoAutoDisableTalk": true,
+            "KeepDistance": 2,
+            "FollowDistance": 2
+          },
+          {
+            "$type": "RPG.GameCore.SequenceConfig",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.WaitDialogueBegin",
+                "BeginCallback": [
+                  {
+                    "$type": "RPG.GameCore.TriggerPamOnlineFirst"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.SequenceConfig",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.WaitSecond",
+                "WaitTime": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 10
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.TriggerPamOnlineFirst"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "$type": "RPG.GameCore.AIDecisionConfig",
+      "ScoreEvaluatorType": "DefaultDSE",
+      "Weight": {
+        "Value": 3
+      },
+      "ConsiderAxisList": [
+        {
+          "$type": "RPG.GameCore.CheckPredicateAxis",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByDistance",
+                "From": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "ModifierOwnerEntity"
+                },
+                "To": {
+                  "$type": "RPG.GameCore.TargetAlias",
+                  "Alias": "AdvLocalPlayer"
+                },
+                "CompareType": "LessEqual",
+                "CompareValue": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 2
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByPamMovePhaseTalk"
+              }
+            ]
+          },
+          "SuccessScore": {
+            "Value": 1
+          }
+        }
+      ],
+      "DecisionName": "BreakMove",
+      "RootTask": {
+        "$type": "RPG.GameCore.ParallelConfig",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.TriggerPamMovePhaseTalkWait"
+          },
+          {
+            "$type": "RPG.GameCore.AdvNpcFaceToPlayer",
+            "FromDialog": false,
+            "TryFaceToFace": false,
+            "PlayerLookAtNpc": false,
+            "StopLookAtOnGraphEnd": false,
+            "TurnBackOnGraphEnd": false,
+            "FinishImmadiate": true
+          },
+          {
+            "$type": "RPG.GameCore.SequenceConfig",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.WaitDialogueBegin",
+                "BeginCallback": [
+                  {
+                    "$type": "RPG.GameCore.TriggerPamMovePhaseTalk"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.SequenceConfig",
+            "TaskList": [
+              {
+                "$type": "RPG.GameCore.WaitSecond",
+                "WaitTime": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 5
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.TriggerPamMovePhaseTalk"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "$type": "RPG.GameCore.AIDecisionConfig",
+      "ScoreEvaluatorType": "DefaultDSE",
+      "ConsiderAxisList": [
+        {
+          "$type": "RPG.GameCore.CheckPredicateAxis",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByPamNormalAction"
+          },
+          "SuccessScore": {
+            "Value": 1
+          }
+        }
+      ],
+      "DecisionName": "Normal Action",
+      "RootTask": {
+        "$type": "RPG.GameCore.SequenceConfig",
+        "TaskList": [
+          {
+            "$type": "RPG.GameCore.TriggerPamActionPhaseMove"
+          },
+          {
+            "$type": "RPG.GameCore.CharacterTriggerAnimState",
+            "AnimStateName": "StandBy",
+            "NormalizedTransitionDuration": 0.25
+          },
+          {
+            "$type": "RPG.GameCore.ModifyAIVariableInt",
+            "VarName": "IsNaviSuccess",
+            "ModifyFunc": "Set"
+          },
+          {
+            "$type": "RPG.GameCore.PredicateTaskList",
+            "Predicate": {
+              "$type": "RPG.GameCore.ByPamCurrentActionAnyDirection"
+            },
+            "SuccessTaskList": [
+              {
+                "$type": "RPG.GameCore.AdvAINavigateTo",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+                },
+                "Mode": "Anchor",
+                "MotionFlag": "Walk",
+                "LevelAreaKey": {
+                  "Custom": true,
+                  "Key": "PamNavigateToAreaAnchorName"
+                },
+                "WaitFinish": true
+              },
+              {
+                "$type": "RPG.GameCore.PredicateTaskList",
+                "Predicate": {
+                  "$type": "RPG.GameCore.ByPamAnchorContinous"
+                },
+                "SuccessTaskList": [
+                  {
+                    "$type": "RPG.GameCore.AdvNpcFaceToPlayer",
+                    "FromDialog": false,
+                    "TryFaceToFace": false,
+                    "NpcLookAtPlayer": false,
+                    "PlayerLookAtNpc": false,
+                    "StopLookAtOnGraphEnd": false,
+                    "TurnBackOnGraphEnd": false
+                  },
+                  {
+                    "$type": "RPG.GameCore.ModifyAIVariableInt",
+                    "VarName": "IsNaviSuccess",
+                    "ModifyFunc": "Set",
+                    "ChangeValue": 1
+                  }
+                ]
+              }
+            ],
+            "FailedTaskList": [
+              {
+                "$type": "RPG.GameCore.AdvAINavigateTo",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetFetchOwnerEntity"
+                },
+                "Mode": "Anchor",
+                "MotionFlag": "Walk",
+                "LevelAreaKey": {
+                  "Custom": true,
+                  "Key": "PamNavigateToAreaAnchorName"
+                },
+                "WaitFinish": true,
+                "TurnInPlaceInEnd": true
+              },
+              {
+                "$type": "RPG.GameCore.ModifyAIVariableInt",
+                "VarName": "IsNaviSuccess",
+                "ModifyFunc": "Set",
+                "ChangeValue": 1
+              }
+            ]
+          },
+          {
+            "$type": "RPG.GameCore.TriggerPamActionPhaseAction"
+          },
+          {
+            "$type": "RPG.GameCore.TriggerPamActionPhaseSettle"
+          },
+          {
+            "$type": "RPG.GameCore.PredicateTaskList",
+            "Predicate": {
+              "$type": "RPG.GameCore.ByCompareAIVariableInt",
+              "VarName": "IsNaviSuccess",
+              "EquationType": "Equal",
+              "TargetValue": 1
+            },
+            "SuccessTaskList": [
+              {
+                "$type": "RPG.GameCore.CharacterTriggerFreeStyleGraph",
+                "TargetAlias": {
+                  "$type": "RPG.GameCore.TargetFetchModifierOwner"
+                },
+                "GraphName": {
+                  "Custom": true,
+                  "Key": "PamAnimName"
+                }
+              },
+              {
+                "$type": "RPG.GameCore.WaitRandomSecond",
+                "MinWaitTime": 15,
+                "MaxWaitTime": 25
+              },
+              {
+                "$type": "RPG.GameCore.CharacterStopFreeStyle"
+              },
+              {
+                "$type": "RPG.GameCore.TriggerPamActionPhaseDone"
+              }
+            ],
+            "FailedTaskList": [
+              {
+                "$type": "RPG.GameCore.TriggerPamActionPhaseDone"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "$type": "RPG.GameCore.AIDecisionConfig",
+      "ScoreEvaluatorType": "DefaultDSE",
+      "ConsiderAxisList": [
+        {
+          "$type": "RPG.GameCore.CheckPredicateAxis",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByPamNormalActionSwitch"
+          },
+          "SuccessScore": {
+            "Value": 1
+          }
+        }
+      ],
+      "DecisionName": "NormalActionSwitch",
+      "RootTask": {
+        "$type": "RPG.GameCore.TaskConfig"
+      }
+    }
+  ],
+  "OnDisable": {
+    "$type": "RPG.GameCore.CharacterStopFreeStyle"
+  },
+  "OnInit": {
+    "$type": "RPG.GameCore.TaskConfig"
+  }
+}

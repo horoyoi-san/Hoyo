@@ -1,0 +1,784 @@
+{
+  "OnInitSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.SetGraphDynamicFloat",
+          "Name": "SamAssistInside",
+          "TargetIDs": [],
+          "Value": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 0
+            }
+          }
+        },
+        {
+          "$type": "RPG.GameCore.SetGraphDynamicFloat",
+          "Name": "SamAssistUsed",
+          "TargetIDs": [],
+          "Value": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupEvent",
+          "EventName": {
+            "Value": "SamAssist_Pressed"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "SamAssistUsed",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                }
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.PredicateTaskList",
+                  "Predicate": {
+                    "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                    "Name": "SamAssistInside",
+                    "Value": {
+                      "IsDynamic": false,
+                      "FixedValue": {
+                        "Value": 1
+                      }
+                    }
+                  },
+                  "SuccessTaskList": [
+                    {
+                      "$type": "RPG.GameCore.PredicateTaskList",
+                      "Predicate": {
+                        "$type": "RPG.GameCore.ByIsInDistrict",
+                        "DistrictType": {
+                          "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                          "TargetType": "District",
+                          "SelectAll": true
+                        },
+                        "TargetType": {
+                          "$type": "RPG.GameCore.TargetFetchAdvLocalPlayer",
+                          "FetchLatestTeamLeader": true
+                        }
+                      },
+                      "SuccessTaskList": [
+                        {
+                          "$type": "RPG.GameCore.PredicateTaskList",
+                          "Predicate": {
+                            "$type": "RPG.GameCore.ByIsTargetValid",
+                            "TargetType": {
+                              "$type": "RPG.GameCore.TargetSequence",
+                              "Sequence": [
+                                {
+                                  "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                                  "TargetType": "Monster",
+                                  "SelectAll": true
+                                },
+                                {
+                                  "$type": "RPG.GameCore.TargetFilterAliveState",
+                                  "Mask": 1
+                                },
+                                {
+                                  "$type": "RPG.GameCore.TargetIndex",
+                                  "IndexType": "First"
+                                }
+                              ]
+                            },
+                            "AliveOnly": true,
+                            "ExcludeDisposing": true
+                          },
+                          "SuccessTaskList": [
+                            {
+                              "$type": "RPG.GameCore.SetGraphDynamicFloat",
+                              "Name": "SamAssistUsed",
+                              "TargetIDs": [],
+                              "Value": {
+                                "IsDynamic": false,
+                                "FixedValue": {
+                                  "Value": 1
+                                }
+                              }
+                            },
+                            {
+                              "$type": "RPG.GameCore.TriggerGroupEvent",
+                              "EventName": {
+                                "Value": "SamAssist_Start"
+                              }
+                            }
+                          ],
+                          "FailedTaskList": []
+                        }
+                      ],
+                      "FailedTaskList": [
+                        {
+                          "$type": "RPG.GameCore.SetGraphDynamicFloat",
+                          "Name": "SamAssistInside",
+                          "TargetIDs": [],
+                          "Value": {
+                            "IsDynamic": false,
+                            "FixedValue": {
+                              "Value": 0
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "FailedTaskList": []
+                }
+              ],
+              "FailedTaskList": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupEvent",
+          "EventName": {
+            "Value": "SamAssist_Start"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.RandomSelector",
+              "Cases": [
+                {
+                  "OnSelect": [
+                    {
+                      "$type": "RPG.GameCore.PlayMissionTalk",
+                      "SimpleTalkList": [
+                        {
+                          "TalkSentenceID": 160080501,
+                          "ProtectTime": 2
+                        }
+                      ]
+                    }
+                  ],
+                  "Weight": 100
+                },
+                {
+                  "OnSelect": [
+                    {
+                      "$type": "RPG.GameCore.PlayMissionTalk",
+                      "SimpleTalkList": [
+                        {
+                          "TalkSentenceID": 160081301,
+                          "ProtectTime": 2
+                        }
+                      ]
+                    }
+                  ],
+                  "Weight": 100
+                },
+                {
+                  "OnSelect": [
+                    {
+                      "$type": "RPG.GameCore.PlayMissionTalk",
+                      "SimpleTalkList": [
+                        {
+                          "TalkSentenceID": 160081501,
+                          "ProtectTime": 2
+                        }
+                      ]
+                    }
+                  ],
+                  "Weight": 100
+                },
+                {
+                  "OnSelect": [
+                    {
+                      "$type": "RPG.GameCore.PlayMissionTalk",
+                      "SimpleTalkList": [
+                        {
+                          "TalkSentenceID": 160083802,
+                          "ProtectTime": 2
+                        }
+                      ]
+                    }
+                  ],
+                  "Weight": 100
+                },
+                {
+                  "OnSelect": [
+                    {
+                      "$type": "RPG.GameCore.PlayMissionTalk",
+                      "SimpleTalkList": [
+                        {
+                          "TalkSentenceID": 160083502,
+                          "ProtectTime": 2
+                        }
+                      ]
+                    }
+                  ],
+                  "Weight": 100
+                }
+              ]
+            },
+            {
+              "$type": "RPG.GameCore.CreateSummonUnit",
+              "Summoner": {
+                "$type": "RPG.GameCore.TargetFetchAdvLocalPlayer"
+              },
+              "SummonUnitID": 700501,
+              "UniqueName": "SamAssist",
+              "PosTarget": {
+                "$type": "RPG.GameCore.TargetSequence",
+                "Sequence": [
+                  {
+                    "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                    "TargetType": "Monster",
+                    "SelectAll": true
+                  },
+                  {
+                    "$type": "RPG.GameCore.TargetSortByDistance",
+                    "CenterTarget": {
+                      "$type": "RPG.GameCore.TargetFetchAdvLocalPlayer"
+                    },
+                    "IgnoreYDistance": true
+                  },
+                  {
+                    "$type": "RPG.GameCore.TargetIndex"
+                  }
+                ]
+              },
+              "Distance": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 2
+                }
+              },
+              "Duration": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 2.8
+                }
+              },
+              "PosAdaption": {}
+            },
+            {
+              "$type": "RPG.GameCore.ScaleCharacterModel",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchUniqueNameEntity",
+                "UniqueName": "SUMMON_UNIT_SamAssist"
+              },
+              "ModelScaleBase": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1.3
+                }
+              },
+              "Multiplier": {}
+            },
+            {
+              "$type": "RPG.GameCore.AdvTriggerSkill",
+              "SkillName": "MazeSkill",
+              "Caster": {
+                "$type": "RPG.GameCore.TargetFetchUniqueNameEntity",
+                "UniqueName": "SUMMON_UNIT_SamAssist"
+              }
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 2
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.SetTargetEntityFadeWithAnim",
+              "TargetType": {
+                "$type": "RPG.GameCore.TargetFetchUniqueNameEntity",
+                "UniqueName": "SUMMON_UNIT_SamAssist"
+              },
+              "Duration": 0.75
+            },
+            {
+              "$type": "RPG.GameCore.WaitSecond",
+              "WaitTime": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1.5
+                }
+              }
+            },
+            {
+              "$type": "RPG.GameCore.SetGraphDynamicFloat",
+              "Name": "SamAssistUsed",
+              "TargetIDs": [],
+              "Value": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupEvent",
+          "EventName": {
+            "Value": "SamAssist_DistrictEntered"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.SetGraphDynamicFloat",
+              "Name": "SamAssistInside",
+              "TargetIDs": [],
+              "Value": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitGroupEvent",
+          "EventName": {
+            "Value": "SamAssist_DistrictExited"
+          },
+          "OnEvent": [
+            {
+              "$type": "RPG.GameCore.SetGraphDynamicFloat",
+              "Name": "SamAssistInside",
+              "TargetIDs": [],
+              "Value": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.AdvDistrictSetupTrigger",
+          "DistrictID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 500001
+            }
+          },
+          "TickInterval": 0.1,
+          "OnEnter": [
+            {
+              "$type": "RPG.GameCore.TriggerGroupEvent",
+              "EventName": {
+                "Value": "SamAssist_DistrictEntered"
+              }
+            }
+          ],
+          "OnExit": [
+            {
+              "$type": "RPG.GameCore.TriggerGroupEvent",
+              "EventName": {
+                "Value": "SamAssist_DistrictExited"
+              }
+            }
+          ],
+          "IsOverrideValidGuestConfig": true,
+          "OverridedValidGuestConfig": {
+            "FakePlayer": true
+          }
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitFor",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByIsTargetValid",
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetSequence",
+              "Sequence": [
+                {
+                  "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                  "TargetType": "Monster",
+                  "SelectAll": true,
+                  "Targets": []
+                },
+                {
+                  "$type": "RPG.GameCore.TargetFilterAliveState",
+                  "Mask": 1
+                },
+                {
+                  "$type": "RPG.GameCore.TargetIndex",
+                  "IndexType": "First"
+                }
+              ]
+            },
+            "AliveOnly": true,
+            "ExcludeDisposing": true
+          }
+        },
+        {
+          "$type": "RPG.GameCore.WaitFor",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByIsTargetValid",
+            "Inverse": true,
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetSequence",
+              "Sequence": [
+                {
+                  "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                  "TargetType": "Monster",
+                  "SelectAll": true
+                },
+                {
+                  "$type": "RPG.GameCore.TargetFilterAliveState",
+                  "Mask": 1
+                },
+                {
+                  "$type": "RPG.GameCore.TargetIndex",
+                  "IndexType": "First"
+                }
+              ]
+            },
+            "AliveOnly": true,
+            "ExcludeDisposing": true
+          }
+        },
+        {
+          "$type": "RPG.GameCore.SetGraphDynamicFloat",
+          "Name": "SamAssistUsed",
+          "TargetIDs": [],
+          "Value": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 1
+            }
+          }
+        },
+        {
+          "$type": "RPG.GameCore.ShowFuncBtn",
+          "Show": false,
+          "PuzzleFunc": "TriggerCustomString",
+          "CDDuration": 4,
+          "ShowBtnFucHint": false,
+          "CustomString": {
+            "Value": "SamAssist_Pressed"
+          },
+          "OverrideIconPath": "SpriteOutput/SkillIcons/BattleEvent/SkillIcon_W3_Sam_01.png",
+          "MissionID": {
+            "IsDynamic": true,
+            "PostfixExpr": {
+              "OpCodes": "AQAR",
+              "FixedValues": [],
+              "DynamicHashes": [
+                -1311591947
+              ]
+            }
+          }
+        },
+        {
+          "$type": "RPG.GameCore.AdvDistrictEnableTrigger",
+          "DistrictID": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 500001
+            }
+          }
+        }
+      ]
+    },
+    {
+      "IsLoop": true,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitSecond",
+          "WaitTime": {
+            "IsDynamic": false,
+            "FixedValue": {
+              "Value": 0.25
+            }
+          }
+        },
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByIsInDistrict",
+            "DistrictType": {
+              "$type": "RPG.GameCore.GroupFetchLocalTarget",
+              "TargetType": "District",
+              "SelectAll": true
+            },
+            "TargetType": {
+              "$type": "RPG.GameCore.TargetFetchAdvLocalPlayer",
+              "FetchLatestTeamLeader": true
+            }
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.SetGraphDynamicFloat",
+              "Name": "SamAssistInside",
+              "TargetIDs": [],
+              "Value": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 1
+                }
+              }
+            }
+          ],
+          "FailedTaskList": [
+            {
+              "$type": "RPG.GameCore.SetGraphDynamicFloat",
+              "Name": "SamAssistInside",
+              "TargetIDs": [],
+              "Value": {
+                "IsDynamic": false,
+                "FixedValue": {
+                  "Value": 0
+                }
+              }
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "SamAssistInside",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 1
+                  }
+                }
+              },
+              {
+                "$type": "RPG.GameCore.ByIsTargetValid",
+                "TargetType": {
+                  "$type": "RPG.GameCore.TargetSequence",
+                  "Sequence": [
+                    {
+                      "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                      "TargetType": "Monster",
+                      "SelectAll": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.TargetFilterAliveState",
+                      "Mask": 1
+                    },
+                    {
+                      "$type": "RPG.GameCore.TargetIndex",
+                      "IndexType": "First"
+                    }
+                  ]
+                },
+                "AliveOnly": true,
+                "ExcludeDisposing": true
+              },
+              {
+                "$type": "RPG.GameCore.ByDistance",
+                "From": {
+                  "$type": "RPG.GameCore.TargetSequence",
+                  "Sequence": [
+                    {
+                      "$type": "RPG.GameCore.GroupFetchLocalTarget",
+                      "TargetType": "Monster",
+                      "SelectAll": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.TargetFilterAliveState",
+                      "Mask": 1
+                    },
+                    {
+                      "$type": "RPG.GameCore.TargetSortByDistance",
+                      "CenterTarget": {
+                        "$type": "RPG.GameCore.TargetFetchAdvLocalPlayer"
+                      },
+                      "IgnoreYDistance": true
+                    },
+                    {
+                      "$type": "RPG.GameCore.TargetIndex"
+                    }
+                  ]
+                },
+                "To": {
+                  "$type": "RPG.GameCore.TargetFetchAdvLocalPlayer"
+                },
+                "CompareType": "LessEqual",
+                "CompareValue": {
+                  "IsDynamic": true,
+                  "PostfixExpr": {
+                    "OpCodes": "AQAR",
+                    "FixedValues": [],
+                    "DynamicHashes": [
+                      1524996063
+                    ]
+                  }
+                },
+                "IgnoreRadius": false
+              }
+            ]
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "SamAssistBtnShown",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 0
+                  }
+                }
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.ShowFuncBtn",
+                  "PuzzleFunc": "TriggerCustomString",
+                  "CDDuration": 4,
+                  "ShowBtnFucHint": false,
+                  "CustomString": {
+                    "Value": "SamAssist_Pressed"
+                  },
+                  "ShowBtnEffect": true,
+                  "OverrideIconPath": "SpriteOutput/SkillIcons/BattleEvent/SkillIcon_W3_Sam_01.png",
+                  "MissionID": {
+                    "IsDynamic": true,
+                    "PostfixExpr": {
+                      "OpCodes": "AQAR",
+                      "FixedValues": [],
+                      "DynamicHashes": [
+                        -1311591947
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.SetGraphDynamicFloat",
+                  "Name": "SamAssistBtnShown",
+                  "TargetIDs": [],
+                  "Value": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 1
+                    }
+                  }
+                }
+              ],
+              "FailedTaskList": []
+            }
+          ],
+          "FailedTaskList": [
+            {
+              "$type": "RPG.GameCore.PredicateTaskList",
+              "Predicate": {
+                "$type": "RPG.GameCore.ByCompareGraphDynamicFloat",
+                "Name": "SamAssistBtnShown",
+                "Value": {
+                  "IsDynamic": false,
+                  "FixedValue": {
+                    "Value": 1
+                  }
+                }
+              },
+              "SuccessTaskList": [
+                {
+                  "$type": "RPG.GameCore.ShowFuncBtn",
+                  "Show": false,
+                  "PuzzleFunc": "TriggerCustomString",
+                  "CDDuration": 4,
+                  "ShowBtnFucHint": false,
+                  "CustomString": {
+                    "Value": "SamAssist_Pressed"
+                  },
+                  "OverrideIconPath": "SpriteOutput/SkillIcons/BattleEvent/SkillIcon_W3_Sam_01.png",
+                  "MissionID": {
+                    "IsDynamic": true,
+                    "PostfixExpr": {
+                      "OpCodes": "AQAR",
+                      "FixedValues": [],
+                      "DynamicHashes": [
+                        -1311591947
+                      ]
+                    }
+                  }
+                },
+                {
+                  "$type": "RPG.GameCore.SetGraphDynamicFloat",
+                  "Name": "SamAssistBtnShown",
+                  "TargetIDs": [],
+                  "Value": {
+                    "IsDynamic": false,
+                    "FixedValue": {
+                      "Value": 0
+                    }
+                  }
+                }
+              ],
+              "FailedTaskList": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ValueSource": {
+    "Values": [
+      {
+        "$type": "RPG.GameCore.SharedFloat",
+        "Key": "SamAssistInside"
+      },
+      {
+        "$type": "RPG.GameCore.SharedFloat",
+        "Key": "SamAssistUsed"
+      },
+      {
+        "$type": "RPG.GameCore.SharedFloat",
+        "Key": "MissionID"
+      },
+      {
+        "$type": "RPG.GameCore.SharedFloat",
+        "Key": "SamAssistBtnShown"
+      },
+      {
+        "$type": "RPG.GameCore.SharedFloat",
+        "Key": "SamAssistRange",
+        "Value": 16
+      }
+    ]
+  },
+  "Type": "Group",
+  "EntityEventList": [],
+  "GroupPropertyBindings": {}
+}

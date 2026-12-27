@@ -1,0 +1,189 @@
+{
+  "OnInitSequece": [],
+  "OnStartSequece": [
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.ShowRogueTalkUI",
+          "Show": true
+        },
+        {
+          "$type": "RPG.GameCore.ShowRogueTalkBg",
+          "TalkBgID": 110003
+        },
+        {
+          "$type": "RPG.GameCore.AdvNpcFaceToPlayer",
+          "FinishImmadiate": true
+        },
+        {
+          "$type": "RPG.GameCore.PlayRogueSimpleTalk",
+          "SimpleTalkList": [
+            {
+              "TalkSentenceID": 403817434
+            },
+            {
+              "TalkSentenceID": 403817435
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.WaitRogueSimpleTalkFinish"
+        },
+        {
+          "$type": "RPG.GameCore.PredicateTaskList",
+          "Predicate": {
+            "$type": "RPG.GameCore.ByAnd",
+            "PredicateList": [
+              {
+                "$type": "RPG.GameCore.ByCurrentRogueShopHasStage"
+              },
+              {
+                "$type": "RPG.GameCore.ByAny",
+                "PredicateList": [
+                  {
+                    "$type": "RPG.GameCore.ByCurrentRogueHasMiracle",
+                    "MiracleID": 8192
+                  },
+                  {
+                    "$type": "RPG.GameCore.ByCurrentRogueHasMiracle",
+                    "MiracleID": 8902
+                  },
+                  {
+                    "$type": "RPG.GameCore.ByCurrentRogueHasMiracle",
+                    "MiracleID": 9184
+                  }
+                ]
+              }
+            ]
+          },
+          "SuccessTaskList": [
+            {
+              "$type": "RPG.GameCore.PlayRogueOptionTalk",
+              "OptionList": [
+                {
+                  "TalkSentenceID": 403817436,
+                  "OptionIconType": {
+                    "EnumIndex": 21,
+                    "Value": 5
+                  },
+                  "TriggerCustomString": "Go_Miracle"
+                },
+                {
+                  "TalkSentenceID": 403817442,
+                  "OptionIconType": {
+                    "EnumIndex": 21,
+                    "Value": 43
+                  },
+                  "TriggerCustomString": "Go_Battle"
+                },
+                {
+                  "TalkSentenceID": 403817437,
+                  "OptionIconType": {
+                    "EnumIndex": 21,
+                    "Value": 4
+                  },
+                  "TriggerCustomString": "Go_Exit"
+                }
+              ]
+            }
+          ],
+          "FailedTaskList": [
+            {
+              "$type": "RPG.GameCore.PlayRogueOptionTalk",
+              "OptionList": [
+                {
+                  "TalkSentenceID": 403817436,
+                  "OptionIconType": {
+                    "EnumIndex": 21,
+                    "Value": 5
+                  },
+                  "TriggerCustomString": "Go_Miracle"
+                },
+                {
+                  "TalkSentenceID": 403817437,
+                  "OptionIconType": {
+                    "EnumIndex": 21,
+                    "Value": 4
+                  },
+                  "TriggerCustomString": "Go_Exit"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "IsLoop": true,
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitCustomString",
+          "CustomString": {
+            "Value": "Go_Miracle"
+          }
+        },
+        {
+          "$type": "RPG.GameCore.RoguePropOpenPage",
+          "Type": "MiracleShop",
+          "WaitForExit": true
+        },
+        {
+          "$type": "RPG.GameCore.FinishLevelGraph"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitCustomString",
+          "CustomString": {
+            "Value": "Go_Exit"
+          }
+        },
+        {
+          "$type": "RPG.GameCore.FinishLevelGraph"
+        },
+        {
+          "$type": "RPG.GameCore.FinishLevelGraph"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitPerformanceEnd"
+        },
+        {
+          "$type": "RPG.GameCore.FinishLevelGraph"
+        }
+      ]
+    },
+    {
+      "TaskList": [
+        {
+          "$type": "RPG.GameCore.WaitCustomString",
+          "CustomString": {
+            "Value": "Go_Battle"
+          }
+        },
+        {
+          "$type": "RPG.GameCore.PlayRogueSimpleTalk",
+          "SimpleTalkList": [
+            {
+              "TalkSentenceID": 403817443
+            }
+          ]
+        },
+        {
+          "$type": "RPG.GameCore.WaitRogueSimpleTalkFinish"
+        },
+        {
+          "$type": "RPG.GameCore.TriggerRogueShopEnterBattle"
+        },
+        {
+          "$type": "RPG.GameCore.FinishLevelGraph"
+        }
+      ]
+    }
+  ]
+}
