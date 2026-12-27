@@ -485,6 +485,7 @@ fn load_main_scene_config_from(
             anchors: group
                 .anchor_list
                 .iter()
+                .filter(|anchor| !anchor.is_deleted())
                 .map(|anchor| {
                     let (pos, rot) = entity_motion(anchor)?;
                     Ok(SceneAnchorInfo { pos, rot })

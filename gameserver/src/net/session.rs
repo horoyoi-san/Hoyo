@@ -12,7 +12,9 @@ use anyhow::Result;
 use common::{sr_tools::FreesrData, structs::Position};
 use mhy_kcp::Kcp;
 use prost::Message;
-use proto::{AvatarSync, CmdID, CmdPlayerType, MotionInfo, OutfitInfo, PlayerSyncScNotify};
+use proto::{
+    AvatarSync, CmdID, CmdPlayerType, MotionInfo, OutfitInfo, PlayerSyncScNotify, SceneEntityInfo,
+};
 use tokio::{
     io::AsyncWrite,
     net::UdpSocket,
@@ -50,6 +52,8 @@ pub struct PlayerSession {
     pub scene_prop_entities: HashMap<u32, ScenePropEntity>,
     pub scene_monster_entities: HashMap<u32, u32>,
     pub scene_monster_positions: HashMap<u32, Position>,
+    pub pending_challenge_monster: Option<SceneEntityInfo>,
+    response_followups: Vec<NetPacket>,
     pub pending_spawned_monsters: bool,
     pub next_spawned_monster_entity_id: u32,
     pub used_spawned_monster_entity_ids: HashSet<u32>,
@@ -76,6 +80,8 @@ impl PlayerSession {
             scene_prop_entities: HashMap::new(),
             scene_monster_entities: HashMap::new(),
             scene_monster_positions: HashMap::new(),
+            pending_challenge_monster: None,
+            response_followups: Vec::new(),
             pending_spawned_monsters: false,
             next_spawned_monster_entity_id: 40_000,
             used_spawned_monster_entity_ids: HashSet::new(),
@@ -143,6 +149,25 @@ impl PlayerSession {
         kcp.async_flush().await?;
         kcp.async_update(self.session_time() as u32).await?;
 
+        Ok(())
+    }
+
+    pub fn queue_response_followup(&mut self, body: impl Message + CmdID) -> Result<()> {
+        let mut encoded = Vec::new();
+        body.encode(&mut encoded)?;
+        self.response_followups.push(NetPacket {
+            cmd_type: body.get_cmd_id(),
+            head: Vec::new(),
+            body: encoded,
+        });
+        Ok(())
+    }
+
+    pub async fn send_response_followups(&mut self) -> Result<()> {
+        for packet in std::mem::take(&mut self.response_followups) {
+            tracing::info!("sent packet with CmdID: {}", packet.cmd_type);
+            self.send_raw(packet).await?;
+        }
         Ok(())
     }
 

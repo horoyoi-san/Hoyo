@@ -12,6 +12,8 @@ const TAIL_MAGIC: u32 = 0xD7A152C8;
 const SET_CLIENT_PAUSED_CS_REQ_CMD_ID: u16 = 1426;
 const SET_CLIENT_PAUSED_SC_RSP_CMD_ID: u16 = 1455;
 const SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID: u16 = 1474;
+const SCENE_CAST_SKILL_COST_MP_CS_REQ_CMD_ID: u16 = 1437;
+const SCENE_CAST_SKILL_COST_MP_SC_RSP_CMD_ID: u16 = 1454;
 const QUICK_START_COCOON_STAGE_CS_REQ_CMD_ID: u16 = 1360;
 const QUICK_START_COCOON_STAGE_SC_RSP_CMD_ID: u16 = 1304;
 const GET_UNLOCK_TELEPORT_CS_REQ_CMD_ID: u16 = 1489;
@@ -309,6 +311,24 @@ struct SceneUpdatePositionVersionNotifyCompat {
 }
 
 #[derive(Clone, PartialEq, prost::Message)]
+struct SceneCastSkillCostMpCsReqCompat {
+    #[prost(uint32, tag = "13")]
+    skill_index: u32,
+    #[prost(uint32, tag = "9")]
+    attacked_by_entity_id: u32,
+    #[prost(uint32, tag = "7")]
+    cast_entity_id: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct SceneCastSkillCostMpScRspCompat {
+    #[prost(uint32, tag = "8")]
+    cast_entity_id: u32,
+    #[prost(uint32, tag = "3")]
+    retcode: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
 struct SetClientPausedScRsp {
     #[prost(bool, tag = "1")]
     paused: bool,
@@ -427,6 +447,7 @@ macro_rules! trait_handler {
                         let mut response = proto::[<$name ScRsp>]::default();
                         let _ = [<on_$name:snake _cs_req>](session, request, &mut response).await;
                         session.send(response).await?;
+                        session.send_response_followups().await?;
 
                         Ok(())
                     }
@@ -452,6 +473,28 @@ macro_rules! trait_handler {
                     tracing::info!(
                         "Handling SceneUpdatePositionVersion notify: version={}",
                         notification.position_version
+                    );
+                    return Ok(());
+                }
+                if cmd_id == SCENE_CAST_SKILL_COST_MP_CS_REQ_CMD_ID {
+                    let request = SceneCastSkillCostMpCsReqCompat::decode(&payload[..])?;
+                    let response = SceneCastSkillCostMpScRspCompat {
+                        cast_entity_id: request.cast_entity_id,
+                        retcode: 0,
+                    };
+                    let mut body = Vec::new();
+                    response.encode(&mut body)?;
+                    session.send_raw(NetPacket {
+                        cmd_type: SCENE_CAST_SKILL_COST_MP_SC_RSP_CMD_ID,
+                        head: Vec::new(),
+                        body,
+                    })
+                    .await?;
+                    tracing::info!(
+                        "Handling SceneCastSkillCostMp compat request: cast_entity_id={}, attacked_by_entity_id={}, skill_index={}",
+                        request.cast_entity_id,
+                        request.attacked_by_entity_id,
+                        request.skill_index
                     );
                     return Ok(());
                 }
@@ -1019,9 +1062,11 @@ mod tests {
         GetTutorialScRspCompat, GetUnlockTeleportCsReqCompat, GetUnlockTeleportScRspCompat,
         LineupAvatarDataCompat, QUICK_START_COCOON_STAGE_CS_REQ_CMD_ID,
         QUICK_START_COCOON_STAGE_SC_RSP_CMD_ID, QuickStartCocoonStageCsReq,
+        SCENE_CAST_SKILL_COST_MP_CS_REQ_CMD_ID, SCENE_CAST_SKILL_COST_MP_SC_RSP_CMD_ID,
         SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID, SET_CHALLENGE_TIERCE_LINEUP_CS_REQ_CMD_ID,
         SET_CHALLENGE_TIERCE_LINEUP_SC_RSP_CMD_ID, SET_CLIENT_PAUSED_CS_REQ_CMD_ID,
-        SET_CLIENT_PAUSED_SC_RSP_CMD_ID, SceneUpdatePositionVersionNotifyCompat,
+        SET_CLIENT_PAUSED_SC_RSP_CMD_ID, SceneCastSkillCostMpCsReqCompat,
+        SceneCastSkillCostMpScRspCompat, SceneUpdatePositionVersionNotifyCompat,
         SetChallengeTierceLineupCsReqCompat, SetChallengeTierceLineupScRspCompat,
         SetClientPausedCsReq, SetClientPausedScRsp, TRAIN_PARTY_DEFAULT_PROGRESS_ID,
         TRAIN_PARTY_GET_DATA_CS_REQ_CMD_ID, TRAIN_PARTY_GET_DATA_SC_RSP_CMD_ID,
@@ -1150,6 +1195,28 @@ mod tests {
         assert!(!is_set_client_paused_request(
             SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID
         ));
+    }
+
+    #[test]
+    fn observed_scene_cast_skill_cost_request_gets_a_compatible_response() {
+        let payload = [0x38, 0x0b, 0x48, 0x02, 0x68, 0x01];
+        let request = SceneCastSkillCostMpCsReqCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(request.cast_entity_id, 11);
+        assert_eq!(request.attacked_by_entity_id, 2);
+        assert_eq!(request.skill_index, 1);
+
+        let response = SceneCastSkillCostMpScRspCompat {
+            cast_entity_id: request.cast_entity_id,
+            retcode: 0,
+        };
+        let mut encoded = Vec::new();
+        response.encode(&mut encoded).unwrap();
+        let decoded = SceneCastSkillCostMpScRspCompat::decode(encoded.as_slice()).unwrap();
+
+        assert_eq!(SCENE_CAST_SKILL_COST_MP_CS_REQ_CMD_ID, 1437);
+        assert_eq!(SCENE_CAST_SKILL_COST_MP_SC_RSP_CMD_ID, 1454);
+        assert_eq!(decoded.cast_entity_id, 11);
+        assert_eq!(decoded.retcode, 0);
     }
 
     #[test]

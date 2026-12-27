@@ -287,7 +287,9 @@ pub async fn on_enter_section_cs_req(
     // SceneInfo. A successful acknowledgement is all the server needs here.
     res.retcode = 0;
 
-    if !session.pending_spawned_monsters {
+    let restore_saved_monsters = session.pending_spawned_monsters;
+    let challenge_monster = session.pending_challenge_monster.take();
+    if !restore_saved_monsters && challenge_monster.is_none() {
         return;
     }
 
@@ -320,68 +322,100 @@ pub async fn on_enter_section_cs_req(
         .max()
         .unwrap_or(0);
     let mut refresh_by_group = HashMap::<u32, Vec<SceneEntityRefreshInfo>>::new();
-    for spawned in player.spawned_monsters.iter().filter(|spawned| {
-        spawned.entry_id == entry_id
-            && spawned.plane_id == plane_id
-            && spawned.floor_id == floor_id
-            && scene.scenes.contains_key(&spawned.group_id)
-    }) {
-        let Some(inst_id) = next_inst_id.checked_add(1) else {
-            tracing::warn!("Could not allocate a unique instance ID for saved spawned monster");
-            continue;
-        };
-        next_inst_id = inst_id;
-        let entity = SceneEntityInfo {
-            inst_id,
-            group_id: spawned.group_id,
-            entity_id: spawned.entity_id,
-            motion: Some((&spawned.position).into()),
-            entity: Some(Entity::NpcMonster(SceneNpcMonsterInfo {
-                monster_id: spawned.monster_id,
-                event_id: spawned.event_id,
-                world_level: 6,
-                ..Default::default()
-            })),
-        };
-        refresh_by_group
-            .entry(spawned.group_id)
-            .or_default()
-            .push(SceneEntityRefreshInfo {
-                refresh_type: Some(scene_entity_refresh_info::RefreshType::AddEntity(entity)),
-            });
+    let challenge_entity_id = challenge_monster.as_ref().map(|entity| entity.entity_id);
+    if let Some(entity) = challenge_monster {
+        if scene.scenes.contains_key(&entity.group_id) {
+            refresh_by_group
+                .entry(entity.group_id)
+                .or_default()
+                .extend(challenge_monster_refresh(entity));
+        } else {
+            tracing::warn!(
+                "Cannot refresh challenge monster entity {} because group {} is missing in scene entry={entry_id}",
+                entity.entity_id,
+                entity.group_id
+            );
+        }
+    }
+
+    let mut saved_monster_count = 0;
+    if restore_saved_monsters {
+        for spawned in player.spawned_monsters.iter().filter(|spawned| {
+            spawned.entry_id == entry_id
+                && spawned.plane_id == plane_id
+                && spawned.floor_id == floor_id
+                && scene.scenes.contains_key(&spawned.group_id)
+        }) {
+            let Some(inst_id) = next_inst_id.checked_add(1) else {
+                tracing::warn!("Could not allocate a unique instance ID for saved spawned monster");
+                continue;
+            };
+            next_inst_id = inst_id;
+            let entity = SceneEntityInfo {
+                inst_id,
+                group_id: spawned.group_id,
+                entity_id: spawned.entity_id,
+                motion: Some((&spawned.position).into()),
+                entity: Some(Entity::NpcMonster(SceneNpcMonsterInfo {
+                    monster_id: spawned.monster_id,
+                    event_id: spawned.event_id,
+                    world_level: 6,
+                    ..Default::default()
+                })),
+            };
+            refresh_by_group
+                .entry(spawned.group_id)
+                .or_default()
+                .push(SceneEntityRefreshInfo {
+                    refresh_type: Some(scene_entity_refresh_info::RefreshType::AddEntity(entity)),
+                });
+            saved_monster_count += 1;
+        }
     }
 
     session.pending_spawned_monsters = false;
     if refresh_by_group.is_empty() {
         tracing::info!(
-            "No saved spawned monsters to restore in scene entry={entry_id} floor={floor_id}"
+            "No challenge or saved spawned monsters to refresh in scene entry={entry_id} floor={floor_id}"
         );
         return;
     }
 
     tracing::info!(
-        "Restoring {} saved spawned monster(s) after section entry in scene entry={entry_id} floor={floor_id}",
-        refresh_by_group.values().map(Vec::len).sum::<usize>()
+        "Refreshing challenge entity {:?} and {} saved spawned monster(s) after section entry in scene entry={entry_id} floor={floor_id}",
+        challenge_entity_id,
+        saved_monster_count
     );
 
-    if let Err(err) = session
-        .send(SceneGroupRefreshScNotify {
-            group_refresh_list: refresh_by_group
-                .into_iter()
-                .map(|(group_id, refresh_entity)| GroupRefreshInfo {
-                    group_id,
-                    refresh_type: SceneGroupRefreshType::Loaded.into(),
-                    refresh_entity,
-                    ..Default::default()
-                })
-                .collect(),
-            floor_id,
-            dimension_id: 0,
-        })
-        .await
-    {
-        tracing::warn!("Failed to restore saved spawned monsters after entering scene: {err}");
+    if let Err(error) = session.queue_response_followup(SceneGroupRefreshScNotify {
+        group_refresh_list: refresh_by_group
+            .into_iter()
+            .map(|(group_id, refresh_entity)| GroupRefreshInfo {
+                group_id,
+                refresh_type: SceneGroupRefreshType::Loaded.into(),
+                refresh_entity,
+                ..Default::default()
+            })
+            .collect(),
+        floor_id,
+        dimension_id: 0,
+    }) {
+        tracing::error!("Failed to prepare spawned monster refresh after section entry: {error:#}");
+        res.retcode = Retcode::RetFail as u32;
     }
+}
+
+fn challenge_monster_refresh(entity: SceneEntityInfo) -> Vec<SceneEntityRefreshInfo> {
+    vec![
+        SceneEntityRefreshInfo {
+            refresh_type: Some(scene_entity_refresh_info::RefreshType::DeleteEntity(
+                entity.entity_id,
+            )),
+        },
+        SceneEntityRefreshInfo {
+            refresh_type: Some(scene_entity_refresh_info::RefreshType::AddEntity(entity)),
+        },
+    ]
 }
 
 pub async fn on_get_scene_map_info_cs_req(
@@ -560,6 +594,7 @@ pub(super) async fn load_scene_with_config(
         return Err(anyhow::format_err!("data is not set!"));
     };
 
+    session.pending_challenge_monster = None;
     let entrance = MAP_ENTRANCE_CONFIG.get(&entry_id).ok_or_else(|| {
         tracing::error!("Map Entrance Not Found {}", entry_id);
         anyhow::format_err!("Map Entrance Not Found {}", entry_id)
@@ -859,6 +894,28 @@ mod tests {
     fn scene_groups_without_state_transitions_start_active() {
         assert_eq!(scene_group_initial_state(false), 1);
         assert_eq!(scene_group_initial_state(true), 0);
+    }
+
+    #[test]
+    fn challenge_monster_refresh_replaces_the_scene_entity() {
+        let entity = SceneEntityInfo {
+            entity_id: 30_001,
+            ..Default::default()
+        };
+
+        assert_eq!(
+            challenge_monster_refresh(entity.clone()),
+            vec![
+                SceneEntityRefreshInfo {
+                    refresh_type: Some(scene_entity_refresh_info::RefreshType::DeleteEntity(
+                        30_001
+                    )),
+                },
+                SceneEntityRefreshInfo {
+                    refresh_type: Some(scene_entity_refresh_info::RefreshType::AddEntity(entity)),
+                },
+            ]
+        );
     }
 
     #[test]

@@ -192,6 +192,7 @@ async fn load_challenge_scene_parts(
     let (monster_position, monster_entity) =
         activate_challenge_scene_monster(&mut scene, group_id, monster_id, event_id)?;
     let monster_entity_id = monster_entity.entity_id;
+    session.pending_challenge_monster = Some(monster_entity.clone());
     session.scene_monster_entities.clear();
     session
         .scene_monster_entities
@@ -221,6 +222,27 @@ async fn load_challenge_scene_parts(
             }
         }
     }
+
+    let mut group_summary = Vec::with_capacity(scene.entity_group_list.len());
+    let mut monster_summary = Vec::new();
+    for group in &scene.entity_group_list {
+        group_summary.push((group.group_id, group.state, group.entity_list.len()));
+        for entity in &group.entity_list {
+            if let Some(scene_entity_info::Entity::NpcMonster(monster)) = entity.entity.as_ref() {
+                monster_summary.push((
+                    group.group_id,
+                    entity.entity_id,
+                    entity.inst_id,
+                    monster.monster_id,
+                    monster.event_id,
+                    monster.world_level,
+                ));
+            }
+        }
+    }
+    tracing::info!(
+        "Challenge scene payload entry={entry_id} groups={group_summary:?} monsters={monster_summary:?}"
+    );
 
     Ok((scene, player_position))
 }
@@ -263,6 +285,7 @@ fn activate_challenge_scene_monster(
 
     for mut group in scene.entity_group_list.drain(..) {
         let is_spawn_group = group.group_id == group_id;
+        let had_entities = !group.entity_list.is_empty();
         if is_spawn_group {
             found_group = true;
         }
@@ -297,7 +320,13 @@ fn activate_challenge_scene_monster(
         group.entity_list = entities;
         if group.group_id == 0 {
             player_group = Some(group);
-        } else if !group.entity_list.is_empty() {
+        } else if is_spawn_group {
+            group.state = 0;
+            scene_groups.push(group);
+        } else if had_entities {
+            if group.entity_list.is_empty() {
+                group.state = 0;
+            }
             scene_groups.push(group);
         }
     }
@@ -309,12 +338,20 @@ fn activate_challenge_scene_monster(
     let spawn_entity =
         monster_entity.ok_or_else(|| anyhow::anyhow!("challenge spawn monster is missing"))?;
     scene_groups.sort_unstable_by_key(|group| group.group_id);
-    scene_groups.push(SceneEntityGroupInfo {
-        state: 1,
-        group_id,
-        entity_list: vec![spawn_entity.clone()],
-        ..Default::default()
-    });
+    if let Some(spawn_group) = scene_groups
+        .iter_mut()
+        .find(|group| group.group_id == group_id)
+    {
+        spawn_group.state = 0;
+        spawn_group.entity_list.push(spawn_entity.clone());
+    } else {
+        scene_groups.push(SceneEntityGroupInfo {
+            state: 0,
+            group_id,
+            entity_list: vec![spawn_entity.clone()],
+            ..Default::default()
+        });
+    }
     if let Some(player_group) = player_group {
         scene_groups.push(player_group);
     }
@@ -1930,8 +1967,8 @@ mod tests {
             .entity_group_list
             .iter()
             .find(|group| group.group_id == 14)
-            .expect("empty challenge spawn group should remain in the scene");
-        assert_eq!(spawn_group.state, 1);
+            .expect("challenge spawn group should remain in the scene");
+        assert_eq!(spawn_group.state, 0);
         assert_eq!(spawn_group.entity_list.len(), 1);
         assert_eq!(spawn_group.entity_list[0], monster_entity);
         let Some(proto::scene_entity_info::Entity::NpcMonster(monster)) =
@@ -1942,12 +1979,13 @@ mod tests {
         assert_eq!(monster.monster_id, 6_024_010);
         assert_eq!(monster.event_id, 30_129_121);
         assert_eq!(monster_entity.group_id, 14);
-        assert!(
-            scene
-                .entity_group_list
-                .iter()
-                .all(|group| group.group_id != 15)
-        );
+        let inactive_group = scene
+            .entity_group_list
+            .iter()
+            .find(|group| group.group_id == 15)
+            .expect("other scene monster groups should remain in the scene");
+        assert_eq!(inactive_group.state, 0);
+        assert!(inactive_group.entity_list.is_empty());
     }
 
     #[test]
