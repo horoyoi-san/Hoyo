@@ -542,6 +542,17 @@ pub(super) async fn load_scene(
     is_enter_scene: bool,
     teleport_id: Option<u32>,
 ) -> Result<SceneInfo> {
+    load_scene_with_config(session, entry_id, is_enter_scene, teleport_id)
+        .await
+        .map(|(scene_info, _)| scene_info)
+}
+
+pub(super) async fn load_scene_with_config(
+    session: &mut PlayerSession,
+    entry_id: u32,
+    is_enter_scene: bool,
+    teleport_id: Option<u32>,
+) -> Result<(SceneInfo, common::resources::LevelOutputConfig)> {
     session.scene_monster_entities.clear();
     session.scene_monster_positions.clear();
     let Some(json) = session.json_data.get_mut() else {
@@ -827,7 +838,7 @@ pub(super) async fn load_scene(
     session.scene_monster_entities = loaded_monster_entities;
     session.scene_monster_positions = loaded_monster_positions;
 
-    Ok(scene_info)
+    Ok((scene_info, scene))
 }
 
 #[cfg(test)]
@@ -841,10 +852,7 @@ mod tests {
             1,
             "MazePlane.PlaneType is not SceneInfo.GameModeType"
         );
-        assert_eq!(
-            scene_game_mode_type(PlaneType::Challenge as u32),
-            4
-        );
+        assert_eq!(scene_game_mode_type(PlaneType::Challenge as u32), 4);
     }
 
     #[test]

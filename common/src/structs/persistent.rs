@@ -44,6 +44,8 @@ pub struct Persistent {
     #[serde(default)]
     pub peak_lineups: BTreeMap<u32, Vec<u32>>,
     #[serde(default)]
+    pub tierce_lineups: BTreeMap<u32, Vec<SavedChallengeTierceLineup>>,
+    #[serde(default)]
     pub peak_hard_modes: BTreeMap<u32, bool>,
     #[serde(default)]
     pub active_peak_id: u32,
@@ -131,6 +133,14 @@ pub struct ChallengeProgress {
     pub group_id: u32,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SavedChallengeTierceLineup {
+    #[serde(default)]
+    pub avatar_ids: Vec<u32>,
+    #[serde(default)]
+    pub buff_id: u32,
+}
+
 fn default_true() -> Option<bool> {
     Some(true)
 }
@@ -141,6 +151,7 @@ impl Default for Persistent {
             lineups: BTreeMap::from([(0, 1313), (1, 1006), (2, 8001), (3, 1405)]),
             challenge_progress: BTreeMap::new(),
             peak_lineups: BTreeMap::new(),
+            tierce_lineups: BTreeMap::new(),
             peak_hard_modes: BTreeMap::new(),
             active_peak_id: 0,
             currency_wars_active: false,
@@ -190,6 +201,34 @@ mod tests {
             .remove("dressed_skins");
         let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
         assert!(loaded.dressed_skins.is_empty());
+    }
+
+    #[test]
+    fn tierce_lineups_persist_and_legacy_state_defaults_empty() {
+        let mut persistent = Persistent::default();
+        persistent.tierce_lineups.insert(
+            5813,
+            vec![SavedChallengeTierceLineup {
+                avatar_ids: vec![1601, 8001],
+                buff_id: 501,
+            }],
+        );
+
+        let serialized = serde_json::to_value(&persistent).unwrap();
+        let loaded: Persistent = serde_json::from_value(serialized.clone()).unwrap();
+        assert_eq!(
+            loaded.tierce_lineups.get(&5813).unwrap()[0].avatar_ids,
+            vec![1601, 8001]
+        );
+        assert_eq!(loaded.tierce_lineups.get(&5813).unwrap()[0].buff_id, 501);
+
+        let mut legacy_state = serialized;
+        legacy_state
+            .as_object_mut()
+            .unwrap()
+            .remove("tierce_lineups");
+        let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
+        assert!(loaded.tierce_lineups.is_empty());
     }
 
     #[test]

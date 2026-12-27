@@ -45,6 +45,8 @@ pub struct FreesrData {
     #[serde(skip_serializing, skip_deserializing)]
     pub peak_lineups: BTreeMap<u32, Vec<u32>>,
     #[serde(skip_serializing, skip_deserializing)]
+    pub tierce_lineups: BTreeMap<u32, Vec<crate::structs::persistent::SavedChallengeTierceLineup>>,
+    #[serde(skip_serializing, skip_deserializing)]
     pub peak_hard_modes: BTreeMap<u32, bool>,
     #[serde(skip_serializing, skip_deserializing)]
     pub active_peak_id: u32,
@@ -137,6 +139,7 @@ impl FreesrData {
         freesr_data.enable_ex_rank = persistent.enable_ex_rank;
         freesr_data.challenge_progress = persistent.challenge_progress.clone();
         freesr_data.peak_lineups = persistent.peak_lineups.clone();
+        freesr_data.tierce_lineups = persistent.tierce_lineups.clone();
         freesr_data.peak_hard_modes = persistent.peak_hard_modes.clone();
         freesr_data.active_peak_id = persistent.active_peak_id;
         freesr_data.currency_wars_active = persistent.currency_wars_active;
@@ -358,6 +361,7 @@ impl FreesrData {
             enable_ex_rank: self.enable_ex_rank,
             challenge_progress: self.challenge_progress.clone(),
             peak_lineups: self.peak_lineups.clone(),
+            tierce_lineups: self.tierce_lineups.clone(),
             peak_hard_modes: self.peak_hard_modes.clone(),
             active_peak_id: self.active_peak_id,
             currency_wars_active: self.currency_wars_active,

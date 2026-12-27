@@ -5,9 +5,10 @@ use rand::RngExt;
 
 use common::{
     resources::{
-        AA_CHALLENGE_CONFIG, AVATAR_CONFIG, CURRENCY_WARS_CATALOG, ENDGAME_CHALLENGE_CONFIG,
-        EndgameNode, EndgameStageConfig, EndgameTierceNode, resolve_cocoon_stages,
-        resolve_endgame_node, resolve_endgame_tierce_node,
+        AA_CHALLENGE_CONFIG, AAStageConfig, AVATAR_CONFIG, CURRENCY_WARS_CATALOG,
+        ENDGAME_CHALLENGE_CONFIG, ENDGAME_STAGE_CONFIG, EndgameNode, EndgameStageConfig,
+        EndgameTierceNode, SceneAnchorInfo, resolve_cocoon_stages, resolve_endgame_node,
+        resolve_endgame_tierce_node,
     },
     structs::{AvatarJson, BattleBuffJson, BattleConfig, BattleType, Monster, Position, Scene},
 };
@@ -47,6 +48,25 @@ fn challenge_lineup(
         .enumerate()
         .map(|(slot, avatar_id)| (slot as u32, avatar_id))
         .collect()
+}
+
+fn challenge_tierce_lineups(
+    requested: &[LineupTierce],
+    saved: Option<&[common::structs::SavedChallengeTierceLineup]>,
+    fallback: &BTreeMap<u32, u32>,
+) -> Vec<BTreeMap<u32, u32>> {
+    if requested.is_empty() {
+        saved
+            .unwrap_or_default()
+            .iter()
+            .map(|lineup| challenge_lineup(&[], &lineup.avatar_ids, fallback))
+            .collect()
+    } else {
+        requested
+            .iter()
+            .map(|lineup| challenge_lineup(&lineup.tierce_avatar_id_list, &[], fallback))
+            .collect()
+    }
 }
 
 fn set_battle_monster_waves(battle_info: &mut SceneBattleInfo, monsters: &[Vec<Monster>]) {
@@ -124,7 +144,15 @@ async fn load_challenge_scene(
     node: &EndgameNode<'_>,
     lineup: &std::collections::BTreeMap<u32, u32>,
 ) -> Result<(SceneInfo, Position)> {
-    load_challenge_scene_parts(session, node.entry_id, node.group_id, lineup).await
+    load_challenge_scene_parts(
+        session,
+        node.entry_id,
+        node.group_id,
+        node.monster_id,
+        node.event_id,
+        lineup,
+    )
+    .await
 }
 
 async fn load_tierce_challenge_scene(
@@ -132,73 +160,54 @@ async fn load_tierce_challenge_scene(
     node: &EndgameTierceNode<'_>,
     lineup: &std::collections::BTreeMap<u32, u32>,
 ) -> Result<(SceneInfo, Position)> {
-    load_challenge_scene_parts(session, node.entry_id, node.group_id, lineup).await
+    load_challenge_scene_parts(
+        session,
+        node.entry_id,
+        node.group_id,
+        node.monster_id,
+        node.event_id,
+        lineup,
+    )
+    .await
 }
 
 async fn load_challenge_scene_parts(
     session: &mut PlayerSession,
     entry_id: u32,
     group_id: u32,
+    monster_id: u32,
+    event_id: u32,
     lineup: &std::collections::BTreeMap<u32, u32>,
 ) -> Result<(SceneInfo, Position)> {
     let Some(json) = session.json_data.get_mut() else {
         anyhow::bail!("player data is not set");
     };
     let previous_lineups = std::mem::replace(&mut json.lineups, lineup.clone());
-    let scene_result = super::scene::load_scene(session, entry_id, false, None).await;
+    let scene_result = super::scene::load_scene_with_config(session, entry_id, false, None).await;
     if let Some(json) = session.json_data.get_mut() {
         json.lineups = previous_lineups;
     }
-    let mut scene = scene_result?;
+    let (mut scene, scene_config) = scene_result?;
 
-    let monster_position = activate_challenge_scene_monster(&mut scene, group_id)?;
-
-    // Challenge maps expose the boss as a scene monster that starts combat when
-    // the player hits it. Spawning the player on the exact same coordinates
-    // makes large bosses cover the avatar and can prevent the client from
-    // selecting the monster. Keep the monster transform intact and place the
-    // party a few meters in front of it instead.
-    // Scene rotations use millidegrees (the same scale as the other map
-    // transforms), while the standard trigonometric functions take radians.
-    let yaw = (f64::from(monster_position.rot_y) / 1000.0).to_radians();
-    let player_position = Position {
-        // Keep the party near the scene's monster anchor. A larger offset can
-        // push the spawn through the arena boundary and leave the player facing
-        // a wall, where the client cannot acquire a combat target.
-        x: monster_position.x + (yaw.sin() * 8_000.0).round() as i32,
-        y: monster_position.y,
-        z: monster_position.z + (yaw.cos() * 8_000.0).round() as i32,
-        // Face the monster from the offset spawn point.
-        rot_y: monster_position
-            .rot_y
-            .wrapping_add(180_000)
-            .rem_euclid(360_000),
-    };
-    let spawn_group_entities = scene
-        .entity_group_list
-        .iter()
-        .filter(|group| group.group_id == group_id)
-        .map(|group| {
-            (
-                group.state,
-                group
-                    .entity_list
-                    .iter()
-                    .map(|entity| {
-                        let monster = match entity.entity.as_ref() {
-                            Some(scene_entity_info::Entity::NpcMonster(monster)) => {
-                                Some((monster.monster_id, monster.event_id))
-                            }
-                            _ => None,
-                        };
-                        (entity.entity_id, monster)
-                    })
-                    .collect::<Vec<_>>(),
-            )
-        })
-        .collect::<Vec<_>>();
+    let (monster_position, monster_entity) =
+        activate_challenge_scene_monster(&mut scene, group_id, monster_id, event_id)?;
+    let monster_entity_id = monster_entity.entity_id;
+    session.scene_monster_entities.clear();
+    session
+        .scene_monster_entities
+        .insert(monster_entity_id, monster_id);
+    session.scene_monster_positions.clear();
+    session
+        .scene_monster_positions
+        .insert(monster_entity_id, monster_position.clone());
+    let player_anchor = scene_config
+        .scenes
+        .get(&group_id)
+        .and_then(|group| group.anchors.first());
+    let player_position = challenge_player_spawn_position(player_anchor, &monster_position);
     tracing::info!(
-        "Challenge scene entry={entry_id} group={group_id} group_entities={spawn_group_entities:?} monster_position={monster_position:?} player_position={player_position:?}"
+        "Challenge scene entry={entry_id} group={group_id} spawn_entity_id={monster_entity_id} inst_id={} event_id={event_id} monster_id={monster_id} monster_position={monster_position:?} player_position={player_position:?}",
+        monster_entity.inst_id
     );
 
     if let Some(player_group) = scene
@@ -216,45 +225,101 @@ async fn load_challenge_scene_parts(
     Ok((scene, player_position))
 }
 
-fn activate_challenge_scene_monster(scene: &mut SceneInfo, group_id: u32) -> Result<Position> {
-    let mut spawn_entity = None;
+fn challenge_player_spawn_position(
+    anchor: Option<&SceneAnchorInfo>,
+    monster_position: &Position,
+) -> Position {
+    if let Some(anchor) = anchor {
+        return Position {
+            x: anchor.pos.x,
+            y: anchor.pos.y,
+            z: anchor.pos.z,
+            rot_y: anchor.rot.y,
+        };
+    }
+
+    let yaw = (f64::from(monster_position.rot_y) / 1000.0).to_radians();
+    Position {
+        x: monster_position.x + (yaw.sin() * 8_000.0).round() as i32,
+        y: monster_position.y,
+        z: monster_position.z + (yaw.cos() * 8_000.0).round() as i32,
+        rot_y: monster_position
+            .rot_y
+            .wrapping_add(180_000)
+            .rem_euclid(360_000),
+    }
+}
+
+fn activate_challenge_scene_monster(
+    scene: &mut SceneInfo,
+    group_id: u32,
+    monster_id: u32,
+    event_id: u32,
+) -> Result<(Position, SceneEntityInfo)> {
+    let mut monster_entity = None;
     let mut found_group = false;
-    for group in &mut scene.entity_group_list {
+    let mut scene_groups = Vec::new();
+    let mut player_group = None;
+
+    for mut group in scene.entity_group_list.drain(..) {
         let is_spawn_group = group.group_id == group_id;
         if is_spawn_group {
             found_group = true;
         }
 
         let mut entities = Vec::with_capacity(group.entity_list.len());
-        for mut entity in group.entity_list.drain(..) {
-            if let Some(scene_entity_info::Entity::NpcMonster(monster)) = entity.entity.take() {
-                if !is_spawn_group || spawn_entity.is_some() {
-                    continue;
+        for entity in group.entity_list.drain(..) {
+            match entity.entity.as_ref() {
+                Some(scene_entity_info::Entity::NpcMonster(_))
+                    if is_spawn_group && monster_entity.is_none() =>
+                {
+                    monster_entity = Some(SceneEntityInfo {
+                        inst_id: entity.inst_id,
+                        group_id,
+                        entity_id: 30_001,
+                        motion: entity.motion.clone(),
+                        entity: Some(scene_entity_info::Entity::NpcMonster(SceneNpcMonsterInfo {
+                            monster_id,
+                            event_id,
+                            world_level: 6,
+                            ..Default::default()
+                        })),
+                        ..Default::default()
+                    });
                 }
-                spawn_entity = Some(SceneEntityInfo {
-                    inst_id: entity.inst_id,
-                    group_id,
-                    entity_id: 30_001,
-                    motion: entity.motion,
-                    entity: Some(scene_entity_info::Entity::NpcMonster(monster)),
-                    ..Default::default()
-                });
-                continue;
+                Some(scene_entity_info::Entity::Prop(_)) => entities.push(entity),
+                Some(scene_entity_info::Entity::Actor(_)) if group.group_id == 0 => {
+                    entities.push(entity);
+                }
+                _ => {}
             }
-            entities.push(entity);
         }
         group.entity_list = entities;
+        if group.group_id == 0 {
+            player_group = Some(group);
+        } else if !group.entity_list.is_empty() {
+            scene_groups.push(group);
+        }
     }
 
     if !found_group {
         anyhow::bail!("challenge spawn group {group_id} is missing");
     }
 
-    scene
-        .entity_group_list
-        .retain(|group| group.group_id == 0 || !group.entity_list.is_empty());
     let spawn_entity =
-        spawn_entity.ok_or_else(|| anyhow::anyhow!("challenge spawn monster is missing"))?;
+        monster_entity.ok_or_else(|| anyhow::anyhow!("challenge spawn monster is missing"))?;
+    scene_groups.sort_unstable_by_key(|group| group.group_id);
+    scene_groups.push(SceneEntityGroupInfo {
+        state: 1,
+        group_id,
+        entity_list: vec![spawn_entity.clone()],
+        ..Default::default()
+    });
+    if let Some(player_group) = player_group {
+        scene_groups.push(player_group);
+    }
+    scene.entity_group_list = scene_groups;
+
     let spawn_motion = spawn_entity
         .motion
         .clone()
@@ -270,13 +335,7 @@ fn activate_challenge_scene_monster(scene: &mut SceneInfo, group_id: u32) -> Res
         z: spawn_pos.z,
         rot_y: spawn_rot.map(|rot| rot.y).unwrap_or_default(),
     };
-    scene.entity_group_list.push(SceneEntityGroupInfo {
-        state: 1,
-        group_id,
-        entity_list: vec![spawn_entity],
-        ..Default::default()
-    });
-    Ok(spawn_position)
+    Ok((spawn_position, spawn_entity))
 }
 
 fn challenge_mode(challenge_id: u32) -> BattleType {
@@ -323,6 +382,132 @@ fn configure_challenge_battle(
         ..Default::default()
     }];
     player.battle_config.custom_battle_lineup = Some(lineup.clone());
+}
+
+fn configure_tierce_battle(
+    battle_config: &mut BattleConfig,
+    node: &EndgameTierceNode<'_>,
+    stage_index: u32,
+    lineup: &BTreeMap<u32, u32>,
+    buff_id: u32,
+) {
+    let battle_type = challenge_mode(node.challenge.id);
+    battle_config.battle_type = battle_type.clone();
+    battle_config.challenge_id = Some(node.challenge.id);
+    battle_config.challenge_group_id = ENDGAME_CHALLENGE_CONFIG
+        .get(&node.challenge.pre_challenge_maze_id)
+        .map(|challenge| challenge.group_id);
+    battle_config.challenge_node = Some(stage_index);
+    battle_config.stage_id = node.stage.stage_id;
+    battle_config.cycle_count = if battle_type == BattleType::PF { 4 } else { 30 };
+    battle_config.monsters = node
+        .stage
+        .monster_list
+        .iter()
+        .map(|wave| {
+            wave.iter()
+                .map(|monster_id| Monster {
+                    level: node.stage.level,
+                    monster_id: *monster_id,
+                    max_hp: 0,
+                })
+                .collect()
+        })
+        .collect();
+    battle_config.blessings = if buff_id == 0 {
+        Vec::new()
+    } else {
+        vec![BattleBuffJson {
+            level: 1,
+            id: buff_id,
+            ..Default::default()
+        }]
+    };
+    battle_config.custom_battle_lineup = Some(lineup.clone());
+}
+
+fn challenge_has_next_phase(challenge_id: u32, current_node: u32) -> bool {
+    let next_node = current_node.saturating_add(1);
+    resolve_endgame_node(challenge_id, next_node).is_some()
+        || resolve_endgame_tierce_node(challenge_id, next_node).is_some()
+}
+
+fn challenge_scene_matches_entry(challenge_id: u32, node_id: u32, entry_id: u32) -> bool {
+    resolve_endgame_node(challenge_id, node_id).is_some_and(|node| node.entry_id == entry_id)
+        || resolve_endgame_tierce_node(challenge_id, node_id)
+            .is_some_and(|node| node.entry_id == entry_id)
+}
+
+fn peak_event_id(stage: &AAStageConfig) -> Option<u32> {
+    (stage.event_id != 0)
+        .then_some(stage.event_id)
+        .or_else(|| (stage.hard_event_id != 0).then_some(stage.hard_event_id))
+}
+
+fn peak_stage_for_event(event_id: u32) -> Option<(&'static AAStageConfig, bool)> {
+    AA_CHALLENGE_CONFIG.values().find_map(|stage| {
+        if stage.event_id == event_id {
+            Some((stage, false))
+        } else if stage.hard_event_id == event_id {
+            Some((stage, true))
+        } else {
+            None
+        }
+    })
+}
+
+fn peak_battle_config(
+    base_config: &BattleConfig,
+    stage: &AAStageConfig,
+    event_id: u32,
+    is_hard: bool,
+    lineup: &BTreeMap<u32, u32>,
+    selected_boss_buff_id: u32,
+) -> Option<BattleConfig> {
+    let stage_config = ENDGAME_STAGE_CONFIG.get(&event_id)?;
+    if stage_config.monster_list.is_empty() || stage_config.monster_list.iter().any(Vec::is_empty) {
+        return None;
+    }
+
+    let buff_ids = if is_hard && selected_boss_buff_id != 0 {
+        vec![selected_boss_buff_id]
+    } else if is_hard {
+        stage.hard_buff_ids.clone()
+    } else {
+        stage.buff_ids.clone()
+    };
+    let mut config = base_config.clone();
+    config.battle_type = BattleType::AS;
+    config.stage_id = stage_config.stage_id;
+    config.cycle_count = 30;
+    config.challenge_id = None;
+    config.challenge_group_id = None;
+    config.challenge_node = None;
+    config.challenge_second_lineup = None;
+    config.scepters.clear();
+    config.monsters = stage_config
+        .monster_list
+        .iter()
+        .map(|wave| {
+            wave.iter()
+                .map(|monster_id| Monster {
+                    level: stage_config.level,
+                    monster_id: *monster_id,
+                    max_hp: 0,
+                })
+                .collect()
+        })
+        .collect();
+    config.blessings = buff_ids
+        .into_iter()
+        .map(|id| BattleBuffJson {
+            level: 1,
+            id,
+            ..Default::default()
+        })
+        .collect();
+    config.custom_battle_lineup = Some(lineup.clone());
+    Some(config)
 }
 
 fn challenge_cur_info(node: &EndgameNode<'_>) -> CurChallenge {
@@ -526,11 +711,12 @@ pub async fn on_start_challenge_tierce_cs_req(
     }
 
     let fallback = player.lineups.clone();
-    let tierce_lineups = req
-        .lineup_tierce_list
-        .iter()
-        .map(|lineup| challenge_lineup(&lineup.tierce_avatar_id_list, &[], &fallback))
-        .collect::<Vec<_>>();
+    let saved_tierce_lineups = player.tierce_lineups.get(&req.challenge_id).cloned();
+    let tierce_lineups = challenge_tierce_lineups(
+        &req.lineup_tierce_list,
+        saved_tierce_lineups.as_deref(),
+        &fallback,
+    );
     // stage_index selects the room/team, while wave_index selects the monster
     // data. They are not interchangeable when a room has no dedicated wave.
     let lineup = if tierce_lineups.is_empty() {
@@ -587,45 +773,25 @@ pub async fn on_start_challenge_tierce_cs_req(
             floor_id: scene.floor_id,
         };
 
-        let battle_type = challenge_mode(req.challenge_id);
-        player.battle_config.battle_type = battle_type.clone();
-        player.battle_config.challenge_id = Some(req.challenge_id);
-        player.battle_config.challenge_group_id = common::resources::ENDGAME_CHALLENGE_CONFIG
-            .get(&node.challenge.pre_challenge_maze_id)
-            .map(|challenge| challenge.group_id);
-        player.battle_config.challenge_node = Some(req.stage_index);
-        player.battle_config.stage_id = node.stage.stage_id;
-        player.battle_config.cycle_count = if battle_type == BattleType::PF { 4 } else { 30 };
-        player.battle_config.monsters = node
-            .stage
-            .monster_list
-            .iter()
-            .map(|wave| {
-                wave.iter()
-                    .map(|monster_id| Monster {
-                        level: node.stage.level,
-                        monster_id: *monster_id,
-                        max_hp: 0,
-                    })
-                    .collect()
-            })
-            .collect();
         let buff_id = req
             .lineup_tierce_list
             .get(stage_index)
             .or_else(|| req.lineup_tierce_list.first())
             .map(|lineup| lineup.buff_id)
+            .or_else(|| {
+                saved_tierce_lineups
+                    .as_ref()
+                    .and_then(|lineups| lineups.get(stage_index).or_else(|| lineups.first()))
+                    .map(|lineup| lineup.buff_id)
+            })
             .unwrap_or_default();
-        player.battle_config.blessings = if buff_id == 0 {
-            Vec::new()
-        } else {
-            vec![BattleBuffJson {
-                level: 1,
-                id: buff_id,
-                ..Default::default()
-            }]
-        };
-        player.battle_config.custom_battle_lineup = Some(lineup);
+        configure_tierce_battle(
+            &mut player.battle_config,
+            &node,
+            req.stage_index,
+            &lineup,
+            buff_id,
+        );
         player.save_persistent().await;
     }
 
@@ -637,11 +803,7 @@ pub async fn on_start_challenge_tierce_cs_req(
         challenge_id: req.challenge_id,
         stage_index: req.stage_index,
         iihfedlhopi: None,
-        lineup_list: tierce_lineups
-            .iter()
-            .enumerate()
-            .map(|(index, lineup)| challenge_lineup_info(lineup, scene.plane_id, index as u32 + 1))
-            .collect(),
+        lineup_list: vec![challenge_lineup_info(&lineup, scene.plane_id, 1)],
     });
 }
 
@@ -650,11 +812,87 @@ pub async fn on_enter_challenge_next_phase_cs_req(
     _req: &EnterChallengeNextPhaseCsReq,
     res: &mut EnterChallengeNextPhaseScRsp,
 ) {
-    let Some(player) = session.json_data.get() else {
-        res.retcode = 2806;
-        return;
+    let (challenge_id, current_node) = {
+        let Some(player) = session.json_data.get() else {
+            res.retcode = 2806;
+            return;
+        };
+        let Some(challenge_id) = player.battle_config.challenge_id else {
+            res.retcode = 2806;
+            return;
+        };
+        (
+            challenge_id,
+            player.battle_config.challenge_node.unwrap_or(1),
+        )
     };
-    let Some(challenge_id) = player.battle_config.challenge_id else {
+    let next_tierce_stage = current_node.saturating_add(1);
+    if let Some(node) = resolve_endgame_tierce_node(challenge_id, next_tierce_stage) {
+        let Some(player) = session.json_data.get() else {
+            res.retcode = 2806;
+            return;
+        };
+        let saved_lineups = player.tierce_lineups.get(&challenge_id).cloned();
+        let fallback = player.lineups.clone();
+        let tierce_lineups = challenge_tierce_lineups(&[], saved_lineups.as_deref(), &fallback);
+        let lineup = tierce_lineups
+            .get(next_tierce_stage as usize)
+            .filter(|lineup| !lineup.is_empty())
+            .cloned()
+            .unwrap_or_else(|| fallback.clone());
+        if lineup.is_empty() {
+            res.retcode = 2805;
+            return;
+        }
+        let buff_id = saved_lineups
+            .as_ref()
+            .and_then(|lineups| lineups.get(next_tierce_stage as usize))
+            .map(|lineup| lineup.buff_id)
+            .unwrap_or_default();
+        let (mut scene, spawn_position) = match load_tierce_challenge_scene(session, &node, &lineup)
+            .await
+        {
+            Ok(scene) => scene,
+            Err(error) => {
+                tracing::warn!(
+                    "Unable to load Tierce challenge {challenge_id} stage_index={next_tierce_stage}: {error:#}"
+                );
+                res.retcode = 2801;
+                return;
+            }
+        };
+
+        if let Some(player) = session.json_data.get_mut() {
+            player.lineups = lineup.clone();
+            player.position = spawn_position;
+            player.scene = Scene {
+                entry_id: scene.entry_id,
+                plane_id: scene.plane_id,
+                floor_id: scene.floor_id,
+            };
+            configure_tierce_battle(
+                &mut player.battle_config,
+                &node,
+                next_tierce_stage,
+                &lineup,
+                buff_id,
+            );
+            player.save_persistent().await;
+        } else {
+            res.retcode = 2806;
+            return;
+        }
+
+        tracing::info!(
+            "Tierce challenge {challenge_id} advancing to stage_index={next_tierce_stage}"
+        );
+        scene.game_mode_type = 4;
+        res.retcode = 0;
+        res.scene = Some(scene);
+        return;
+    }
+
+    let Some(player) = session.json_data.get() else {
         res.retcode = 2806;
         return;
     };
@@ -839,9 +1077,94 @@ pub async fn on_quick_start_cocoon_stage_cs_req(
 
 pub async fn on_scene_enter_stage_cs_req(
     session: &mut PlayerSession,
-    _req: &SceneEnterStageCsReq,
+    req: &SceneEnterStageCsReq,
     res: &mut SceneEnterStageScRsp,
 ) {
+    let peak_stage = session.json_data.get().and_then(|player| {
+        peak_stage_for_event(req.event_id)
+            .map(|(stage, is_hard)| (stage, req.event_id, is_hard))
+            .or_else(|| {
+                let stage = AA_CHALLENGE_CONFIG.get(&player.active_peak_id)?;
+                let event_id = peak_event_id(stage)?;
+                let (_, is_hard) = peak_stage_for_event(event_id)?;
+                Some((stage, event_id, is_hard))
+            })
+    });
+    if let Some((stage, event_id, is_hard)) = peak_stage {
+        let Some(player) = session.json_data.get_mut() else {
+            res.retcode = Retcode::RetPlayerDataError as u32;
+            return;
+        };
+        let fallback = player.lineups.clone();
+        let saved_lineup = player
+            .peak_lineups
+            .get(&stage.id)
+            .cloned()
+            .unwrap_or_default();
+        let lineup = if player.active_peak_id == stage.id
+            && player.battle_config.battle_type == BattleType::AS
+        {
+            player
+                .battle_config
+                .custom_battle_lineup
+                .clone()
+                .unwrap_or_else(|| challenge_lineup(&[], &saved_lineup, &fallback))
+        } else {
+            challenge_lineup(&[], &saved_lineup, &fallback)
+        };
+        let selected_boss_buff_id = if is_hard
+            && player.active_peak_id == stage.id
+            && player.battle_config.battle_type == BattleType::AS
+        {
+            player
+                .battle_config
+                .blessings
+                .first()
+                .map(|buff| buff.id)
+                .unwrap_or_default()
+        } else {
+            0
+        };
+        let Some(config) = peak_battle_config(
+            &player.battle_config,
+            stage,
+            event_id,
+            is_hard,
+            &lineup,
+            selected_boss_buff_id,
+        ) else {
+            tracing::error!(
+                "Unable to resolve AS battle config for peak_id={} event_id={event_id}",
+                stage.id
+            );
+            res.retcode = Retcode::RetBattleStageNotMatch as u32;
+            return;
+        };
+        player.active_peak_id = stage.id;
+        player.battle_config = config;
+        player.save_persistent().await;
+        tracing::info!(
+            "Starting AS scene stage peak_id={} event_id={event_id} stage_id={}",
+            stage.id,
+            player.battle_config.stage_id
+        );
+        res.battle_info = Some(create_battle_info(session, 0, 0).await);
+        return;
+    }
+
+    if session
+        .json_data
+        .get()
+        .is_some_and(|player| player.active_peak_id != 0)
+    {
+        tracing::error!(
+            "Unable to resolve AS scene stage for event_id={}",
+            req.event_id
+        );
+        res.retcode = Retcode::RetBattleStageNotMatch as u32;
+        return;
+    }
+
     let battle_info = create_battle_info(session, 0, 0).await;
 
     res.battle_info = Some(battle_info);
@@ -1027,10 +1350,70 @@ pub async fn on_start_challenge_peak_cs_req(
         res.retcode = 2801;
         return;
     }
-    if let Some(player) = session.json_data.get_mut() {
-        player.active_peak_id = req.peak_id;
-        player.save_persistent().await;
+    let preferred_event_id = if req.boss_buff_id != 0 && stage.hard_event_id != 0 {
+        Some(stage.hard_event_id)
+    } else {
+        peak_event_id(stage)
+    };
+    let Some(event_id) = preferred_event_id else {
+        res.retcode = 2801;
+        return;
+    };
+    let Some((_, is_hard)) = peak_stage_for_event(event_id) else {
+        res.retcode = 2801;
+        return;
+    };
+
+    if session
+        .json_data
+        .get()
+        .is_some_and(|player| player.challenge_origin_scene.is_some())
+    {
+        let mut leave_res = LeaveChallengeScRsp::default();
+        on_leave_challenge_cs_req(session, &LeaveChallengeCsReq {}, &mut leave_res).await;
+        if leave_res.retcode != 0 {
+            res.retcode = leave_res.retcode;
+            return;
+        }
     }
+
+    let Some(player) = session.json_data.get_mut() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    let lineup_ids = if req.peak_avatar_id_list.is_empty() {
+        player
+            .peak_lineups
+            .get(&req.peak_id)
+            .cloned()
+            .unwrap_or_default()
+    } else {
+        req.peak_avatar_id_list.clone()
+    };
+    let lineup = challenge_lineup(&[], &lineup_ids, &player.lineups);
+    let Some(config) = peak_battle_config(
+        &player.battle_config,
+        stage,
+        event_id,
+        is_hard,
+        &lineup,
+        req.boss_buff_id,
+    ) else {
+        tracing::error!(
+            "Unable to resolve AS battle config for peak_id={} event_id={event_id}",
+            req.peak_id
+        );
+        res.retcode = Retcode::RetBattleStageNotMatch as u32;
+        return;
+    };
+    player.active_peak_id = req.peak_id;
+    player.battle_config = config;
+    player.save_persistent().await;
+    tracing::info!(
+        "Selected AS peak_id={} event_id={event_id} stage_id={}",
+        req.peak_id,
+        player.battle_config.stage_id
+    );
     res.retcode = 0;
 }
 
@@ -1238,6 +1621,9 @@ pub async fn on_pve_battle_result_cs_req(
     if req.stage_id != battle_config.stage_id {
         return;
     }
+    if challenge_has_next_phase(challenge_id, battle_config.challenge_node.unwrap_or(1)) {
+        return;
+    }
 
     let group_id = battle_config.challenge_group_id.unwrap_or_default();
     let progress = player
@@ -1416,20 +1802,23 @@ fn append_challenge_max_levels(res: &mut GetChallengeScRsp) {
 #[cfg(test)]
 mod tests {
     use super::{
-        activate_challenge_scene_monster, append_challenge_max_levels, challenge_start_lineups,
-        cocoon_battle_config, empty_cur_battle_info_response, known_endgame_challenges,
-        resolve_endgame_node, resolve_endgame_tierce_node, set_battle_monster_waves,
+        activate_challenge_scene_monster, append_challenge_max_levels, challenge_has_next_phase,
+        challenge_player_spawn_position, challenge_scene_matches_entry, challenge_start_lineups,
+        challenge_tierce_lineups, cocoon_battle_config, empty_cur_battle_info_response,
+        known_endgame_challenges, peak_battle_config, peak_stage_for_event, resolve_endgame_node,
+        resolve_endgame_tierce_node, set_battle_monster_waves,
     };
     use common::resources::{
-        ENDGAME_CHALLENGE_CONFIG, ENDGAME_TIERCE_CHALLENGE_CONFIG, MAP_ENTRANCE_CONFIG,
-        load_main_scene_config, resolve_cocoon_stages,
+        AA_CHALLENGE_CONFIG, ENDGAME_CHALLENGE_CONFIG, ENDGAME_TIERCE_CHALLENGE_CONFIG,
+        MAP_ENTRANCE_CONFIG, load_main_scene_config, resolve_cocoon_stages,
     };
-    use common::structs::{BattleConfig, Monster, Position};
+    use common::structs::{
+        BattleConfig, BattleType, Monster, Position, SavedChallengeTierceLineup,
+    };
     use prost::Message;
     use proto::{
         AvatarLineup, GetChallengeScRsp, SceneBattleInfo, SceneEntityGroupInfo, SceneEntityInfo,
-        SceneInfo, SceneNpcMonsterInfo, ScenePropInfo, StartChallengeCsReq,
-        StartChallengeTierceCsReq,
+        SceneInfo, SceneNpcMonsterInfo, StartChallengeCsReq, StartChallengeTierceCsReq,
     };
     use std::collections::{BTreeMap, HashSet};
 
@@ -1460,7 +1849,31 @@ mod tests {
     }
 
     #[test]
-    fn challenge_scene_loads_and_activates_the_json_monster_group() {
+    fn tierce_start_reuses_saved_lineups_when_the_request_omits_them() {
+        let saved = vec![
+            SavedChallengeTierceLineup {
+                avatar_ids: vec![1601, 8001],
+                buff_id: 501,
+            },
+            SavedChallengeTierceLineup {
+                avatar_ids: vec![1602],
+                buff_id: 502,
+            },
+        ];
+        let fallback = BTreeMap::from([(0, 1313)]);
+
+        assert_eq!(
+            challenge_tierce_lineups(&[], Some(&saved), &fallback),
+            vec![
+                BTreeMap::from([(0, 1601), (1, 8001)]),
+                BTreeMap::from([(0, 1602)])
+            ]
+        );
+        assert_eq!(saved[1].buff_id, 502);
+    }
+
+    #[test]
+    fn challenge_scene_uses_the_stage_event_and_original_spawn_instance() {
         let spawn = Position {
             x: -194_474,
             y: 14_680,
@@ -1471,38 +1884,26 @@ mod tests {
             entity_group_list: vec![
                 SceneEntityGroupInfo {
                     group_id: 14,
-                    entity_list: vec![
-                        SceneEntityInfo {
-                            inst_id: 200_001,
-                            group_id: 14,
-                            entity_id: 42_000,
-                            motion: Some((&spawn).into()),
-                            entity: Some(proto::scene_entity_info::Entity::NpcMonster(
-                                SceneNpcMonsterInfo {
-                                    monster_id: 1_002_040,
-                                    event_id: 99_999_011,
-                                    ..Default::default()
-                                },
-                            )),
-                            ..Default::default()
-                        },
-                        SceneEntityInfo {
-                            inst_id: 200_002,
-                            group_id: 14,
-                            entity_id: 1_001,
-                            entity: Some(proto::scene_entity_info::Entity::Prop(ScenePropInfo {
-                                prop_id: 1,
+                    entity_list: vec![SceneEntityInfo {
+                        inst_id: 200_001,
+                        group_id: 14,
+                        entity_id: 30_001,
+                        motion: Some((&spawn).into()),
+                        entity: Some(proto::scene_entity_info::Entity::NpcMonster(
+                            SceneNpcMonsterInfo {
+                                monster_id: 1_002_040,
+                                event_id: 99_999_011,
                                 ..Default::default()
-                            })),
-                            ..Default::default()
-                        },
-                    ],
+                            },
+                        )),
+                        ..Default::default()
+                    }],
                     ..Default::default()
                 },
                 SceneEntityGroupInfo {
                     group_id: 15,
                     entity_list: vec![SceneEntityInfo {
-                        entity_id: 42_001,
+                        entity_id: 30_002,
                         entity: Some(proto::scene_entity_info::Entity::NpcMonster(
                             SceneNpcMonsterInfo {
                                 monster_id: 1_002_041,
@@ -1517,31 +1918,30 @@ mod tests {
             ..Default::default()
         };
 
-        let monster_position = activate_challenge_scene_monster(&mut scene, 14).unwrap();
+        let (monster_position, monster_entity) =
+            activate_challenge_scene_monster(&mut scene, 14, 6_024_010, 30_129_121).unwrap();
 
         assert_eq!(monster_position.x, spawn.x);
         assert_eq!(monster_position.y, spawn.y);
         assert_eq!(monster_position.z, spawn.z);
-        let prop_group = scene
+        assert_eq!(monster_entity.inst_id, 200_001);
+        assert_eq!(monster_entity.entity_id, 30_001);
+        let spawn_group = scene
             .entity_group_list
             .iter()
-            .find(|group| group.group_id == 14 && group.state == 0)
-            .expect("challenge props should remain in the regular scene group");
-        assert_eq!(prop_group.entity_list.len(), 1);
-        let group = scene
-            .entity_group_list
-            .iter()
-            .find(|group| group.group_id == 14 && group.state == 1)
-            .expect("challenge boss should use its own active scene group");
-        assert_eq!(group.entity_list.len(), 1);
+            .find(|group| group.group_id == 14)
+            .expect("empty challenge spawn group should remain in the scene");
+        assert_eq!(spawn_group.state, 1);
+        assert_eq!(spawn_group.entity_list.len(), 1);
+        assert_eq!(spawn_group.entity_list[0], monster_entity);
         let Some(proto::scene_entity_info::Entity::NpcMonster(monster)) =
-            group.entity_list[0].entity.as_ref()
+            monster_entity.entity.as_ref()
         else {
-            panic!("challenge spawn group should contain its boss trigger");
+            panic!("challenge refresh should contain its boss trigger");
         };
-        assert_eq!(monster.monster_id, 1_002_040);
-        assert_eq!(monster.event_id, 99_999_011);
-        assert_eq!(group.entity_list[0].entity_id, 30_001);
+        assert_eq!(monster.monster_id, 6_024_010);
+        assert_eq!(monster.event_id, 30_129_121);
+        assert_eq!(monster_entity.group_id, 14);
         assert!(
             scene
                 .entity_group_list
@@ -1580,6 +1980,87 @@ mod tests {
                 })
             }));
         }
+    }
+
+    #[test]
+    fn tierce_third_stage_uses_its_group_spawn_anchor() {
+        let node = resolve_endgame_tierce_node(5813, 2)
+            .expect("Tierce challenge should resolve its third stage");
+        let scene = load_main_scene_config(node.entry_id)
+            .expect("Tierce challenge should load its floor from main game data");
+        let group = scene
+            .scenes
+            .get(&node.group_id)
+            .expect("Tierce third-stage group should exist on its entrance floor");
+        let anchor = group
+            .anchors
+            .first()
+            .expect("Tierce third-stage group should have a player spawn anchor");
+        let monster_position = Position {
+            x: -194_475,
+            y: 14_680,
+            z: 10,
+            rot_y: 270_000,
+        };
+
+        let spawn = challenge_player_spawn_position(Some(anchor), &monster_position);
+        assert_eq!(spawn.x, -212_474);
+        assert_eq!(spawn.y, 14_680);
+        assert_eq!(spawn.z, -3);
+        assert_eq!(spawn.rot_y, 90_000);
+    }
+
+    #[test]
+    fn tierce_memory_of_chaos_advances_through_three_stages() {
+        for stage_index in 0..3 {
+            assert!(
+                resolve_endgame_tierce_node(5813, stage_index).is_some(),
+                "Tierce stage_index={stage_index} should resolve"
+            );
+        }
+        assert!(challenge_has_next_phase(5813, 0));
+        assert!(challenge_has_next_phase(5813, 1));
+        assert!(!challenge_has_next_phase(5813, 2));
+        assert!(challenge_has_next_phase(12, 1));
+        assert!(!challenge_has_next_phase(12, 2));
+    }
+
+    #[test]
+    fn challenge_fallback_only_applies_inside_its_resolved_scene() {
+        assert!(challenge_scene_matches_entry(5813, 0, 3015003));
+        assert!(!challenge_scene_matches_entry(5813, 0, 100000104));
+    }
+
+    #[test]
+    fn peak_stage_config_replaces_an_unrelated_active_battle() {
+        let stage = AA_CHALLENGE_CONFIG
+            .get(&101)
+            .expect("AS peak stage 101 should load from game data");
+        let event_id = stage.event_id;
+        let (_, is_hard) =
+            peak_stage_for_event(event_id).expect("AS event should map to its peak stage");
+        let lineup = BTreeMap::from([(0, 1601)]);
+        let config = peak_battle_config(
+            &BattleConfig::default(),
+            stage,
+            event_id,
+            is_hard,
+            &lineup,
+            0,
+        )
+        .expect("AS stage should resolve to a battle config");
+
+        assert_eq!(config.battle_type, BattleType::AS);
+        assert_eq!(config.challenge_id, None);
+        assert_eq!(config.stage_id, event_id);
+        assert_eq!(config.custom_battle_lineup, Some(lineup));
+        assert!(
+            config
+                .monsters
+                .iter()
+                .flatten()
+                .all(|monster| monster.monster_id != 6_024_010)
+        );
     }
 
     #[test]
@@ -1840,8 +2321,24 @@ pub async fn on_scene_cast_skill_cs_req(
     });
     let fallback_spawn_target = position_spawn_target.or(scene_spawn_target);
     let is_active_challenge = session.json_data.get().is_some_and(|player| {
-        player.battle_config.challenge_id.is_some() || player.challenge_origin_scene.is_some()
+        player
+            .battle_config
+            .challenge_id
+            .is_some_and(|challenge_id| {
+                challenge_scene_matches_entry(
+                    challenge_id,
+                    player.battle_config.challenge_node.unwrap_or(1),
+                    player.scene.entry_id,
+                )
+            })
     });
+    if targets.is_empty() {
+        selected_monster_entity_id = active_challenge_target_entity_id(
+            is_active_challenge,
+            &target_ids,
+            &session.scene_monster_entities,
+        );
+    }
     let map_scene_target = if is_active_challenge {
         None
     } else {
@@ -2007,6 +2504,18 @@ fn scene_monster_battle_target(
     })
 }
 
+fn active_challenge_target_entity_id(
+    is_active_challenge: bool,
+    targets: &[u32],
+    scene_monsters: &HashMap<u32, u32>,
+) -> Option<u32> {
+    if is_active_challenge && targets.is_empty() {
+        scene_monsters.keys().next().copied()
+    } else {
+        None
+    }
+}
+
 fn scene_cast_target_ids(req: &SceneCastSkillCsReq) -> Vec<u32> {
     let mut seen = BTreeSet::new();
     req.hit_target_entity_id_list
@@ -2044,8 +2553,11 @@ fn scene_monster_battle_target_by_position(
             let dy = i128::from(target_position.y) - i128::from(position.y);
             let dz = i128::from(target_position.z) - i128::from(position.z);
             let distance_squared = dx * dx + dy * dy + dz * dz;
-            (distance_squared <= 2_500i128 * 2_500)
-                .then_some((distance_squared, *entity_id, monster_id))
+            (distance_squared <= 2_500i128 * 2_500).then_some((
+                distance_squared,
+                *entity_id,
+                monster_id,
+            ))
         })
         .min_by_key(|(distance_squared, _, _)| *distance_squared)
         .map(|(_, entity_id, monster_id)| (entity_id, monster_id))?;
@@ -2477,7 +2989,7 @@ async fn create_battle_info(
 #[cfg(test)]
 mod scene_cast_tests {
     use super::{
-        scene_cast_target_ids, scene_monster_battle_target,
+        active_challenge_target_entity_id, scene_cast_target_ids, scene_monster_battle_target,
         scene_monster_battle_target_by_position, scene_monster_battle_target_ids,
         scene_monster_trigger_battle_info,
     };
@@ -2569,6 +3081,24 @@ mod scene_cast_tests {
         assert_eq!(
             scene_monster_battle_target_ids(&[&hit_target, &assist_target], None),
             vec![30_017, 30_018]
+        );
+    }
+
+    #[test]
+    fn targetless_active_challenge_cast_uses_its_scene_monster_entity() {
+        let scene_monsters = HashMap::from([(30_001, 6_024_010)]);
+
+        assert_eq!(
+            active_challenge_target_entity_id(true, &[], &scene_monsters),
+            Some(30_001)
+        );
+        assert_eq!(
+            active_challenge_target_entity_id(false, &[], &scene_monsters),
+            None
+        );
+        assert_eq!(
+            active_challenge_target_entity_id(true, &[30_002], &scene_monsters),
+            None
         );
     }
 

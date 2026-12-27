@@ -54,6 +54,63 @@ jobs:
           Copy-Item target/release/sdkserver.exe dist/
           Copy-Item persistent, res.json, freesr-data.json, versions.json dist/
 
+          $resourceRoot = Join-Path $PWD "resources"
+          $packageResourceRoot = Join-Path $PWD "dist\resources"
+          $resourceDirectories = @(
+            "Config\LevelOutput\Map",
+            "Config\LevelOutput\RuntimeFloor",
+            "Config\LevelOutput\RuntimeGroup",  
+            "Config\LevelOutput\SharedRuntimeGroup"
+          )
+          foreach ($relativePath in $resourceDirectories) {
+            $source = Join-Path $resourceRoot $relativePath
+            $destination = Join-Path $packageResourceRoot $relativePath
+            if (!(Test-Path -LiteralPath $source -PathType Container)) {
+              throw "Required resource directory not found: $source"
+            }
+            New-Item -ItemType Directory -Force -Path $destination | Out-Null
+            Get-ChildItem -LiteralPath $source -Force | Copy-Item -Destination $destination -Recurse -Force
+          }
+
+          $resourceFiles = @(
+            "currency_wars\CurrencyWarsCatalog.json",
+            "ExcelOutput\ActivityConfig.json",
+            "ExcelOutput\AvatarDefaultMazeBuff.json",
+            "ExcelOutput\AvatarDefaultMazeBuffLD.json",
+            "ExcelOutput\AvatarRelicRecommend.json",
+            "ExcelOutput\AvatarRelicRecommendLD.json",
+            "ExcelOutput\ChallengeBossMazeConfig.json",
+            "ExcelOutput\ChallengeBossMazeTierce.json",
+            "ExcelOutput\ChallengeMazeConfig.json",
+            "ExcelOutput\ChallengeMazeTierce.json",
+            "ExcelOutput\ChallengePeakBossConfig.json",
+            "ExcelOutput\ChallengePeakConfig.json",
+            "ExcelOutput\ChallengePeakGroupConfig.json",
+            "ExcelOutput\ChallengeStoryMazeConfig.json",
+            "ExcelOutput\ChallengeStoryMazeTierce.json",
+            "ExcelOutput\ContentPackageConfig.json",
+            "ExcelOutput\CocoonConfig.json",
+            "ExcelOutput\InteractConfig.json",
+            "ExcelOutput\MapEntrance.json",
+            "ExcelOutput\MazePlane.json",
+            "ExcelOutput\TutorialData.json",
+            "ExcelOutput\TutorialGuideGroup.json",
+            "ExcelOutputGameCore\AvatarConfig.json",
+            "ExcelOutputGameCore\AvatarConfigLD.json",
+            "ExcelOutputGameCore\GridFightConstCommon.json",
+            "ExcelOutputGameCore\StageConfig.json",
+            "ExcelOutputGameCore\StageConfigLD.json"
+          )
+          foreach ($relativePath in $resourceFiles) {
+            $source = Join-Path $resourceRoot $relativePath
+            if (!(Test-Path -LiteralPath $source -PathType Leaf)) {
+              throw "Required resource file not found: $source"
+            }
+            $destination = Join-Path $packageResourceRoot $relativePath
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+            Copy-Item -LiteralPath $source -Destination $destination -Force
+          }
+
           @'
           @echo off
           title Hoyo Server

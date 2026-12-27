@@ -4,8 +4,8 @@ use tracing::Instrument;
 
 use proto::*;
 
-use super::handlers::*;
 use super::PlayerSession;
+use super::handlers::*;
 
 const HEAD_MAGIC: u32 = 0x9D74C714;
 const TAIL_MAGIC: u32 = 0xD7A152C8;
@@ -40,6 +40,8 @@ const GET_ALLEY_INFO_CS_REQ_CMD_ID: u16 = 4708;
 const GET_ALLEY_INFO_SC_RSP_CMD_ID: u16 = 4701;
 const TRAIN_PARTY_GET_DATA_CS_REQ_CMD_ID: u16 = 8008;
 const TRAIN_PARTY_GET_DATA_SC_RSP_CMD_ID: u16 = 8001;
+const SET_CHALLENGE_TIERCE_LINEUP_CS_REQ_CMD_ID: u16 = 8999;
+const SET_CHALLENGE_TIERCE_LINEUP_SC_RSP_CMD_ID: u16 = 9000;
 const GET_DRINK_MAKER_DATA_CS_REQ_CMD_ID: u16 = 6999;
 const GET_DRINK_MAKER_DATA_SC_RSP_CMD_ID: u16 = 6994;
 const TRAIN_PARTY_DEFAULT_PROGRESS_ID: u32 = 1;
@@ -251,6 +253,20 @@ struct GetDrinkMakerDataScRspCompat {
     #[prost(message, optional, tag = "13")]
     gameplay_data: Option<EmptyCompat>,
     #[prost(uint32, tag = "6")]
+    retcode: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct SetChallengeTierceLineupCsReqCompat {
+    #[prost(message, repeated, tag = "4")]
+    lineup_tierce_list: Vec<proto::LineupTierce>,
+    #[prost(uint32, tag = "15")]
+    challenge_id: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct SetChallengeTierceLineupScRspCompat {
+    #[prost(uint32, tag = "5")]
     retcode: u32,
 }
 
@@ -637,6 +653,54 @@ macro_rules! trait_handler {
                     .await?;
                     return Ok(());
                 }
+                if cmd_id == SET_CHALLENGE_TIERCE_LINEUP_CS_REQ_CMD_ID {
+                    let request = SetChallengeTierceLineupCsReqCompat::decode(&payload[..])?;
+                    let retcode = if let Some(player) = session.json_data.get_mut() {
+                        if request.challenge_id != 0
+                            && common::resources::ENDGAME_TIERCE_CHALLENGE_CONFIG
+                                .contains_key(&request.challenge_id)
+                        {
+                            player.tierce_lineups.insert(
+                                request.challenge_id,
+                                request
+                                    .lineup_tierce_list
+                                    .iter()
+                                    .map(|lineup| {
+                                        common::structs::SavedChallengeTierceLineup {
+                                            avatar_ids: lineup
+                                                .tierce_avatar_id_list
+                                                .iter()
+                                                .map(|avatar| avatar.id)
+                                                .collect(),
+                                            buff_id: lineup.buff_id,
+                                        }
+                                    })
+                                    .collect(),
+                            );
+                            player.save_persistent().await;
+                            0
+                        } else {
+                            proto::Retcode::RetBattleStageNotMatch as u32
+                        }
+                    } else {
+                        proto::Retcode::RetPlayerDataError as u32
+                    };
+                    let mut body = Vec::new();
+                    SetChallengeTierceLineupScRspCompat { retcode }.encode(&mut body)?;
+                    session
+                        .send_raw(NetPacket {
+                            cmd_type: SET_CHALLENGE_TIERCE_LINEUP_SC_RSP_CMD_ID,
+                            head: Vec::new(),
+                            body,
+                        })
+                        .await?;
+                    tracing::info!(
+                        "Handling SetChallengeTierceLineup compat request: challenge_id={}, lineups={}, retcode={retcode}",
+                        request.challenge_id,
+                        request.lineup_tierce_list.len()
+                    );
+                    return Ok(());
+                }
                 if cmd_id == GET_SHOP_LIST_CS_REQ_CMD_ID {
                     let request = GetShopListCsReqCompat::decode(&payload[..])?;
                     tracing::info!(
@@ -935,18 +999,8 @@ trait_handler! {
 #[cfg(test)]
 mod tests {
     use super::{
-        empty_rsp_cmd_id, is_set_client_paused_request, CommonRogueQueryCsReqCompat,
-        CommonRogueQueryScRspCompat, EmptyCompat, GetAlleyInfoScRspCompat,
-        GetDrinkMakerDataScRspCompat, GetLineupAvatarDataCsReqCompat,
-        GetLineupAvatarDataScRspCompat, GetMainMissionCustomValueCsReqCompat,
-        GetMainMissionCustomValueScRspCompat, GetRogueHandbookDataScRspCompat,
-        GetShopListCsReqCompat, GetShopListScRspCompat, GetTutorialGuideScRspCompat,
-        GetTutorialScRspCompat, GetUnlockTeleportCsReqCompat, GetUnlockTeleportScRspCompat,
-        LineupAvatarDataCompat, QuickStartCocoonStageCsReq, SceneUpdatePositionVersionNotifyCompat,
-        SetClientPausedCsReq, SetClientPausedScRsp, TrainPartyBuildInfoCompat, TrainPartyDataCompat,
-        TrainPartyGetDataScRspCompat, TutorialCompat, TutorialGuideCompat,
-        UpdateServerPrefsCsReqCompat, UpdateServerPrefsScRspCompat,
         COMMON_ROGUE_QUERY_CS_REQ_CMD_ID, COMMON_ROGUE_QUERY_SC_RSP_CMD_ID,
+        CommonRogueQueryCsReqCompat, CommonRogueQueryScRspCompat, EmptyCompat,
         GET_ALLEY_INFO_CS_REQ_CMD_ID, GET_ALLEY_INFO_SC_RSP_CMD_ID,
         GET_DRINK_MAKER_DATA_CS_REQ_CMD_ID, GET_DRINK_MAKER_DATA_SC_RSP_CMD_ID,
         GET_LINEUP_AVATAR_DATA_CS_REQ_CMD_ID, GET_LINEUP_AVATAR_DATA_SC_RSP_CMD_ID,
@@ -958,11 +1012,23 @@ mod tests {
         GET_TUTORIAL_CS_REQ_CMD_ID, GET_TUTORIAL_GUIDE_CS_REQ_CMD_ID,
         GET_TUTORIAL_GUIDE_SC_RSP_CMD_ID, GET_TUTORIAL_SC_RSP_CMD_ID,
         GET_UNLOCK_TELEPORT_CS_REQ_CMD_ID, GET_UNLOCK_TELEPORT_SC_RSP_CMD_ID,
-        QUICK_START_COCOON_STAGE_CS_REQ_CMD_ID, QUICK_START_COCOON_STAGE_SC_RSP_CMD_ID,
-        SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID, SET_CLIENT_PAUSED_CS_REQ_CMD_ID,
-        SET_CLIENT_PAUSED_SC_RSP_CMD_ID, TRAIN_PARTY_DEFAULT_PROGRESS_ID,
+        GetAlleyInfoScRspCompat, GetDrinkMakerDataScRspCompat, GetLineupAvatarDataCsReqCompat,
+        GetLineupAvatarDataScRspCompat, GetMainMissionCustomValueCsReqCompat,
+        GetMainMissionCustomValueScRspCompat, GetRogueHandbookDataScRspCompat,
+        GetShopListCsReqCompat, GetShopListScRspCompat, GetTutorialGuideScRspCompat,
+        GetTutorialScRspCompat, GetUnlockTeleportCsReqCompat, GetUnlockTeleportScRspCompat,
+        LineupAvatarDataCompat, QUICK_START_COCOON_STAGE_CS_REQ_CMD_ID,
+        QUICK_START_COCOON_STAGE_SC_RSP_CMD_ID, QuickStartCocoonStageCsReq,
+        SCENE_UPDATE_POSITION_VERSION_NOTIFY_CMD_ID, SET_CHALLENGE_TIERCE_LINEUP_CS_REQ_CMD_ID,
+        SET_CHALLENGE_TIERCE_LINEUP_SC_RSP_CMD_ID, SET_CLIENT_PAUSED_CS_REQ_CMD_ID,
+        SET_CLIENT_PAUSED_SC_RSP_CMD_ID, SceneUpdatePositionVersionNotifyCompat,
+        SetChallengeTierceLineupCsReqCompat, SetChallengeTierceLineupScRspCompat,
+        SetClientPausedCsReq, SetClientPausedScRsp, TRAIN_PARTY_DEFAULT_PROGRESS_ID,
         TRAIN_PARTY_GET_DATA_CS_REQ_CMD_ID, TRAIN_PARTY_GET_DATA_SC_RSP_CMD_ID,
-        UPDATE_SERVER_PREFS_CS_REQ_CMD_ID, UPDATE_SERVER_PREFS_SC_RSP_CMD_ID,
+        TrainPartyBuildInfoCompat, TrainPartyDataCompat, TrainPartyGetDataScRspCompat,
+        TutorialCompat, TutorialGuideCompat, UPDATE_SERVER_PREFS_CS_REQ_CMD_ID,
+        UPDATE_SERVER_PREFS_SC_RSP_CMD_ID, UpdateServerPrefsCsReqCompat,
+        UpdateServerPrefsScRspCompat, empty_rsp_cmd_id, is_set_client_paused_request,
     };
     use prost::Message;
 
@@ -1304,5 +1370,34 @@ mod tests {
         assert_eq!(GET_SWITCH_HAND_DATA_SC_RSP_CMD_ID, 8114);
         assert_eq!(tutorial_decoded.retcode, 0);
         assert_eq!(guide_decoded.retcode, 0);
+    }
+
+    #[test]
+    fn observed_tierce_lineup_request_gets_a_compatible_response() {
+        let payload = [
+            0x22, 0x1c, 0x22, 0x05, 0x58, 0x03, 0x60, 0xc1, 0x0c, 0x22, 0x05, 0x58, 0x03, 0x60,
+            0xc1, 0x3e, 0x22, 0x05, 0x58, 0x03, 0x60, 0xc2, 0x0c, 0x22, 0x05, 0x58, 0x03, 0x60,
+            0xb3, 0x09, 0x22, 0x07, 0x22, 0x05, 0x58, 0x03, 0x60, 0x84, 0x0b, 0x22, 0x07, 0x22,
+            0x05, 0x58, 0x03, 0x60, 0xc4, 0x09, 0x78, 0xb5, 0x2d,
+        ];
+        let request = SetChallengeTierceLineupCsReqCompat::decode(payload.as_slice()).unwrap();
+        assert_eq!(SET_CHALLENGE_TIERCE_LINEUP_CS_REQ_CMD_ID, 8999);
+        assert_eq!(request.challenge_id, 5813);
+        assert_eq!(request.lineup_tierce_list.len(), 3);
+        assert_eq!(
+            request.lineup_tierce_list[0]
+                .tierce_avatar_id_list
+                .iter()
+                .map(|avatar| avatar.id)
+                .collect::<Vec<_>>(),
+            vec![1601, 8001, 1602, 1203]
+        );
+
+        let response = SetChallengeTierceLineupScRspCompat { retcode: 0 };
+        let mut encoded = Vec::new();
+        response.encode(&mut encoded).unwrap();
+        let decoded = SetChallengeTierceLineupScRspCompat::decode(encoded.as_slice()).unwrap();
+        assert_eq!(SET_CHALLENGE_TIERCE_LINEUP_SC_RSP_CMD_ID, 9000);
+        assert_eq!(decoded.retcode, 0);
     }
 }

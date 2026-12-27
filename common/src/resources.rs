@@ -339,10 +339,18 @@ pub struct TeleportInfo {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SceneAnchorInfo {
+    pub pos: Vector,
+    pub rot: Vector,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SceneData {
     pub npcs: Vec<SceneNpcInfo>,
     pub props: Vec<ScenePropInfo>,
     pub monsters: Vec<SceneMonsterInfo>,
+    pub anchors: Vec<SceneAnchorInfo>,
     pub teleports: HashMap<u32, TeleportInfo>,
     pub has_state_transitions: bool,
     pub finished_sub_missions: Vec<u32>,
@@ -474,6 +482,14 @@ fn load_main_scene_config_from(
             npcs: Vec::new(),
             props: Vec::new(),
             monsters: Vec::new(),
+            anchors: group
+                .anchor_list
+                .iter()
+                .map(|anchor| {
+                    let (pos, rot) = entity_motion(anchor)?;
+                    Ok(SceneAnchorInfo { pos, rot })
+                })
+                .collect::<anyhow::Result<Vec<_>>>()?,
             teleports: HashMap::new(),
             has_state_transitions: group
                 .group_state_list
@@ -1706,13 +1722,9 @@ mod tests {
     #[test]
     fn runtime_group_state_list_is_optional_and_detected() {
         let with_transitions: RuntimeSceneGroup =
-            serde_json::from_str(r#"{"GroupStateList":[{"SrcState":0,"DstState":1}]}"#)
-                .unwrap();
+            serde_json::from_str(r#"{"GroupStateList":[{"SrcState":0,"DstState":1}]}"#).unwrap();
         assert_eq!(
-            with_transitions
-                .group_state_list
-                .as_ref()
-                .map(Vec::len),
+            with_transitions.group_state_list.as_ref().map(Vec::len),
             Some(1)
         );
 
