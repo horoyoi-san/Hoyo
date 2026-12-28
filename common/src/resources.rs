@@ -663,6 +663,8 @@ struct RuntimeFloor {
     group_instance_common_map: HashMap<String, RuntimeGroupCommon>,
     #[serde(rename = "DimensionList", default)]
     dimension_list: Vec<RuntimeDimension>,
+    #[serde(rename = "SavedValues", default)]
+    saved_values: Vec<RuntimeSavedValue>,
 }
 
 #[derive(Deserialize, Default)]
@@ -685,6 +687,16 @@ struct RuntimeGroupCommon {
 struct RuntimeDimension {
     #[serde(rename = "GroupIndexList", default)]
     group_index_list: Vec<usize>,
+    #[serde(rename = "SavedValues", default)]
+    saved_values: Vec<RuntimeSavedValue>,
+}
+
+#[derive(Deserialize, Default)]
+struct RuntimeSavedValue {
+    #[serde(rename = "Name", default)]
+    name: String,
+    #[serde(rename = "DefaultValue", default)]
+    default_value: Option<i32>,
 }
 
 #[derive(Deserialize, Default)]
@@ -693,6 +705,8 @@ struct RuntimeSceneGroup {
     load_side: Option<String>,
     #[serde(rename = "Category", default)]
     category: Option<String>,
+    #[serde(rename = "OwnerMainMissionID", default)]
+    owner_main_mission_id: Option<u32>,
     #[serde(rename = "GroupStateList", default)]
     group_state_list: Option<Vec<Value>>,
     #[serde(rename = "LoadCondition", default)]
@@ -1430,6 +1444,9 @@ pub fn resolve_cocoon_stages(
 pub struct AAStageConfig {
     pub id: u32,
     pub group_id: u32,
+    pub scene_entry_id: u32,
+    pub scene_group_id: u32,
+    pub scene_monster_id: u32,
     pub event_id: u32,
     pub buff_ids: Vec<u32>,
     pub target_ids: Vec<u32>,
@@ -1478,6 +1495,65 @@ struct RawAAGroup {
     boss_level_id: u32,
 }
 
+#[derive(Deserialize)]
+struct RawAAScenePlacement {
+    map_entrance_id: u32,
+    maze_group_id: u32,
+    npc_monster_id: u32,
+}
+
+#[derive(Deserialize)]
+struct RawAASceneOverrides {
+    data: RawAASceneOverridesData,
+}
+
+#[derive(Deserialize)]
+struct RawAASceneOverridesData {
+    challenge_peak_extra_data: Vec<RawAASceneOverrideGroup>,
+}
+
+#[derive(Deserialize)]
+struct RawAASceneOverrideGroup {
+    group_id: u32,
+    stages: HashMap<String, RawAAScenePlacement>,
+}
+
+#[derive(Deserialize)]
+struct RawAASceneDerivedPlacements {
+    seasons: HashMap<String, RawAASceneDerivedSeason>,
+}
+
+#[derive(Deserialize)]
+struct RawAASceneDerivedSeason {
+    stages: HashMap<String, RawAAScenePlacement>,
+}
+
+fn apply_aa_scene_placement(
+    stages: &mut HashMap<u32, AAStageConfig>,
+    placed_stages: &mut HashSet<u32>,
+    stage_id: u32,
+    group_id: u32,
+    placement: RawAAScenePlacement,
+) {
+    let Some(stage) = stages.get_mut(&stage_id) else {
+        tracing::warn!("Ignoring AA scene placement for unknown stage {stage_id}");
+        return;
+    };
+    if !placed_stages.insert(stage_id)
+        || stage.group_id != group_id
+        || placement.map_entrance_id == 0
+        || placement.maze_group_id == 0
+        || placement.npc_monster_id == 0
+    {
+        tracing::error!("Invalid AA scene placement for stage {stage_id}");
+        return;
+    }
+
+    stage.scene_entry_id = placement.map_entrance_id;
+    stage.scene_group_id = placement.maze_group_id;
+    stage.scene_monster_id = placement.npc_monster_id;
+}
+
 pub static AA_CHALLENGE_CONFIG: LazyLock<HashMap<u32, AAStageConfig>> =
     LazyLock::new(load_aa_challenge_config);
 
@@ -1515,6 +1591,8 @@ pub struct CurrencyWarsCatalog {
 struct RawActivityConfig {
     #[serde(rename = "ActivityID")]
     activity_id: u32,
+    #[serde(rename = "ActivityPanelID", default)]
+    activity_panel_id: u32,
     #[serde(rename = "ActivityModuleIDList", default)]
     activity_module_ids: Vec<u32>,
 }
@@ -1537,13 +1615,19 @@ pub static CURRENCY_WARS_CATALOG: LazyLock<anyhow::Result<CurrencyWarsCatalog>> 
     });
 
 pub fn load_endgame_activity_schedules() -> anyhow::Result<Vec<(u32, u32)>> {
+    const PF_ACTIVITY_PANEL_ID: u32 = 10_041;
+
     let data_root = main_game_data_dir()?;
     let activity_rows = read_main_json::<Vec<RawActivityConfig>>(
         &data_root,
         Path::new("ExcelOutput/ActivityConfig.json"),
     )?;
     let mut parents_by_module = HashMap::<u32, BTreeSet<u32>>::new();
+    let mut pf_modules = BTreeSet::new();
     for row in activity_rows {
+        if row.activity_panel_id == PF_ACTIVITY_PANEL_ID {
+            pf_modules.extend(row.activity_module_ids.iter().copied());
+        }
         for module_id in row.activity_module_ids {
             parents_by_module
                 .entry(module_id)
@@ -1560,6 +1644,11 @@ pub fn load_endgame_activity_schedules() -> anyhow::Result<Vec<(u32, u32)>> {
     for module_id in 21_001..=21_030 {
         schedules.insert((module_id, 21_001));
     }
+    schedules.extend(
+        pf_modules
+            .into_iter()
+            .map(|module_id| (module_id, PF_ACTIVITY_PANEL_ID)),
+    );
     for group in aa_groups {
         if group.activity_module_id != 0 {
             schedules.insert((group.activity_module_id, 21_001));
@@ -1654,6 +1743,9 @@ fn load_aa_challenge_config() -> HashMap<u32, AAStageConfig> {
             AAStageConfig {
                 id: row.id,
                 group_id: 0,
+                scene_entry_id: 0,
+                scene_group_id: 0,
+                scene_monster_id: 0,
                 event_id: last_id(&row.event_ids),
                 buff_ids: row.buff_ids,
                 target_ids: row.target_ids,
@@ -1677,6 +1769,9 @@ fn load_aa_challenge_config() -> HashMap<u32, AAStageConfig> {
         let stage = stages.entry(row.id).or_insert_with(|| AAStageConfig {
             id: row.id,
             group_id: 0,
+            scene_entry_id: 0,
+            scene_group_id: 0,
+            scene_monster_id: 0,
             event_id: 0,
             buff_ids: Vec::new(),
             target_ids: Vec::new(),
@@ -1713,6 +1808,7 @@ fn load_aa_challenge_config() -> HashMap<u32, AAStageConfig> {
             }
         }
     }
+
     stages
 }
 
@@ -1958,6 +2054,28 @@ mod tests {
     }
 
     #[test]
+    fn aa_scene_placements_cover_every_peak_stage() {
+        assert_eq!(AA_CHALLENGE_CONFIG.len(), 52);
+        for stage in AA_CHALLENGE_CONFIG.values() {
+            assert_ne!(stage.scene_entry_id, 0);
+            assert_ne!(stage.scene_group_id, 0);
+            assert_ne!(stage.scene_monster_id, 0);
+
+            let scene = load_main_scene_config(stage.scene_entry_id)
+                .unwrap_or_else(|error| panic!("AA stage {} scene failed: {error:#}", stage.id));
+            let group = scene
+                .scenes
+                .get(&stage.scene_group_id)
+                .unwrap_or_else(|| panic!("AA stage {} group is missing", stage.id));
+            assert!(
+                !group.monsters.is_empty(),
+                "AA stage {} scene group has no monster placement",
+                stage.id
+            );
+        }
+    }
+
+    #[test]
     fn pure_fiction_group_buffs_load_for_every_configured_cycle() {
         let pure_fiction_challenges = ENDGAME_CHALLENGE_CONFIG
             .values()
@@ -1998,6 +2116,7 @@ mod tests {
             (21_030, 21_001),
             (2_100_101, 21_001),
             (2_101_301, 21_001),
+            (1_004_101, 10_041),
         ] {
             assert!(
                 schedules.contains(&expected),

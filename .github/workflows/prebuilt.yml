@@ -73,7 +73,8 @@ jobs:
           }
 
           $resourceFiles = @(
-            "currency_wars\CurrencyWarsCatalog.json",
+            "ChallengePeakDerivedPlacements.json",
+            "ChallengePeakSceneOverrides.json",
             "ExcelOutput\ActivityConfig.json",
             "ExcelOutput\AvatarDefaultMazeBuff.json",
             "ExcelOutput\AvatarDefaultMazeBuffLD.json",
@@ -91,8 +92,30 @@ jobs:
             "ExcelOutput\ContentPackageConfig.json",
             "ExcelOutput\CocoonConfig.json",
             "ExcelOutput\InteractConfig.json",
+            "ExcelOutput\AreaMapShowConfig.json",
+            "ExcelOutput\MapDefaultEntrance.json",
             "ExcelOutput\MapEntrance.json",
+            "ExcelOutput\MapEntranceGroup.json",
+            "ExcelOutput\MapEntranceUnlock.json",
+            "ExcelOutput\MapGuide.json",
+            "ExcelOutput\MapPropConditionConfig.json",
+            "ExcelOutput\MapProgressConfig.json",
+            "ExcelOutput\MapShortCutConfig.json",
+            "ExcelOutput\MapSpaceTypeConfig.json",
+            "ExcelOutput\MappingInfo.json",
+            "ExcelOutput\MappingInfoConnection.json",
+            "ExcelOutput\MazeChest.json",
+            "ExcelOutput\MazeFloor.json",
             "ExcelOutput\MazePlane.json",
+            "ExcelOutput\MazeProp.json",
+            "ExcelOutput\MiniMapIcon.json",
+            "ExcelOutput\NavMapSubTab.json",
+            "ExcelOutput\NavMapTab.json",
+            "ExcelOutput\NPCData.json",
+            "ExcelOutput\NPCMonsterData.json",
+            "ExcelOutput\SpecialMappingInfo.json",
+            "ExcelOutput\StoryProp.json",
+            "ExcelOutput\TeleportConfig.json",
             "ExcelOutput\TutorialData.json",
             "ExcelOutput\TutorialGuideGroup.json",
             "ExcelOutputGameCore\AvatarConfig.json",
@@ -109,6 +132,15 @@ jobs:
             $destination = Join-Path $packageResourceRoot $relativePath
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
             Copy-Item -LiteralPath $source -Destination $destination -Force
+          }
+
+          $currencyWarsCatalog = Join-Path $resourceRoot "currency_wars\CurrencyWarsCatalog.json"
+          if (Test-Path -LiteralPath $currencyWarsCatalog -PathType Leaf) {
+            $destination = Join-Path $packageResourceRoot "currency_wars\CurrencyWarsCatalog.json"
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+            Copy-Item -LiteralPath $currencyWarsCatalog -Destination $destination -Force
+          } else {
+            Write-Warning "Optional Currency Wars catalog not found; Currency Wars will be unavailable in the prebuilt package."
           }
 
           @'

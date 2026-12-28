@@ -1,6 +1,6 @@
 use super::*;
 
-const SERVER_AVATAR_ICON: u32 = 201511;
+const SERVER_AVATAR_ICON: u32 = 208012;
 const UI_TEXT_CONFIG_PATH: &str = "UID_Custom.json";
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -14,10 +14,10 @@ impl Default for UiTextConfig {
     fn default() -> Self {
         Self {
             beta_text: String::from(
-                "<color=#0bffe0>Horoyoi-san ඞ</color> | <color=#0b3cff>Aeon</color> ★ <color=#ff0000>Aha</color>",
+                "<color=#0bffe0>Horoyoi-san ඞ</color> | <color=#efff66>Stellaron Hunters</color>",
             ),
             version_text: String::from(
-                "เวอร์ชันปัจจุบันคือเวอร์ชันทดสอบ ซึ่งไม่ได้บ่งบอกถึงคุณภาพสุดท้ายของเกม <color=#FF0000>Ho</color><color=#FF7F00>nk</color><color=#FFFF00>ai</color> <color=#00FF00>St</color><color=#0000FF>ar</color> <color=#4B0082>Gay</color>",
+                "เวอร์ชันปัจจุบันคือเวอร์ชันทดสอบ ซึ่งไม่ได้บ่งบอกถึงคุณภาพสุดท้ายของเกม <color=#FF0000>Ho</color><color=#FF7F00>nk</color><color=#FFFF00>ai</color> <color=#00FF00>St</color><color=#0000FF>ar</color> <color=#ff0be1>GAY</color>",
             ),
         }
     }

@@ -8,11 +8,11 @@ Start battle by entering any calyx in the map, DON'T ATTACK THE ENEMIES, IT WON'
 
 Some scenes might not loaded properly. If you stuck at loading screen, remove `persistent` file.
 
-# Aeon ★ Aha
+# Stellaron Hunters
 
 Original:
 
-[https://git.xeondev.com/reversedrooms/Aeon ★ Aha](https://git.xeondev.com/reversedrooms/Aeon ★ Aha)
+[https://git.xeondev.com/reversedrooms/Stellaron Hunters](https://git.xeondev.com/reversedrooms/Stellaron Hunters)
 
 [https://git.xeondev.com/reversedrooms/JadeSR](https://git.xeondev.com/reversedrooms/JadeSR)
 
