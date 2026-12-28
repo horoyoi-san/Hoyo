@@ -87,7 +87,10 @@ fn design_override_url(version: &str, upstream: &str) -> Option<String> {
     if parsed.scheme() != "https" {
         return None;
     }
-    let cdn = parsed.path_segments()?.filter(|segment| !segment.is_empty()).last()?;
+    let cdn = parsed
+        .path_segments()?
+        .filter(|segment| !segment.is_empty())
+        .last()?;
     if !cdn
         .bytes()
         .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))

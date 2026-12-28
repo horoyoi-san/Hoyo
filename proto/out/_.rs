@@ -3697,6 +3697,40 @@ pub struct EnterChallengeNextPhaseScRsp {
     pub scene: ::core::option::Option<SceneInfo>,
 }
 #[derive(proto_derive::CmdID)]
+#[cmdid(1774)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChallengeLineupNotify {
+    #[prost(enumeration = "ExtraLineupType", tag = "8")]
+    pub extra_lineup_type: i32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(1757)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChallengeBossPhaseSettleNotify {
+    #[prost(bool, tag = "10")]
+    pub agaepdnhpjc: bool,
+    #[prost(uint32, tag = "4")]
+    pub score_two: u32,
+    #[prost(bool, tag = "2")]
+    pub is_win: bool,
+    #[prost(uint32, tag = "9")]
+    pub page_type: u32,
+    #[prost(uint32, tag = "1")]
+    pub challenge_score: u32,
+    #[prost(bool, tag = "14")]
+    pub is_reward: bool,
+    #[prost(bool, tag = "3")]
+    pub is_second_half: bool,
+    #[prost(uint32, tag = "15")]
+    pub challenge_id: u32,
+    #[prost(uint32, tag = "7")]
+    pub star: u32,
+    #[prost(uint32, tag = "8")]
+    pub phase: u32,
+    #[prost(message, repeated, tag = "6")]
+    pub battle_target_list: ::prost::alloc::vec::Vec<BattleTarget>,
+}
+#[derive(proto_derive::CmdID)]
 #[cmdid(1760)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LeaveChallengeCsReq {}
@@ -7120,9 +7154,9 @@ pub struct ChallengePeakBoss {
     pub bfbhckejdig: u32,
     #[prost(uint32, repeated, tag = "10")]
     pub finished_target_list: ::prost::alloc::vec::Vec<u32>,
-    #[prost(message, optional, tag = "7")]
-    pub hard_mode: ::core::option::Option<ChallengePeakBossClearance>,
     #[prost(message, optional, tag = "6")]
+    pub hard_mode: ::core::option::Option<ChallengePeakBossClearance>,
+    #[prost(message, optional, tag = "7")]
     pub easy_mode: ::core::option::Option<ChallengePeakBossClearance>,
     #[prost(bool, tag = "1")]
     pub hard_mode_has_passed: bool,
@@ -7174,7 +7208,7 @@ pub struct ChallengePeakGroup {
     pub papdcckpepk: ::core::option::Option<Jfbffiaopcc>,
     #[prost(uint32, tag = "5")]
     pub peak_group_id: u32,
-    #[prost(uint32, tag = "8")]
+    #[prost(uint32, tag = "11")]
     pub obtained_stars: u32,
     #[prost(message, optional, tag = "15")]
     pub wait_confirm_data: ::core::option::Option<WaitConfirmData>,
@@ -7184,7 +7218,7 @@ pub struct ChallengePeakGroup {
     pub peaks: ::prost::alloc::vec::Vec<ChallengePeak>,
     #[prost(message, optional, tag = "7")]
     pub peak_boss: ::core::option::Option<ChallengePeakBoss>,
-    #[prost(uint32, tag = "11")]
+    #[prost(uint32, tag = "8")]
     pub count_of_peaks: u32,
 }
 #[derive(proto_derive::CmdID)]

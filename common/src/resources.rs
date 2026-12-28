@@ -1063,6 +1063,13 @@ pub struct EndgameStageConfig {
     pub monster_list: Vec<Vec<u32>>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct EndgameStoryGroupConfig {
+    pub group_id: u32,
+    pub buff_ids: Vec<u32>,
+    pub sub_maze_buff_ids: Vec<u32>,
+}
+
 #[derive(Debug)]
 pub struct CocoonStageConfig {
     pub max_challenge_count: u32,
@@ -1107,6 +1114,16 @@ struct RawEndgameTierceChallengeConfig {
     npc_monster_id_list: Vec<u32>,
     #[serde(rename = "HFIAAGAKFMD")]
     event_id_list: Vec<u32>,
+}
+
+#[derive(Deserialize)]
+struct RawEndgameStoryGroupConfig {
+    #[serde(rename = "GroupID")]
+    group_id: u32,
+    #[serde(rename = "BuffList", default)]
+    buff_ids: Vec<u32>,
+    #[serde(rename = "SubMazeBuffList", default)]
+    sub_maze_buff_ids: Vec<u32>,
 }
 
 fn parse_stage_monster_wave(wave: Value) -> anyhow::Result<Vec<u32>> {
@@ -1320,6 +1337,38 @@ fn load_endgame_tierce_challenges() -> HashMap<u32, EndgameTierceChallengeConfig
     challenges
 }
 
+fn load_endgame_story_groups() -> HashMap<u32, EndgameStoryGroupConfig> {
+    let data_root = match main_game_data_dir() {
+        Ok(path) => path,
+        Err(error) => {
+            tracing::error!(
+                "Unable to load main game-data directory for story challenge groups: {error:#}"
+            );
+            return HashMap::new();
+        }
+    };
+    let path = PathBuf::from("ExcelOutput").join("ChallengeStoryGroupExtra.json");
+    let rows = match read_main_json::<Vec<RawEndgameStoryGroupConfig>>(&data_root, &path) {
+        Ok(rows) => rows,
+        Err(error) => {
+            tracing::error!("Unable to load {}: {error:#}", path.display());
+            return HashMap::new();
+        }
+    };
+    rows.into_iter()
+        .map(|row| {
+            (
+                row.group_id,
+                EndgameStoryGroupConfig {
+                    group_id: row.group_id,
+                    buff_ids: row.buff_ids,
+                    sub_maze_buff_ids: row.sub_maze_buff_ids,
+                },
+            )
+        })
+        .collect()
+}
+
 pub struct EndgameNode<'a> {
     pub challenge: &'a EndgameChallengeConfig,
     pub stage: &'a EndgameStageConfig,
@@ -1344,6 +1393,9 @@ pub static ENDGAME_CHALLENGE_CONFIG: LazyLock<HashMap<u32, EndgameChallengeConfi
 
 pub static ENDGAME_TIERCE_CHALLENGE_CONFIG: LazyLock<HashMap<u32, EndgameTierceChallengeConfig>> =
     LazyLock::new(load_endgame_tierce_challenges);
+
+pub static ENDGAME_STORY_GROUP_CONFIG: LazyLock<HashMap<u32, EndgameStoryGroupConfig>> =
+    LazyLock::new(load_endgame_story_groups);
 
 pub static ENDGAME_STAGE_CONFIG: LazyLock<HashMap<u32, EndgameStageConfig>> =
     LazyLock::new(load_endgame_stages);
@@ -1384,6 +1436,7 @@ pub struct AAStageConfig {
     pub is_boss: bool,
     pub hard_event_id: u32,
     pub hard_buff_ids: Vec<u32>,
+    pub boss_buff_ids: Vec<u32>,
     pub hard_target_id: u32,
 }
 
@@ -1407,6 +1460,8 @@ struct RawAABossStage {
     event_ids: Vec<u32>,
     #[serde(rename = "HardTagList", default)]
     buff_ids: Vec<u32>,
+    #[serde(rename = "BuffList", default)]
+    boss_buff_ids: Vec<u32>,
     #[serde(rename = "HardTarget", default)]
     target_id: u32,
 }
@@ -1511,46 +1566,59 @@ pub fn load_endgame_activity_schedules() -> anyhow::Result<Vec<(u32, u32)>> {
         }
     }
 
-    let currency_wars = read_main_json::<CurrencyWarsCatalog>(
-        &data_root,
-        Path::new("currency_wars/CurrencyWarsCatalog.json"),
-    )?;
-    let active_modules = currency_wars
-        .season_modules
-        .iter()
-        .filter(|module| {
-            module.season_id == currency_wars.active_season_id
-                && module.sub_season_id == currency_wars.active_sub_season_id
-        })
-        .map(|module| module.activity_module_id)
-        .collect::<Vec<_>>();
-    if active_modules.len() != 1 || active_modules[0] == 0 {
-        anyhow::bail!("Currency Wars catalog must identify exactly one active activity module");
-    }
-
-    let constants = read_main_json::<Vec<RawGridFightConstant>>(
-        &data_root,
-        Path::new("ExcelOutputGameCore/GridFightConstCommon.json"),
-    )?;
-    let whole_season_module = constants
-        .iter()
-        .find(|constant| constant.name == "GridFight_WholeSeason_ActivityModuleID")
-        .and_then(|constant| constant.value.as_u64())
-        .and_then(|value| u32::try_from(value).ok())
-        .filter(|module_id| *module_id != 0)
-        .ok_or_else(|| anyhow::anyhow!("Currency Wars whole-season activity module is missing"))?;
-
-    for module_id in [whole_season_module, active_modules[0]] {
-        let parents = parents_by_module.get(&module_id).ok_or_else(|| {
-            anyhow::anyhow!("Currency Wars activity module {module_id} has no activity panel")
-        })?;
-        if parents.len() != 1 {
-            anyhow::bail!(
-                "Currency Wars activity module {module_id} maps to multiple activity panels"
-            );
+    let currency_wars_schedules = (|| -> anyhow::Result<BTreeSet<(u32, u32)>> {
+        let currency_wars = read_main_json::<CurrencyWarsCatalog>(
+            &data_root,
+            Path::new("currency_wars/CurrencyWarsCatalog.json"),
+        )?;
+        let active_modules = currency_wars
+            .season_modules
+            .iter()
+            .filter(|module| {
+                module.season_id == currency_wars.active_season_id
+                    && module.sub_season_id == currency_wars.active_sub_season_id
+            })
+            .map(|module| module.activity_module_id)
+            .collect::<Vec<_>>();
+        if active_modules.len() != 1 || active_modules[0] == 0 {
+            anyhow::bail!("Currency Wars catalog must identify exactly one active activity module");
         }
-        let parent_id = parents.first().copied().unwrap_or_default();
-        schedules.insert((module_id, parent_id));
+
+        let constants = read_main_json::<Vec<RawGridFightConstant>>(
+            &data_root,
+            Path::new("ExcelOutputGameCore/GridFightConstCommon.json"),
+        )?;
+        let whole_season_module = constants
+            .iter()
+            .find(|constant| constant.name == "GridFight_WholeSeason_ActivityModuleID")
+            .and_then(|constant| constant.value.as_u64())
+            .and_then(|value| u32::try_from(value).ok())
+            .filter(|module_id| *module_id != 0)
+            .ok_or_else(|| {
+                anyhow::anyhow!("Currency Wars whole-season activity module is missing")
+            })?;
+
+        let mut schedules = BTreeSet::new();
+        for module_id in [whole_season_module, active_modules[0]] {
+            let parents = parents_by_module.get(&module_id).ok_or_else(|| {
+                anyhow::anyhow!("Currency Wars activity module {module_id} has no activity panel")
+            })?;
+            if parents.len() != 1 {
+                anyhow::bail!(
+                    "Currency Wars activity module {module_id} maps to multiple activity panels"
+                );
+            }
+            let parent_id = parents.first().copied().unwrap_or_default();
+            schedules.insert((module_id, parent_id));
+        }
+        Ok(schedules)
+    })();
+
+    match currency_wars_schedules {
+        Ok(currency_wars_schedules) => schedules.extend(currency_wars_schedules),
+        Err(error) => tracing::warn!(
+            "Unable to load optional Currency Wars activity schedules; preserving AA/PF schedules: {error:#}"
+        ),
     }
 
     Ok(schedules.into_iter().collect())
@@ -1592,6 +1660,7 @@ fn load_aa_challenge_config() -> HashMap<u32, AAStageConfig> {
                 is_boss: false,
                 hard_event_id: 0,
                 hard_buff_ids: Vec::new(),
+                boss_buff_ids: Vec::new(),
                 hard_target_id: 0,
             },
         );
@@ -1605,20 +1674,23 @@ fn load_aa_challenge_config() -> HashMap<u32, AAStageConfig> {
         }
     };
     for row in rows {
-        stages.insert(
-            row.id,
-            AAStageConfig {
-                id: row.id,
-                group_id: 0,
-                event_id: 0,
-                buff_ids: Vec::new(),
-                target_ids: Vec::new(),
-                is_boss: true,
-                hard_event_id: last_id(&row.event_ids),
-                hard_buff_ids: row.buff_ids,
-                hard_target_id: row.target_id,
-            },
-        );
+        let stage = stages.entry(row.id).or_insert_with(|| AAStageConfig {
+            id: row.id,
+            group_id: 0,
+            event_id: 0,
+            buff_ids: Vec::new(),
+            target_ids: Vec::new(),
+            is_boss: false,
+            hard_event_id: 0,
+            hard_buff_ids: Vec::new(),
+            boss_buff_ids: Vec::new(),
+            hard_target_id: 0,
+        });
+        stage.is_boss = true;
+        stage.hard_event_id = last_id(&row.event_ids);
+        stage.hard_buff_ids = row.buff_ids;
+        stage.boss_buff_ids = row.boss_buff_ids;
+        stage.hard_target_id = row.target_id;
     }
 
     let rows = match read_main_json::<Vec<RawAAGroup>>(&data_root, &group_path) {
@@ -1868,22 +1940,83 @@ mod tests {
     }
 
     #[test]
-    fn endgame_activity_schedules_use_main_activity_config() {
+    fn aa_challenge_groups_include_all_stages_and_boss_buff_choices() {
+        assert_eq!(AA_CHALLENGE_CONFIG.len(), 52);
+        assert!(
+            AA_CHALLENGE_CONFIG
+                .values()
+                .all(|stage| stage.group_id != 0)
+        );
+        assert_eq!(
+            AA_CHALLENGE_CONFIG[&104].boss_buff_ids,
+            [3_033_006, 3_033_007, 3_033_008]
+        );
+        assert_eq!(AA_CHALLENGE_CONFIG[&104].event_id, 30_501_021);
+        assert_eq!(AA_CHALLENGE_CONFIG[&104].target_ids, [3003, 3004, 3005]);
+        assert_eq!(AA_CHALLENGE_CONFIG[&104].hard_event_id, 30_501_022);
+        assert_eq!(AA_CHALLENGE_CONFIG[&104].hard_target_id, 3007);
+    }
+
+    #[test]
+    fn pure_fiction_group_buffs_load_for_every_configured_cycle() {
+        let pure_fiction_challenges = ENDGAME_CHALLENGE_CONFIG
+            .values()
+            .filter(|challenge| (20_000..30_000).contains(&challenge.id))
+            .collect::<Vec<_>>();
+        let pure_fiction_groups = pure_fiction_challenges
+            .iter()
+            .map(|challenge| challenge.group_id)
+            .collect::<BTreeSet<_>>();
+
+        assert_eq!(pure_fiction_challenges.len(), 116);
+        assert_eq!(pure_fiction_groups.len(), 29);
+        for group_id in pure_fiction_groups {
+            let group = ENDGAME_STORY_GROUP_CONFIG
+                .get(&group_id)
+                .expect("each Pure Fiction cycle should provide its group buff data");
+            assert_eq!(group.group_id, group_id);
+            assert_eq!(group.buff_ids.len(), 3);
+        }
+
+        let latest_group = ENDGAME_STORY_GROUP_CONFIG
+            .get(&2029)
+            .expect("latest Pure Fiction group should load");
+        assert_eq!(latest_group.buff_ids, [3_031_335, 3_031_336, 3_031_337]);
+        assert_eq!(
+            latest_group.sub_maze_buff_ids,
+            [3_031_212, 3_031_213, 3_031_214]
+        );
+    }
+
+    #[test]
+    fn endgame_activity_schedules_remain_available_without_currency_wars_data() {
         let schedules = load_endgame_activity_schedules()
-            .expect("AA and Currency Wars schedules should load from main resources");
+            .expect("AA/PF schedules should load from main resources");
 
         for expected in [
             (21_001, 21_001),
             (21_030, 21_001),
             (2_100_101, 21_001),
             (2_101_301, 21_001),
-            (7_100_101, 71_001),
-            (7_110_101, 71_101),
         ] {
             assert!(
                 schedules.contains(&expected),
                 "missing endgame activity schedule {expected:?}"
             );
+        }
+
+        let data_root = super::main_game_data_dir().expect("main game-data directory should exist");
+        if data_root
+            .join("currency_wars")
+            .join("CurrencyWarsCatalog.json")
+            .is_file()
+        {
+            for expected in [(7_100_101, 71_001), (7_110_101, 71_101)] {
+                assert!(
+                    schedules.contains(&expected),
+                    "missing Currency Wars activity schedule {expected:?}"
+                );
+            }
         }
     }
 }

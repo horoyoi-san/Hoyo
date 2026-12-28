@@ -23,6 +23,8 @@ pub struct BattleConfig {
     #[serde(default)]
     pub challenge_second_lineup: Option<BTreeMap<u32, u32>>,
     #[serde(default)]
+    pub challenge_selected_buffs: Vec<u32>,
+    #[serde(default)]
     pub scepters: Vec<RogueMagicScepter>,
     #[serde(default)]
     pub custom_battle_lineup: Option<BTreeMap<u32, u32>>,
@@ -46,6 +48,7 @@ impl Default for BattleConfig {
             challenge_group_id: None,
             challenge_node: None,
             challenge_second_lineup: None,
+            challenge_selected_buffs: Vec::new(),
             scepters: Default::default(),
             custom_battle_lineup: Default::default(),
         }

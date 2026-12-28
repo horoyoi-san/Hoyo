@@ -1,5 +1,6 @@
 use anyhow::Result;
 use paste::paste;
+use std::collections::HashMap;
 use tracing::Instrument;
 
 use proto::*;
@@ -20,6 +21,10 @@ const GET_UNLOCK_TELEPORT_CS_REQ_CMD_ID: u16 = 1489;
 const GET_UNLOCK_TELEPORT_SC_RSP_CMD_ID: u16 = 1448;
 const GET_LINEUP_AVATAR_DATA_CS_REQ_CMD_ID: u16 = 774;
 const GET_LINEUP_AVATAR_DATA_SC_RSP_CMD_ID: u16 = 735;
+const GET_GACHA_CEILING_CS_REQ_COMPAT_CMD_ID: u16 = 1960;
+const GET_GACHA_CEILING_SC_RSP_COMPAT_CMD_ID: u16 = 1904;
+const DO_GACHA_CS_REQ_COMPAT_CMD_ID: u16 = 1916;
+const DO_GACHA_SC_RSP_COMPAT_CMD_ID: u16 = 1988;
 const GET_MAIN_MISSION_CUSTOM_VALUE_CS_REQ_CMD_ID: u16 = 1294;
 const GET_MAIN_MISSION_CUSTOM_VALUE_SC_RSP_CMD_ID: u16 = 1272;
 const UPDATE_SERVER_PREFS_CS_REQ_CMD_ID: u16 = 6160;
@@ -65,6 +70,40 @@ struct LineupAvatarDataCompat {
 struct GetLineupAvatarDataScRspCompat {
     #[prost(message, repeated, tag = "10")]
     avatar_data_list: Vec<LineupAvatarDataCompat>,
+    #[prost(uint32, tag = "7")]
+    retcode: u32,
+}
+
+fn lineup_avatar_data(
+    avatars: &HashMap<u32, common::structs::AvatarJson>,
+) -> Vec<LineupAvatarDataCompat> {
+    let mut avatar_data = avatars
+        .values()
+        .map(|avatar| {
+            let lineup_avatar = avatar.to_lineup_avatar_proto(0);
+            LineupAvatarDataCompat {
+                avatar_type: lineup_avatar.avatar_type,
+                hp: lineup_avatar.hp,
+                id: lineup_avatar.id,
+            }
+        })
+        .collect::<Vec<_>>();
+    avatar_data.sort_unstable_by_key(|avatar| avatar.id);
+    avatar_data
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetGachaCeilingCsReqCompat {
+    #[prost(uint32, tag = "1")]
+    gacha_type: u32,
+}
+
+#[derive(Clone, PartialEq, prost::Message)]
+struct GetGachaCeilingScRspCompat {
+    #[prost(message, optional, tag = "1")]
+    gacha_ceiling: Option<proto::GachaCeiling>,
+    #[prost(uint32, tag = "2")]
+    gacha_type: u32,
     #[prost(uint32, tag = "7")]
     retcode: u32,
 }
@@ -565,16 +604,7 @@ macro_rules! trait_handler {
                     let _request = GetLineupAvatarDataCsReqCompat::decode(&payload[..])?;
                     let mut response = GetLineupAvatarDataScRspCompat::default();
                     if let Some(player) = session.json_data.get() {
-                        response.avatar_data_list = common::structs::AvatarJson::to_lineup_avatars(
-                            player,
-                        )
-                        .into_iter()
-                        .map(|avatar| LineupAvatarDataCompat {
-                            avatar_type: avatar.avatar_type,
-                            hp: avatar.hp,
-                            id: avatar.id,
-                        })
-                        .collect();
+                        response.avatar_data_list = lineup_avatar_data(&player.avatars);
                     } else {
                         response.retcode = proto::Retcode::RetPlayerDataError as u32;
                     }
@@ -586,6 +616,58 @@ macro_rules! trait_handler {
                         body,
                     })
                     .await?;
+                    return Ok(());
+                }
+                if cmd_id == GET_GACHA_CEILING_CS_REQ_COMPAT_CMD_ID {
+                    let request = GetGachaCeilingCsReqCompat::decode(&payload[..])?;
+                    let mut response = GetGachaCeilingScRspCompat {
+                        gacha_type: request.gacha_type,
+                        ..Default::default()
+                    };
+                    match session.json_data.get() {
+                        Some(player) if request.gacha_type == STANDARD_GACHA_TYPE => {
+                            response.gacha_ceiling =
+                                Some(standard_gacha_ceiling(&player.avatars));
+                        }
+                        Some(_) => response.retcode = 1,
+                        None => response.retcode = 2806,
+                    }
+                    let mut body = Vec::new();
+                    response.encode(&mut body)?;
+                    tracing::info!(
+                        "Handling GetGachaCeiling compat request: gacha_type={}, response_cmd_id={}",
+                        request.gacha_type,
+                        GET_GACHA_CEILING_SC_RSP_COMPAT_CMD_ID
+                    );
+                    session
+                        .send_raw(NetPacket {
+                            cmd_type: GET_GACHA_CEILING_SC_RSP_COMPAT_CMD_ID,
+                            head: Vec::new(),
+                            body,
+                        })
+                        .await?;
+                    return Ok(());
+                }
+                if cmd_id == DO_GACHA_CS_REQ_COMPAT_CMD_ID {
+                    let request = DoGachaCsReq::decode(&payload[..])?;
+                    let mut response = DoGachaScRsp::default();
+                    on_do_gacha_cs_req(session, &request, &mut response).await;
+                    let mut body = Vec::new();
+                    response.encode(&mut body)?;
+                    tracing::info!(
+                        "Handling DoGacha compat request: gacha_id={}, gacha_num={}, response_cmd_id={}",
+                        request.gacha_id,
+                        request.gacha_num,
+                        DO_GACHA_SC_RSP_COMPAT_CMD_ID
+                    );
+                    session
+                        .send_raw(NetPacket {
+                            cmd_type: DO_GACHA_SC_RSP_COMPAT_CMD_ID,
+                            head: Vec::new(),
+                            body,
+                        })
+                        .await?;
+                    session.send_response_followups().await?;
                     return Ok(());
                 }
                 if cmd_id == GET_MAIN_MISSION_CUSTOM_VALUE_CS_REQ_CMD_ID {
@@ -954,6 +1036,7 @@ trait_handler! {
     PlayerGetToken;
     PlayerLogin;
     GetMissionStatus;
+    GetQuestData;
     GetBasicInfo;
     GetAvatarData;
     GetPlayerBoardData;
@@ -1076,6 +1159,7 @@ mod tests {
         UpdateServerPrefsScRspCompat, empty_rsp_cmd_id, is_set_client_paused_request,
     };
     use prost::Message;
+    use std::collections::HashMap;
 
     #[test]
     fn quit_battle_request_gets_a_response() {
@@ -1283,6 +1367,61 @@ mod tests {
     }
 
     #[test]
+    fn lineup_avatar_compat_data_contains_the_entire_owned_roster() {
+        fn test_avatar(id: u32) -> common::structs::AvatarJson {
+            common::structs::AvatarJson {
+                avatar_id: id,
+                data: common::structs::avatar::AvatarData {
+                    rank: 0,
+                    skills: HashMap::new(),
+                    skills_by_anchor_type: HashMap::new(),
+                },
+                level: 1,
+                promotion: 0,
+                techniques: Vec::new(),
+                sp_value: None,
+                sp_max: None,
+                enhanced_id: None,
+                unlocked_enhanced_id: None,
+                dressed_skin_id: 0,
+            }
+        }
+
+        let avatars = HashMap::from([(1101, test_avatar(1101)), (1001, test_avatar(1001))]);
+
+        let data = super::lineup_avatar_data(&avatars);
+
+        assert_eq!(
+            data.iter().map(|avatar| avatar.id).collect::<Vec<_>>(),
+            [1001, 1101]
+        );
+    }
+
+    #[test]
+    fn gacha_compat_commands_match_the_client_protocol() {
+        let ceiling_request = super::GetGachaCeilingCsReqCompat::decode(&[0x08, 0x01][..]).unwrap();
+        assert_eq!(ceiling_request.gacha_type, 1);
+        assert_eq!(super::GET_GACHA_CEILING_CS_REQ_COMPAT_CMD_ID, 1960);
+        assert_eq!(super::GET_GACHA_CEILING_SC_RSP_COMPAT_CMD_ID, 1904);
+
+        let ceiling_response = super::GetGachaCeilingScRspCompat {
+            gacha_ceiling: None,
+            gacha_type: ceiling_request.gacha_type,
+            retcode: 0,
+        };
+        let mut payload = Vec::new();
+        ceiling_response.encode(&mut payload).unwrap();
+        assert_eq!(payload, [0x10, 0x01]);
+
+        let do_gacha_request =
+            proto::DoGachaCsReq::decode(&[0x68, 0x01, 0x78, 0xe9, 0x07][..]).unwrap();
+        assert_eq!(do_gacha_request.gacha_num, 1);
+        assert_eq!(do_gacha_request.gacha_id, 1001);
+        assert_eq!(super::DO_GACHA_CS_REQ_COMPAT_CMD_ID, 1916);
+        assert_eq!(super::DO_GACHA_SC_RSP_COMPAT_CMD_ID, 1988);
+    }
+
+    #[test]
     fn main_mission_custom_value_compat_response_preserves_requested_ids() {
         let request = GetMainMissionCustomValueCsReqCompat {
             sub_mission_id_list: vec![1001, 2002],
@@ -1315,10 +1454,12 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![1001, 2002]
         );
-        assert!(decoded
-            .main_mission_list
-            .iter()
-            .all(|mission| mission.status == proto::MissionStatus::MissionFinish as i32));
+        assert!(
+            decoded
+                .main_mission_list
+                .iter()
+                .all(|mission| mission.status == proto::MissionStatus::MissionFinish as i32)
+        );
         assert_eq!(GET_MAIN_MISSION_CUSTOM_VALUE_CS_REQ_CMD_ID, 1294);
         assert_eq!(GET_MAIN_MISSION_CUSTOM_VALUE_SC_RSP_CMD_ID, 1272);
     }
@@ -1415,18 +1556,22 @@ mod tests {
         tutorial.encode(&mut payload).unwrap();
         let tutorial_decoded = GetTutorialScRspCompat::decode(payload.as_slice()).unwrap();
         assert_eq!(tutorial_decoded.tutorial_list.len(), tutorial_ids.len());
-        assert!(tutorial_decoded
-            .tutorial_list
-            .iter()
-            .all(|entry| entry.status == 2));
+        assert!(
+            tutorial_decoded
+                .tutorial_list
+                .iter()
+                .all(|entry| entry.status == 2)
+        );
         payload.clear();
         tutorial_guide.encode(&mut payload).unwrap();
         let guide_decoded = GetTutorialGuideScRspCompat::decode(payload.as_slice()).unwrap();
         assert_eq!(guide_decoded.tutorial_guide_list.len(), guide_ids.len());
-        assert!(guide_decoded
-            .tutorial_guide_list
-            .iter()
-            .all(|entry| entry.status == 2));
+        assert!(
+            guide_decoded
+                .tutorial_guide_list
+                .iter()
+                .all(|entry| entry.status == 2)
+        );
         assert_eq!(GET_TUTORIAL_CS_REQ_CMD_ID, 1608);
         assert_eq!(GET_TUTORIAL_SC_RSP_CMD_ID, 1601);
         assert_eq!(GET_TUTORIAL_GUIDE_CS_REQ_CMD_ID, 1616);

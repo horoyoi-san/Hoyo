@@ -73,7 +73,6 @@ dummy! {
     // GetRogueScoreRewardInfo, // ?3.7.51
     // GetGachaInfo,
     QueryProductInfo,
-    GetQuestData,
     GetQuestRecord,
     // GetFriendListInfo,
     // GetFriendApplyListInfo,

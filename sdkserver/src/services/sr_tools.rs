@@ -1,4 +1,4 @@
-use axum::{http::StatusCode, Json};
+use axum::{Json, http::StatusCode};
 use common::sr_tools::FreesrData;
 use serde::{Deserialize, Serialize};
 use tokio::fs;
@@ -17,9 +17,7 @@ pub struct SrToolDataRsp {
     pub status: u32,
 }
 
-pub async fn sr_tool_save(
-    Json(json): Json<SrToolDataReq>,
-) -> (StatusCode, Json<SrToolDataRsp>) {
+pub async fn sr_tool_save(Json(json): Json<SrToolDataReq>) -> (StatusCode, Json<SrToolDataRsp>) {
     let Some(json) = json.data else {
         // RobinSR sends an empty POST as its connection check before sending
         // the actual data payload from the Sync action.
@@ -59,11 +57,17 @@ pub async fn sr_tool_save(
     };
 
     if let Err(err) = fs::write(&path, json).await {
-        tracing::error!("Failed to write freesr-data.json at {}: {err}", path.display());
+        tracing::error!(
+            "Failed to write freesr-data.json at {}: {err}",
+            path.display()
+        );
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
             Json(SrToolDataRsp {
-                message: format!("failed to write freesr-data.json at {}: {err}", path.display()),
+                message: format!(
+                    "failed to write freesr-data.json at {}: {err}",
+                    path.display()
+                ),
                 status: 500,
             }),
         );

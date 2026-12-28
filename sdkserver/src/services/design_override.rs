@@ -1,6 +1,6 @@
 use axum::extract::Path;
-use axum::http::header::CONTENT_TYPE;
 use axum::http::StatusCode;
+use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Redirect, Response};
 use tokio::fs;
 
@@ -105,7 +105,9 @@ fn safe_component(value: &str) -> bool {
     !value.is_empty()
         && value != "."
         && value != ".."
-        && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
 }
 
 fn safe_relative_path(value: &str) -> bool {
@@ -114,8 +116,8 @@ fn safe_relative_path(value: &str) -> bool {
             !part.is_empty()
                 && part != "."
                 && part != ".."
-                && part.bytes().all(|byte| {
-                    byte.is_ascii_alphanumeric() || b"._-".contains(&byte)
-                })
+                && part
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"._-".contains(&byte))
         })
 }

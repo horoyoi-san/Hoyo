@@ -101,7 +101,10 @@ pub async fn start_sdkserver() -> Result<()> {
         .route(auth::APN_VERIFY_TOKEN_ENDPOINT, post(auth::apn_veriy_token))
         .route(auth::APN_EXCHANGE_ENDPOINT, post(auth::apn_exchange))
         .route(auth::COMBO_GET_CONFIG_ENDPOINT, get(auth::combo_get_config))
-        .route(auth::SHIELD_LOAD_CONFIG_ENDPOINT, get(auth::shield_load_config))
+        .route(
+            auth::SHIELD_LOAD_CONFIG_ENDPOINT,
+            get(auth::shield_load_config),
+        )
         .route(
             auth::COMPARE_PROTOCOL_ENDPOINT,
             get(auth::compare_protocol_version).post(auth::compare_protocol_version),

@@ -134,7 +134,6 @@ pub async fn apn_veriy_token() -> Json<serde_json::Value> {
     }))
 }
 
-
 #[tracing::instrument]
 pub async fn apn_exchange() -> Json<serde_json::Value> {
     // The client calls exchange after the combo-granter login. Return the

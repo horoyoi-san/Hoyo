@@ -386,15 +386,22 @@ pub async fn on_get_bag_cs_req(
     res.material_list = vec![
         Material {
             tid: 101, // Normal Pass
-            num: 67,
+            num: player.gacha_state.regular_passes,
             ..Default::default()
         },
         Material {
             tid: 102, // Special Pass
-            num: 67,
+            num: player.gacha_state.special_passes,
             ..Default::default()
         },
     ];
+    if player.gacha_state.stellar_jade > 0 {
+        res.material_list.push(Material {
+            tid: 1,
+            num: player.gacha_state.stellar_jade,
+            ..Default::default()
+        });
+    }
     res.material_list
         .extend(player_outfit_item_ids().map(|tid| Material {
             tid,

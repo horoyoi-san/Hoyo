@@ -1,5 +1,7 @@
 use super::*;
 
+const AA_PANEL_UNLOCK_QUEST_ID: u32 = 2200506;
+
 fn finished_main_mission_ids(requested_ids: &[u32]) -> Vec<u32> {
     let mut ids = requested_ids.to_vec();
     match common::resources::CONTENT_PACKAGE_MAIN_MISSION_IDS.as_ref() {
@@ -12,6 +14,15 @@ fn finished_main_mission_ids(requested_ids: &[u32]) -> Vec<u32> {
     ids.sort_unstable();
     ids.dedup();
     ids
+}
+
+fn finished_quest_data() -> Vec<Quest> {
+    vec![Quest {
+        id: AA_PANEL_UNLOCK_QUEST_ID,
+        progress: 1,
+        status: QuestStatus::QuestFinish.into(),
+        ..Default::default()
+    }]
 }
 
 pub async fn on_get_mission_status_cs_req(
@@ -33,6 +44,14 @@ pub async fn on_get_mission_status_cs_req(
         .collect();
 }
 
+pub async fn on_get_quest_data_cs_req(
+    _session: &mut PlayerSession,
+    _body: &GetQuestDataCsReq,
+    res: &mut GetQuestDataScRsp,
+) {
+    res.quest_list = finished_quest_data();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -45,5 +64,14 @@ mod tests {
         assert_eq!(ids.iter().filter(|id| **id == 1234).count(), 1);
         assert!(ids.contains(&1054600));
         assert!(ids.contains(&1054800));
+    }
+
+    #[test]
+    fn quest_data_marks_aa_panel_prerequisite_finished() {
+        let quest_list = finished_quest_data();
+
+        assert_eq!(quest_list.len(), 1);
+        assert_eq!(quest_list[0].id, AA_PANEL_UNLOCK_QUEST_ID);
+        assert_eq!(quest_list[0].status, QuestStatus::QuestFinish as i32);
     }
 }

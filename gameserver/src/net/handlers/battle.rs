@@ -6,9 +6,9 @@ use rand::RngExt;
 use common::{
     resources::{
         AA_CHALLENGE_CONFIG, AAStageConfig, AVATAR_CONFIG, CURRENCY_WARS_CATALOG,
-        ENDGAME_CHALLENGE_CONFIG, ENDGAME_STAGE_CONFIG, EndgameNode, EndgameStageConfig,
-        EndgameTierceNode, SceneAnchorInfo, resolve_cocoon_stages, resolve_endgame_node,
-        resolve_endgame_tierce_node,
+        ENDGAME_CHALLENGE_CONFIG, ENDGAME_STAGE_CONFIG, ENDGAME_STORY_GROUP_CONFIG, EndgameNode,
+        EndgameStageConfig, EndgameTierceNode, SceneAnchorInfo, resolve_cocoon_stages,
+        resolve_endgame_node, resolve_endgame_tierce_node,
     },
     structs::{AvatarJson, BattleBuffJson, BattleConfig, BattleType, Monster, Position, Scene},
 };
@@ -30,13 +30,13 @@ fn challenge_lineup(
     avatar_ids: &[u32],
     fallback: &std::collections::BTreeMap<u32, u32>,
 ) -> std::collections::BTreeMap<u32, u32> {
-    let ids = if !avatar_ids.is_empty() {
-        avatar_ids.to_vec()
-    } else if !avatar_lineup.is_empty() {
+    let ids = if !avatar_lineup.is_empty() {
         avatar_lineup
             .iter()
             .map(|avatar| avatar.id)
             .collect::<Vec<_>>()
+    } else if !avatar_ids.is_empty() {
+        avatar_ids.to_vec()
     } else {
         fallback.values().copied().collect()
     };
@@ -66,6 +66,27 @@ fn challenge_tierce_lineups(
             .iter()
             .map(|lineup| challenge_lineup(&lineup.tierce_avatar_id_list, &[], fallback))
             .collect()
+    }
+}
+
+fn save_requested_tierce_lineups(
+    saved: &mut Vec<common::structs::SavedChallengeTierceLineup>,
+    requested: &[LineupTierce],
+) {
+    for (stage_index, lineup) in requested.iter().enumerate() {
+        let saved_lineup = common::structs::SavedChallengeTierceLineup {
+            avatar_ids: lineup
+                .tierce_avatar_id_list
+                .iter()
+                .map(|avatar| avatar.id)
+                .collect(),
+            buff_id: lineup.buff_id,
+        };
+        if let Some(slot) = saved.get_mut(stage_index) {
+            *slot = saved_lineup;
+        } else {
+            saved.push(saved_lineup);
+        }
     }
 }
 
@@ -109,6 +130,7 @@ fn cocoon_battle_config(
     config.challenge_group_id = None;
     config.challenge_node = None;
     config.challenge_second_lineup = None;
+    config.challenge_selected_buffs.clear();
     config.scepters.clear();
     config.custom_battle_lineup = None;
     Some(config)
@@ -153,6 +175,105 @@ async fn load_challenge_scene(
         lineup,
     )
     .await
+}
+
+async fn enter_endgame_challenge_node(
+    session: &mut PlayerSession,
+    challenge_id: u32,
+    node_id: u32,
+) -> Result<(SceneInfo, BTreeMap<u32, u32>)> {
+    let node = resolve_endgame_node(challenge_id, node_id)
+        .ok_or_else(|| anyhow::anyhow!("challenge {challenge_id} node {node_id} is missing"))?;
+    let (lineup, selected_buffs) = {
+        let Some(player) = session.json_data.get() else {
+            anyhow::bail!("player data is not set");
+        };
+        (
+            player
+                .battle_config
+                .challenge_second_lineup
+                .clone()
+                .unwrap_or_else(|| player.lineups.clone()),
+            player.battle_config.challenge_selected_buffs.clone(),
+        )
+    };
+
+    let (mut scene, spawn_position) = load_challenge_scene(session, &node, &lineup).await?;
+    let Some(player) = session.json_data.get_mut() else {
+        anyhow::bail!("player data is not set");
+    };
+    let second_lineup = player
+        .battle_config
+        .challenge_second_lineup
+        .clone()
+        .unwrap_or_else(|| lineup.clone());
+    configure_challenge_battle(player, &node, &lineup, &second_lineup, &selected_buffs);
+    player.lineups = lineup.clone();
+    player.position = spawn_position;
+    player.scene = Scene {
+        entry_id: scene.entry_id,
+        plane_id: scene.plane_id,
+        floor_id: scene.floor_id,
+    };
+    player.save_persistent().await;
+
+    scene.game_mode_type = 4;
+    Ok((scene, lineup))
+}
+
+async fn enter_endgame_tierce_node(
+    session: &mut PlayerSession,
+    challenge_id: u32,
+    stage_index: u32,
+) -> Result<(SceneInfo, BTreeMap<u32, u32>)> {
+    let node = resolve_endgame_tierce_node(challenge_id, stage_index).ok_or_else(|| {
+        anyhow::anyhow!("Tierce challenge {challenge_id} stage {stage_index} is missing")
+    })?;
+    let (saved_lineups, fallback) = {
+        let Some(player) = session.json_data.get() else {
+            anyhow::bail!("player data is not set");
+        };
+        (
+            player.tierce_lineups.get(&challenge_id).cloned(),
+            player.lineups.clone(),
+        )
+    };
+    let tierce_lineups = challenge_tierce_lineups(&[], saved_lineups.as_deref(), &fallback);
+    let lineup = tierce_lineups
+        .get(stage_index as usize)
+        .filter(|lineup| !lineup.is_empty())
+        .cloned()
+        .unwrap_or_else(|| fallback.clone());
+    if lineup.is_empty() {
+        anyhow::bail!("Tierce challenge {challenge_id} has no lineup for stage {stage_index}");
+    }
+    let buff_id = saved_lineups
+        .as_ref()
+        .and_then(|lineups| lineups.get(stage_index as usize))
+        .map(|lineup| lineup.buff_id)
+        .unwrap_or_default();
+    let (mut scene, spawn_position) = load_tierce_challenge_scene(session, &node, &lineup).await?;
+    let Some(player) = session.json_data.get_mut() else {
+        anyhow::bail!("player data is not set");
+    };
+    player.lineups = lineup.clone();
+    player.position = spawn_position;
+    player.scene = Scene {
+        entry_id: scene.entry_id,
+        plane_id: scene.plane_id,
+        floor_id: scene.floor_id,
+    };
+    configure_tierce_battle(
+        &mut player.battle_config,
+        &node,
+        stage_index,
+        &lineup,
+        buff_id,
+    );
+    player.save_persistent().await;
+
+    scene.game_mode_type = 4;
+    Ok((scene, lineup))
 }
 
 async fn load_tierce_challenge_scene(
@@ -390,6 +511,7 @@ fn configure_challenge_battle(
     node: &EndgameNode<'_>,
     lineup: &std::collections::BTreeMap<u32, u32>,
     second_lineup: &std::collections::BTreeMap<u32, u32>,
+    selected_buffs: &[u32],
 ) {
     let battle_type = challenge_mode(node.challenge.id);
     player.battle_config.battle_type = battle_type.clone();
@@ -397,6 +519,11 @@ fn configure_challenge_battle(
     player.battle_config.challenge_group_id = Some(node.challenge.group_id);
     player.battle_config.challenge_node = Some(node.node);
     player.battle_config.challenge_second_lineup = Some(second_lineup.clone());
+    player.battle_config.challenge_selected_buffs = if battle_type == BattleType::PF {
+        selected_buffs.to_vec()
+    } else {
+        Vec::new()
+    };
     player.battle_config.stage_id = node.stage.stage_id;
     player.battle_config.cycle_count = if battle_type == BattleType::PF { 4 } else { 30 };
     player.battle_config.monsters = node
@@ -413,12 +540,64 @@ fn configure_challenge_battle(
                 .collect()
         })
         .collect();
-    player.battle_config.blessings = vec![BattleBuffJson {
-        level: 1,
-        id: node.challenge.maze_buff_id,
-        ..Default::default()
-    }];
+    player.battle_config.blessings = challenge_node_buff_ids(node, selected_buffs)
+        .into_iter()
+        .map(|id| BattleBuffJson {
+            level: 1,
+            id,
+            ..Default::default()
+        })
+        .collect();
     player.battle_config.custom_battle_lineup = Some(lineup.clone());
+}
+
+fn selected_story_buffs(
+    node: &EndgameNode<'_>,
+    stage_info: Option<&ChallengeBuffInfo>,
+) -> Option<Vec<u32>> {
+    if challenge_mode(node.challenge.id) != BattleType::PF {
+        return Some(Vec::new());
+    }
+
+    let selected = match stage_info.and_then(|stage_info| stage_info.kknboacncon.as_ref()) {
+        Some(challenge_buff_info::Kknboacncon::StoryInfo(info)) => [info.buff_one, info.buff_two],
+        Some(_) => return None,
+        None => [0, 0],
+    };
+    let selected = selected
+        .into_iter()
+        .filter(|buff_id| *buff_id != 0)
+        .collect::<Vec<_>>();
+    let choices = &ENDGAME_STORY_GROUP_CONFIG
+        .get(&node.challenge.group_id)?
+        .buff_ids;
+    selected
+        .iter()
+        .all(|buff_id| choices.contains(buff_id))
+        .then_some(selected)
+}
+
+fn challenge_node_buff_ids(node: &EndgameNode<'_>, selected_buffs: &[u32]) -> Vec<u32> {
+    let mut buff_ids = vec![node.challenge.maze_buff_id];
+    if challenge_mode(node.challenge.id) == BattleType::PF {
+        if let Some(group) = ENDGAME_STORY_GROUP_CONFIG.get(&node.challenge.group_id) {
+            for buff_id in &group.sub_maze_buff_ids {
+                if !buff_ids.contains(buff_id) {
+                    buff_ids.push(*buff_id);
+                }
+            }
+        }
+        let selected = node
+            .node
+            .checked_sub(1)
+            .and_then(|index| selected_buffs.get(index as usize))
+            .copied()
+            .unwrap_or_default();
+        if selected != 0 && !buff_ids.contains(&selected) {
+            buff_ids.push(selected);
+        }
+    }
+    buff_ids
 }
 
 fn configure_tierce_battle(
@@ -435,6 +614,7 @@ fn configure_tierce_battle(
         .get(&node.challenge.pre_challenge_maze_id)
         .map(|challenge| challenge.group_id);
     battle_config.challenge_node = Some(stage_index);
+    battle_config.challenge_selected_buffs.clear();
     battle_config.stage_id = node.stage.stage_id;
     battle_config.cycle_count = if battle_type == BattleType::PF { 4 } else { 30 };
     battle_config.monsters = node
@@ -469,6 +649,37 @@ fn challenge_has_next_phase(challenge_id: u32, current_node: u32) -> bool {
         || resolve_endgame_tierce_node(challenge_id, next_node).is_some()
 }
 
+fn next_endgame_challenge_node(challenge_id: u32, current_node: u32) -> Option<u32> {
+    let next_node = current_node.saturating_add(1);
+    (resolve_endgame_tierce_node(challenge_id, next_node).is_some()
+        || resolve_endgame_node(challenge_id, next_node).is_some())
+    .then_some(next_node)
+}
+
+fn challenge_phase_settle_notify(
+    req: &PveBattleResultCsReq,
+    challenge_id: u32,
+    phase: u32,
+) -> ChallengeBossPhaseSettleNotify {
+    let stats = req.stt.as_ref();
+    let phase_score = stats.map(|stats| stats.challenge_score).unwrap_or_default();
+    ChallengeBossPhaseSettleNotify {
+        challenge_id,
+        is_win: req.end_status == BattleEndStatus::BattleEndWin as i32,
+        is_second_half: phase == 2,
+        challenge_score: if phase == 1 { phase_score } else { 0 },
+        score_two: if phase == 2 { phase_score } else { 0 },
+        phase,
+        is_reward: true,
+        page_type: 1,
+        battle_target_list: stats
+            .and_then(|stats| stats.battle_target_info.get(&1))
+            .map(|targets| targets.battle_target_list.clone())
+            .unwrap_or_default(),
+        ..Default::default()
+    }
+}
+
 fn challenge_scene_matches_entry(challenge_id: u32, node_id: u32, entry_id: u32) -> bool {
     resolve_endgame_node(challenge_id, node_id).is_some_and(|node| node.entry_id == entry_id)
         || resolve_endgame_tierce_node(challenge_id, node_id)
@@ -481,6 +692,16 @@ fn peak_event_id(stage: &AAStageConfig) -> Option<u32> {
         .or_else(|| (stage.hard_event_id != 0).then_some(stage.hard_event_id))
 }
 
+fn peak_battle_target_ids(stage: &AAStageConfig, event_id: u32) -> Vec<u32> {
+    if event_id == stage.hard_event_id && stage.hard_target_id != 0 {
+        vec![stage.hard_target_id]
+    } else if event_id == stage.event_id {
+        stage.target_ids.clone()
+    } else {
+        Vec::new()
+    }
+}
+
 fn peak_stage_for_event(event_id: u32) -> Option<(&'static AAStageConfig, bool)> {
     AA_CHALLENGE_CONFIG.values().find_map(|stage| {
         if stage.event_id == event_id {
@@ -491,6 +712,23 @@ fn peak_stage_for_event(event_id: u32) -> Option<(&'static AAStageConfig, bool)>
             None
         }
     })
+}
+
+fn first_peak_group_id(groups: &BTreeSet<u32>) -> u32 {
+    groups.iter().next().copied().unwrap_or_default()
+}
+
+fn peak_boss_buff_allowed(stage: &AAStageConfig, is_hard: bool, buff_id: u32) -> bool {
+    buff_id == 0 || (is_hard && stage.is_boss && stage.boss_buff_ids.contains(&buff_id))
+}
+
+fn selected_peak_boss_buff_id(stage: &AAStageConfig, battle_config: &BattleConfig) -> u32 {
+    battle_config
+        .blessings
+        .iter()
+        .map(|buff| buff.id)
+        .find(|buff_id| stage.boss_buff_ids.contains(buff_id))
+        .unwrap_or_default()
 }
 
 fn peak_battle_config(
@@ -506,15 +744,20 @@ fn peak_battle_config(
         return None;
     }
 
-    let buff_ids = if is_hard && selected_boss_buff_id != 0 {
-        vec![selected_boss_buff_id]
-    } else if is_hard {
+    if !peak_boss_buff_allowed(stage, is_hard, selected_boss_buff_id) {
+        return None;
+    }
+
+    let mut buff_ids = if is_hard {
         stage.hard_buff_ids.clone()
     } else {
         stage.buff_ids.clone()
     };
+    if selected_boss_buff_id != 0 && !buff_ids.contains(&selected_boss_buff_id) {
+        buff_ids.push(selected_boss_buff_id);
+    }
     let mut config = base_config.clone();
-    config.battle_type = BattleType::AS;
+    config.battle_type = BattleType::AA;
     config.stage_id = stage_config.stage_id;
     config.cycle_count = 30;
     config.challenge_id = None;
@@ -547,13 +790,17 @@ fn peak_battle_config(
     Some(config)
 }
 
-fn challenge_cur_info(node: &EndgameNode<'_>) -> CurChallenge {
+fn challenge_cur_info(node: &EndgameNode<'_>, selected_buffs: &[u32]) -> CurChallenge {
     let battle_type = challenge_mode(node.challenge.id);
     let buff_info = match battle_type {
         BattleType::PF => Some(ChallengeCurBuffInfo {
             kknboacncon: Some(challenge_cur_buff_info::Kknboacncon::CurStoryBuffs(
                 ChallengeStoryBuffList {
-                    buff_list: vec![node.challenge.maze_buff_id],
+                    buff_list: selected_buffs
+                        .iter()
+                        .copied()
+                        .filter(|buff_id| *buff_id != 0)
+                        .collect(),
                 },
             )),
         }),
@@ -604,6 +851,7 @@ fn enter_challenge_battle(
     second_lineup: &BTreeMap<u32, u32>,
     spawn_position: Position,
     scene: &SceneInfo,
+    selected_buffs: &[u32],
 ) {
     if player.challenge_origin_scene.is_none() {
         player.challenge_origin_scene = Some(player.scene.clone());
@@ -619,7 +867,7 @@ fn enter_challenge_battle(
         plane_id: scene.plane_id,
         floor_id: scene.floor_id,
     };
-    configure_challenge_battle(player, node, lineup, second_lineup);
+    configure_challenge_battle(player, node, lineup, second_lineup, selected_buffs);
 }
 
 fn challenge_start_lineups(
@@ -631,12 +879,63 @@ fn challenge_start_lineups(
     (first, second)
 }
 
+fn challenge_lineup_switch_notifications(
+    lineup: &BTreeMap<u32, u32>,
+    plane_id: u32,
+) -> (ChallengeLineupNotify, SyncLineupNotify) {
+    challenge_lineup_switch_notifications_for_node(lineup, plane_id, 2)
+}
+
+fn challenge_lineup_switch_notifications_for_node(
+    lineup: &BTreeMap<u32, u32>,
+    plane_id: u32,
+    node: u32,
+) -> (ChallengeLineupNotify, SyncLineupNotify) {
+    let lineup = challenge_lineup_info(lineup, plane_id, node);
+    (
+        ChallengeLineupNotify {
+            extra_lineup_type: lineup.extra_lineup_type,
+        },
+        SyncLineupNotify {
+            lineup: Some(lineup),
+            ..Default::default()
+        },
+    )
+}
+
+fn queue_challenge_lineup_switch(
+    session: &mut PlayerSession,
+    lineup: &BTreeMap<u32, u32>,
+    plane_id: u32,
+) -> Result<()> {
+    let (switch, sync) = challenge_lineup_switch_notifications(lineup, plane_id);
+    session.queue_response_followup(switch)?;
+    session.queue_response_followup(sync)?;
+    Ok(())
+}
+
+fn queue_challenge_lineup_switch_for_node(
+    session: &mut PlayerSession,
+    lineup: &BTreeMap<u32, u32>,
+    plane_id: u32,
+    node: u32,
+) -> Result<()> {
+    let (switch, sync) = challenge_lineup_switch_notifications_for_node(lineup, plane_id, node);
+    session.queue_response_followup(switch)?;
+    session.queue_response_followup(sync)?;
+    Ok(())
+}
+
 pub async fn on_start_challenge_cs_req(
     session: &mut PlayerSession,
     req: &StartChallengeCsReq,
     res: &mut StartChallengeScRsp,
 ) {
     let Some(node) = resolve_endgame_node(req.challenge_id, 1) else {
+        res.retcode = 2801;
+        return;
+    };
+    let Some(selected_buffs) = selected_story_buffs(&node, req.stage_info.as_ref()) else {
         res.retcode = 2801;
         return;
     };
@@ -679,6 +978,7 @@ pub async fn on_start_challenge_cs_req(
             &second_lineup,
             spawn_position,
             &scene,
+            &selected_buffs,
         );
         player.save_persistent().await;
     }
@@ -686,7 +986,7 @@ pub async fn on_start_challenge_cs_req(
     scene.game_mode_type = 4;
     res.retcode = 0;
     res.scene = Some(scene);
-    res.cur_challenge = Some(challenge_cur_info(&node));
+    res.cur_challenge = Some(challenge_cur_info(&node, &selected_buffs));
     res.lineup_list.push(challenge_lineup_info(
         &first_lineup,
         res.scene
@@ -802,6 +1102,15 @@ pub async fn on_start_challenge_tierce_cs_req(
             player.challenge_origin_lineups = Some(player.lineups.clone());
             player.challenge_origin_battle_config = Some(player.battle_config.clone());
         }
+        if !req.lineup_tierce_list.is_empty() {
+            let saved_lineups = player.tierce_lineups.entry(req.challenge_id).or_default();
+            save_requested_tierce_lineups(saved_lineups, &req.lineup_tierce_list);
+            tracing::info!(
+                "Tierce challenge {} saved {} room lineups from start request",
+                req.challenge_id,
+                req.lineup_tierce_list.len()
+            );
+        }
         player.lineups = lineup.clone();
         player.position = spawn_position;
         player.scene = Scene {
@@ -840,7 +1149,11 @@ pub async fn on_start_challenge_tierce_cs_req(
         challenge_id: req.challenge_id,
         stage_index: req.stage_index,
         iihfedlhopi: None,
-        lineup_list: vec![challenge_lineup_info(&lineup, scene.plane_id, 1)],
+        lineup_list: vec![challenge_lineup_info(
+            &lineup,
+            scene.plane_id,
+            req.stage_index.saturating_add(1),
+        )],
     });
 }
 
@@ -920,6 +1233,15 @@ pub async fn on_enter_challenge_next_phase_cs_req(
             return;
         }
 
+        if let Err(error) = queue_challenge_lineup_switch_for_node(
+            session,
+            &lineup,
+            scene.plane_id,
+            next_tierce_stage.saturating_add(1),
+        ) {
+            tracing::error!("Unable to queue tierce challenge lineup update: {error:#}");
+        }
+
         tracing::info!(
             "Tierce challenge {challenge_id} advancing to stage_index={next_tierce_stage}"
         );
@@ -929,47 +1251,21 @@ pub async fn on_enter_challenge_next_phase_cs_req(
         return;
     }
 
-    let Some(player) = session.json_data.get() else {
-        res.retcode = 2806;
-        return;
-    };
-    let Some(node) = resolve_endgame_node(challenge_id, 2) else {
-        res.retcode = 2801;
-        return;
-    };
-    let lineup = player
-        .battle_config
-        .challenge_second_lineup
-        .clone()
-        .unwrap_or_else(|| player.lineups.clone());
-
-    let (mut scene, spawn_position) = match load_challenge_scene(session, &node, &lineup).await {
-        Ok(scene) => scene,
-        Err(error) => {
-            tracing::warn!("Unable to load challenge {challenge_id} node 2: {error:#}");
-            res.retcode = 2801;
-            return;
-        }
-    };
-
-    if let Some(player) = session.json_data.get_mut() {
-        let second_lineup = player
-            .battle_config
-            .challenge_second_lineup
-            .clone()
-            .unwrap_or_else(|| lineup.clone());
-        configure_challenge_battle(player, &node, &lineup, &second_lineup);
-        player.lineups = lineup;
-        player.position = spawn_position;
-        player.scene = Scene {
-            entry_id: scene.entry_id,
-            plane_id: scene.plane_id,
-            floor_id: scene.floor_id,
+    let (scene, lineup) =
+        match enter_endgame_challenge_node(session, challenge_id, next_tierce_stage).await {
+            Ok(next_phase) => next_phase,
+            Err(error) => {
+                tracing::warn!(
+                    "Unable to enter challenge {challenge_id} node {next_tierce_stage}: {error:#}"
+                );
+                res.retcode = 2801;
+                return;
+            }
         };
-        player.save_persistent().await;
+    if let Err(error) = queue_challenge_lineup_switch(session, &lineup, scene.plane_id) {
+        tracing::error!("Unable to queue challenge lineup update: {error:#}");
     }
 
-    scene.game_mode_type = 4;
     res.retcode = 0;
     res.scene = Some(scene);
 }
@@ -1139,7 +1435,7 @@ pub async fn on_scene_enter_stage_cs_req(
             .cloned()
             .unwrap_or_default();
         let lineup = if player.active_peak_id == stage.id
-            && player.battle_config.battle_type == BattleType::AS
+            && player.battle_config.battle_type == BattleType::AA
         {
             player
                 .battle_config
@@ -1151,14 +1447,9 @@ pub async fn on_scene_enter_stage_cs_req(
         };
         let selected_boss_buff_id = if is_hard
             && player.active_peak_id == stage.id
-            && player.battle_config.battle_type == BattleType::AS
+            && player.battle_config.battle_type == BattleType::AA
         {
-            player
-                .battle_config
-                .blessings
-                .first()
-                .map(|buff| buff.id)
-                .unwrap_or_default()
+            selected_peak_boss_buff_id(stage, &player.battle_config)
         } else {
             0
         };
@@ -1171,7 +1462,7 @@ pub async fn on_scene_enter_stage_cs_req(
             selected_boss_buff_id,
         ) else {
             tracing::error!(
-                "Unable to resolve AS battle config for peak_id={} event_id={event_id}",
+                "Unable to resolve AA battle config for peak_id={} event_id={event_id}",
                 stage.id
             );
             res.retcode = Retcode::RetBattleStageNotMatch as u32;
@@ -1181,7 +1472,7 @@ pub async fn on_scene_enter_stage_cs_req(
         player.battle_config = config;
         player.save_persistent().await;
         tracing::info!(
-            "Starting AS scene stage peak_id={} event_id={event_id} stage_id={}",
+            "Starting AA scene stage peak_id={} event_id={event_id} stage_id={}",
             stage.id,
             player.battle_config.stage_id
         );
@@ -1195,7 +1486,7 @@ pub async fn on_scene_enter_stage_cs_req(
         .is_some_and(|player| player.active_peak_id != 0)
     {
         tracing::error!(
-            "Unable to resolve AS scene stage for event_id={}",
+            "Unable to resolve AA scene stage for event_id={}",
             req.event_id
         );
         res.retcode = Retcode::RetBattleStageNotMatch as u32;
@@ -1225,41 +1516,29 @@ fn aa_peak_group(
     let mut boss = None;
 
     for stage in stages {
+        let target_ids = stage.target_ids.clone();
+        let stage_target_count = target_ids.len() as u32;
+        let stage_number = taken_star_rewards.len() as u32;
+        taken_star_rewards.extend((1..=stage_target_count).map(|index| stage_number + index));
+
         if stage.is_boss {
             boss = Some(ChallengePeakBoss {
-                bfbhckejdig: stage
-                    .hard_target_id
-                    .checked_add(0)
-                    .filter(|target| *target != 0)
-                    .map(|_| 1)
-                    .unwrap_or_default(),
-                finished_target_list: vec![stage.hard_target_id],
-                hard_mode: Some(ChallengePeakBossClearance {
-                    has_passed: false,
-                    buff_id: stage.hard_buff_ids.last().copied().unwrap_or_default(),
-                    ..Default::default()
-                }),
+                bfbhckejdig: stage_target_count,
+                finished_target_list: target_ids.clone(),
+                hard_mode: Some(ChallengePeakBossClearance::default()),
                 easy_mode: Some(ChallengePeakBossClearance::default()),
                 hard_mode_has_passed: false,
             });
-            continue;
+        } else {
+            obtained_stars += stage_target_count;
+            count_of_peaks += 1;
         }
 
-        obtained_stars += stage.target_ids.len() as u32;
-        count_of_peaks += 1;
-        let stage_number = taken_star_rewards.len() as u32;
-        taken_star_rewards.extend(
-            stage
-                .target_ids
-                .iter()
-                .enumerate()
-                .map(|(index, _)| stage_number + index as u32 + 1),
-        );
         peaks.push(ChallengePeak {
             peak_id: stage.id,
             peak_avatar_id_list: peak_lineups.get(&stage.id).cloned().unwrap_or_default(),
             has_passed: true,
-            finished_target_list: stage.target_ids.clone(),
+            finished_target_list: target_ids,
             ..Default::default()
         });
     }
@@ -1288,6 +1567,7 @@ pub async fn on_get_challenge_peak_data_cs_req(
         }
     }
     if groups.is_empty() {
+        tracing::error!("Unable to send AA challenge data: no configured peak groups were loaded");
         res.retcode = 2801;
         return;
     }
@@ -1303,7 +1583,7 @@ pub async fn on_get_challenge_peak_data_cs_req(
         .map(|player| player.peak_hard_modes.clone())
         .unwrap_or_default();
     res.retcode = 0;
-    res.current_peak_group_id = groups.iter().next().copied().unwrap_or_default();
+    res.current_peak_group_id = first_peak_group_id(&groups);
     res.challenge_peak_groups = groups
         .into_iter()
         .map(|group_id| {
@@ -1314,6 +1594,41 @@ pub async fn on_get_challenge_peak_data_cs_req(
             )
         })
         .collect();
+    let current_group = res
+        .challenge_peak_groups
+        .iter()
+        .find(|group| group.peak_group_id == res.current_peak_group_id);
+    let current_peaks = current_group
+        .map(|group| {
+            group
+                .peaks
+                .iter()
+                .map(|peak| {
+                    (
+                        peak.peak_id,
+                        peak.has_passed,
+                        peak.finished_target_list.len(),
+                    )
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    tracing::info!(
+        "AA data response current_group={} groups={} peaks={:?} obtained_stars={} count_of_peaks={} boss_stars={}",
+        res.current_peak_group_id,
+        res.challenge_peak_groups.len(),
+        current_peaks,
+        current_group
+            .map(|group| group.obtained_stars)
+            .unwrap_or_default(),
+        current_group
+            .map(|group| group.count_of_peaks)
+            .unwrap_or_default(),
+        current_group
+            .and_then(|group| group.peak_boss.as_ref())
+            .map(|boss| boss.bfbhckejdig)
+            .unwrap_or_default()
+    );
 }
 
 pub async fn on_set_challenge_peak_mob_lineup_avatar_cs_req(
@@ -1400,6 +1715,10 @@ pub async fn on_start_challenge_peak_cs_req(
         res.retcode = 2801;
         return;
     };
+    if !peak_boss_buff_allowed(stage, is_hard, req.boss_buff_id) {
+        res.retcode = 2801;
+        return;
+    }
 
     if session
         .json_data
@@ -1437,7 +1756,7 @@ pub async fn on_start_challenge_peak_cs_req(
         req.boss_buff_id,
     ) else {
         tracing::error!(
-            "Unable to resolve AS battle config for peak_id={} event_id={event_id}",
+            "Unable to resolve AA battle config for peak_id={} event_id={event_id}",
             req.peak_id
         );
         res.retcode = Retcode::RetBattleStageNotMatch as u32;
@@ -1447,7 +1766,7 @@ pub async fn on_start_challenge_peak_cs_req(
     player.battle_config = config;
     player.save_persistent().await;
     tracing::info!(
-        "Selected AS peak_id={} event_id={event_id} stage_id={}",
+        "Selected AA peak_id={} event_id={event_id} stage_id={}",
         req.peak_id,
         player.battle_config.stage_id
     );
@@ -1498,6 +1817,10 @@ pub async fn on_grid_fight_get_data_cs_req(
     _req: &GridFightGetDataCsReq,
     res: &mut GridFightGetDataScRsp,
 ) {
+    tracing::info!(
+        "GridFightGetData request; HOYO_GAME_MODE={:?}",
+        std::env::var("HOYO_GAME_MODE").ok()
+    );
     res.retcode = match CURRENCY_WARS_CATALOG.as_ref() {
         Ok(_) => 0,
         Err(error) => {
@@ -1505,6 +1828,9 @@ pub async fn on_grid_fight_get_data_cs_req(
             2801
         }
     };
+    if res.retcode == 0 {
+        res.lflcdngalme = Some(Cledcmioipf::default());
+    }
     if res.retcode == 0
         && let Some(player) = session.json_data.get()
         && player.currency_wars_active
@@ -1524,6 +1850,12 @@ pub async fn on_grid_fight_start_game_play_cs_req(
     req: &GridFightStartGamePlayCsReq,
     res: &mut GridFightStartGamePlayScRsp,
 ) {
+    tracing::info!(
+        "GridFightStartGamePlay request; division_id={} is_overlock={} mode={:?}",
+        req.division_id,
+        req.is_overlock,
+        std::env::var("HOYO_GAME_MODE").ok()
+    );
     let catalog = match CURRENCY_WARS_CATALOG.as_ref() {
         Ok(catalog) => catalog,
         Err(error) => {
@@ -1532,10 +1864,20 @@ pub async fn on_grid_fight_start_game_play_cs_req(
             return;
         }
     };
+    let division_id = if req.division_id == 0 {
+        catalog
+            .divisions
+            .iter()
+            .find(|division| division.season_id == catalog.active_season_id)
+            .map_or(req.division_id, |division| division.id)
+    } else {
+        req.division_id
+    };
+
     if !catalog
         .divisions
         .iter()
-        .any(|division| division.id == req.division_id)
+        .any(|division| division.id == division_id)
     {
         res.retcode = 2801;
         return;
@@ -1549,7 +1891,7 @@ pub async fn on_grid_fight_start_game_play_cs_req(
         return;
     }
     player.currency_wars_active = true;
-    player.currency_wars_division_id = req.division_id;
+    player.currency_wars_division_id = division_id;
     player.currency_wars_is_overlock = req.is_overlock;
     player.currency_wars_unique_id = player.currency_wars_unique_id.wrapping_add(1).max(1);
     player.save_persistent().await;
@@ -1558,7 +1900,7 @@ pub async fn on_grid_fight_start_game_play_cs_req(
         ljngpckpjlf: player.currency_wars_unique_id,
         mpjplkkjnge: player.currency_wars_unique_id,
         unique_id: player.currency_wars_unique_id,
-        division_id: req.division_id,
+        division_id,
         is_overlock: req.is_overlock,
     };
     res.dhfoflfclah = Some(run);
@@ -1631,38 +1973,107 @@ pub async fn on_pve_battle_result_cs_req(
     res.battle_id = req.battle_id;
     res.stage_id = req.stage_id;
 
-    let Some(player) = session.json_data.get_mut() else {
+    let Some((mode_id, challenge_id, node_id, group_id)) = ({
+        let Some(player) = session.json_data.get_mut() else {
+            return;
+        };
+
+        // Restore after wins, losses, or retreats. Retain the snapshot to allow
+        // another fight with the still-spawned scene entity later.
+        if player.spawned_battle_active {
+            if let Some(original_config) = player.spawned_battle_config.clone() {
+                player.battle_config = original_config;
+            }
+            player.spawned_battle_active = false;
+            tracing::info!("Restored battle config after scene monster encounter");
+        }
+
+        let battle_config = &player.battle_config;
+        match (
+            battle_config.battle_type.endgame_key(),
+            battle_config.challenge_id,
+        ) {
+            (Some(mode_id), Some(challenge_id)) if req.stage_id == battle_config.stage_id => {
+                Some((
+                    mode_id,
+                    challenge_id,
+                    battle_config.challenge_node.unwrap_or(1),
+                    battle_config.challenge_group_id.unwrap_or_default(),
+                ))
+            }
+            _ => None,
+        }
+    }) else {
         return;
     };
 
-    // Restore after wins, losses, or retreats. Retain the snapshot to allow
-    // another fight with the still-spawned scene entity later.
-    if player.spawned_battle_active {
-        if let Some(original_config) = player.spawned_battle_config.clone() {
-            player.battle_config = original_config;
+    let has_next_phase = challenge_has_next_phase(challenge_id, node_id);
+    if has_next_phase {
+        if req.end_status == BattleEndStatus::BattleEndWin as i32
+            || req.end_status == BattleEndStatus::BattleEndLose as i32
+        {
+            if let Some(next_node) = next_endgame_challenge_node(challenge_id, node_id) {
+                let is_tierce = resolve_endgame_tierce_node(challenge_id, next_node).is_some();
+                let next_lineup_type = if is_tierce {
+                    next_node.saturating_add(1)
+                } else {
+                    2
+                };
+                let transition = if is_tierce {
+                    enter_endgame_tierce_node(session, challenge_id, next_node).await
+                } else {
+                    enter_endgame_challenge_node(session, challenge_id, next_node).await
+                };
+                match transition {
+                    Ok((scene, lineup)) => {
+                        if let Err(error) = queue_challenge_lineup_switch_for_node(
+                            session,
+                            &lineup,
+                            scene.plane_id,
+                            next_lineup_type,
+                        ) {
+                            tracing::error!("Unable to queue challenge lineup update: {error:#}");
+                        }
+                        if let Err(error) =
+                            session.queue_response_followup(EnterSceneByServerScNotify {
+                                lineup: Some(challenge_lineup_info(
+                                    &lineup,
+                                    scene.plane_id,
+                                    next_lineup_type,
+                                )),
+                                scene: Some(scene),
+                                ..Default::default()
+                            })
+                        {
+                            tracing::error!(
+                                "Unable to queue automatic challenge scene transition: {error:#}"
+                            );
+                        }
+                        tracing::info!(
+                            "Automatically advancing challenge {challenge_id} from node {node_id} to node {next_node}"
+                        );
+                    }
+                    Err(error) => {
+                        tracing::error!(
+                            "Unable to automatically advance challenge {challenge_id} to node {next_node}: {error:#}"
+                        );
+                    }
+                }
+            } else if let Err(error) = session
+                .queue_response_followup(challenge_phase_settle_notify(req, challenge_id, node_id))
+            {
+                tracing::error!("Unable to queue challenge phase settlement: {error:#}");
+            }
         }
-        player.spawned_battle_active = false;
-        tracing::info!("Restored battle config after scene monster encounter");
+        return;
     }
-
     if req.end_status != BattleEndStatus::BattleEndWin as i32 {
         return;
     }
-    let battle_config = &player.battle_config;
-    let (Some(mode_id), Some(challenge_id)) = (
-        battle_config.battle_type.endgame_key(),
-        battle_config.challenge_id,
-    ) else {
+
+    let Some(player) = session.json_data.get_mut() else {
         return;
     };
-    if req.stage_id != battle_config.stage_id {
-        return;
-    }
-    if challenge_has_next_phase(challenge_id, battle_config.challenge_node.unwrap_or(1)) {
-        return;
-    }
-
-    let group_id = battle_config.challenge_group_id.unwrap_or_default();
     let progress = player
         .challenge_progress
         .entry(mode_id)
@@ -1677,6 +2088,80 @@ pub async fn on_pve_battle_result_cs_req(
     player.save_persistent().await;
 }
 
+fn append_endgame_challenges(
+    res: &mut GetChallengeScRsp,
+    progress_by_mode: &BTreeMap<u32, BTreeMap<u32, common::structs::persistent::ChallengeProgress>>,
+) {
+    let mut challenges = ENDGAME_CHALLENGE_CONFIG.values().collect::<Vec<_>>();
+    challenges.sort_unstable_by_key(|challenge| challenge.id);
+    let legacy_ids = challenges
+        .iter()
+        .map(|challenge| challenge.id)
+        .collect::<BTreeSet<_>>();
+
+    for challenge in challenges {
+        let mode_id = challenge_mode(challenge.id)
+            .endgame_key()
+            .unwrap_or_default();
+        let progress = progress_by_mode
+            .get(&mode_id)
+            .and_then(|records| records.get(&challenge.id));
+        let (score_id, score_two) = if mode_id == 2 {
+            (40_000, 40_000)
+        } else {
+            (0, 0)
+        };
+        res.challenge_list.push(Challenge {
+            challenge_id: challenge.id,
+            star: progress.map(|progress| progress.star).unwrap_or_default(),
+            score_id,
+            score_two,
+            ..Default::default()
+        });
+    }
+
+    // Tierce challenges extend their legacy parent and belong in the same
+    // response even when the parent is not the newest cycle.
+    let mut tierce_challenges = common::resources::ENDGAME_TIERCE_CHALLENGE_CONFIG
+        .values()
+        .filter(|challenge| legacy_ids.contains(&challenge.pre_challenge_maze_id))
+        .collect::<Vec<_>>();
+    tierce_challenges.sort_unstable_by_key(|challenge| challenge.id);
+    for challenge in tierce_challenges {
+        let mode_id = challenge_mode(challenge.id)
+            .endgame_key()
+            .unwrap_or_default();
+        let progress = progress_by_mode
+            .get(&mode_id)
+            .and_then(|records| records.get(&challenge.id));
+        let (score_id, score_two) = if mode_id == 2 {
+            (40_000, 40_000)
+        } else {
+            (0, 0)
+        };
+        res.challenge_list.push(Challenge {
+            challenge_id: challenge.id,
+            star: progress.map(|progress| progress.star).unwrap_or_default(),
+            score_id,
+            score_two,
+            ..Default::default()
+        });
+    }
+
+    let mut challenge_group_ids = ENDGAME_CHALLENGE_CONFIG
+        .values()
+        .map(|challenge| challenge.group_id)
+        .collect::<BTreeSet<_>>();
+    challenge_group_ids.insert(100);
+    res.challenge_group_list = challenge_group_ids
+        .into_iter()
+        .map(|group_id| ChallengeGroup {
+            group_id,
+            ..Default::default()
+        })
+        .collect();
+}
+
 pub async fn on_get_challenge_cs_req(
     session: &mut PlayerSession,
     _req: &GetChallengeCsReq,
@@ -1686,87 +2171,7 @@ pub async fn on_get_challenge_cs_req(
         return;
     };
 
-    // Return only the active cycle's stages. Historical cycles were all being
-    // marked complete, and max_level_list was repeated once per stage; that
-    // malformed response can leave the endgame page showing empty nodes.
-    let mut latest_group_by_mode = BTreeMap::new();
-    for challenge in ENDGAME_CHALLENGE_CONFIG.values() {
-        let mode_id = challenge_mode(challenge.id)
-            .endgame_key()
-            .unwrap_or_default();
-        latest_group_by_mode
-            .entry(mode_id)
-            .and_modify(|group_id: &mut u32| *group_id = (*group_id).max(challenge.group_id))
-            .or_insert(challenge.group_id);
-    }
-
-    let mut active_challenges = ENDGAME_CHALLENGE_CONFIG
-        .values()
-        .filter(|challenge| {
-            let mode_id = challenge_mode(challenge.id)
-                .endgame_key()
-                .unwrap_or_default();
-            latest_group_by_mode.get(&mode_id) == Some(&challenge.group_id)
-        })
-        .collect::<Vec<_>>();
-    active_challenges.sort_unstable_by_key(|challenge| challenge.id);
-
-    // Newer endgame floors are represented by ChallengeMazeTierceConfig and
-    // extend a legacy floor via PreChallengeMazeID. Include only the Tierce
-    // records whose parent belongs to the active cycle for that mode.
-    let active_legacy_ids = active_challenges
-        .iter()
-        .map(|challenge| challenge.id)
-        .collect::<BTreeSet<_>>();
-
-    for challenge in active_challenges {
-        let mode_id = challenge_mode(challenge.id)
-            .endgame_key()
-            .unwrap_or_default();
-        let progress = player
-            .challenge_progress
-            .get(&mode_id)
-            .and_then(|records| records.get(&challenge.id));
-        let (score_id, score_two) = if mode_id == 2 {
-            (40_000, 40_000)
-        } else {
-            (0, 0)
-        };
-        res.challenge_list.push(Challenge {
-            challenge_id: challenge.id,
-            star: progress.map(|progress| progress.star).unwrap_or_default(),
-            score_id,
-            score_two,
-            ..Default::default()
-        });
-    }
-
-    let mut active_tierce_challenges = common::resources::ENDGAME_TIERCE_CHALLENGE_CONFIG
-        .values()
-        .filter(|challenge| active_legacy_ids.contains(&challenge.pre_challenge_maze_id))
-        .collect::<Vec<_>>();
-    active_tierce_challenges.sort_unstable_by_key(|challenge| challenge.id);
-    for challenge in active_tierce_challenges {
-        let mode_id = challenge_mode(challenge.id)
-            .endgame_key()
-            .unwrap_or_default();
-        let progress = player
-            .challenge_progress
-            .get(&mode_id)
-            .and_then(|records| records.get(&challenge.id));
-        let (score_id, score_two) = if mode_id == 2 {
-            (40_000, 40_000)
-        } else {
-            (0, 0)
-        };
-        res.challenge_list.push(Challenge {
-            challenge_id: challenge.id,
-            star: progress.map(|progress| progress.star).unwrap_or_default(),
-            score_id,
-            score_two,
-            ..Default::default()
-        });
-    }
+    append_endgame_challenges(res, &player.challenge_progress);
 
     // Memory of Chaos is gated by the 15 Last Vestiges of Towering Citadel
     // stages. The client derives that gate from these legacy challenge records.
@@ -1782,19 +2187,6 @@ pub async fn on_get_challenge_cs_req(
             });
         }
     }
-
-    let mut challenge_group_ids = latest_group_by_mode
-        .values()
-        .copied()
-        .collect::<BTreeSet<_>>();
-    challenge_group_ids.insert(100);
-    res.challenge_group_list = challenge_group_ids
-        .into_iter()
-        .map(|group_id| ChallengeGroup {
-            group_id,
-            ..Default::default()
-        })
-        .collect();
 
     append_challenge_max_levels(res);
 }
@@ -1839,25 +2231,146 @@ fn append_challenge_max_levels(res: &mut GetChallengeScRsp) {
 #[cfg(test)]
 mod tests {
     use super::{
-        activate_challenge_scene_monster, append_challenge_max_levels, challenge_has_next_phase,
-        challenge_player_spawn_position, challenge_scene_matches_entry, challenge_start_lineups,
-        challenge_tierce_lineups, cocoon_battle_config, empty_cur_battle_info_response,
-        known_endgame_challenges, peak_battle_config, peak_stage_for_event, resolve_endgame_node,
-        resolve_endgame_tierce_node, set_battle_monster_waves,
+        aa_peak_group, activate_challenge_scene_monster, append_challenge_max_levels,
+        append_endgame_challenges, challenge_cur_info, challenge_has_next_phase,
+        challenge_lineup_switch_notifications, challenge_lineup_switch_notifications_for_node,
+        challenge_node_buff_ids, challenge_phase_settle_notify, challenge_player_spawn_position,
+        challenge_scene_matches_entry, challenge_start_lineups, challenge_tierce_lineups,
+        cocoon_battle_config, empty_cur_battle_info_response, first_peak_group_id,
+        known_endgame_challenges, next_endgame_challenge_node, peak_battle_config,
+        peak_battle_target_ids, peak_boss_buff_allowed, peak_stage_for_event, resolve_endgame_node,
+        resolve_endgame_tierce_node, save_requested_tierce_lineups, selected_story_buffs,
+        set_battle_monster_waves,
     };
     use common::resources::{
-        AA_CHALLENGE_CONFIG, ENDGAME_CHALLENGE_CONFIG, ENDGAME_TIERCE_CHALLENGE_CONFIG,
-        MAP_ENTRANCE_CONFIG, load_main_scene_config, resolve_cocoon_stages,
+        AA_CHALLENGE_CONFIG, AAStageConfig, ENDGAME_CHALLENGE_CONFIG, ENDGAME_STORY_GROUP_CONFIG,
+        ENDGAME_TIERCE_CHALLENGE_CONFIG, MAP_ENTRANCE_CONFIG, load_main_scene_config,
+        resolve_cocoon_stages,
     };
     use common::structs::{
         BattleConfig, BattleType, Monster, Position, SavedChallengeTierceLineup,
     };
     use prost::Message;
     use proto::{
-        AvatarLineup, GetChallengeScRsp, SceneBattleInfo, SceneEntityGroupInfo, SceneEntityInfo,
+        AvatarLineup, ChallengeBuffInfo, ChallengePeakBossClearance, ChallengeStoryBuffInfo,
+        GetChallengeScRsp, LineupTierce, SceneBattleInfo, SceneEntityGroupInfo, SceneEntityInfo,
         SceneInfo, SceneNpcMonsterInfo, StartChallengeCsReq, StartChallengeTierceCsReq,
+        challenge_buff_info, challenge_cur_buff_info,
     };
-    use std::collections::{BTreeMap, HashSet};
+    use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+
+    #[derive(Clone, PartialEq, Message)]
+    struct ClientChallengePeakGroup {
+        #[prost(message, optional, tag = "7")]
+        peak_boss: Option<ClientChallengePeakBoss>,
+        #[prost(uint32, tag = "8")]
+        count_of_peaks: u32,
+        #[prost(uint32, tag = "11")]
+        obtained_stars: u32,
+        #[prost(message, repeated, tag = "14")]
+        peaks: Vec<ClientChallengePeak>,
+    }
+
+    #[derive(Clone, PartialEq, Message)]
+    struct ClientChallengePeak {
+        #[prost(uint32, tag = "9")]
+        peak_id: u32,
+        #[prost(bool, tag = "10")]
+        has_passed: bool,
+        #[prost(uint32, repeated, tag = "14")]
+        finished_target_list: Vec<u32>,
+    }
+
+    #[derive(Clone, PartialEq, Message)]
+    struct ClientChallengePeakBoss {
+        #[prost(uint32, repeated, tag = "10")]
+        finished_target_list: Vec<u32>,
+        #[prost(message, optional, tag = "6")]
+        hard_mode: Option<ClientChallengePeakBossClearance>,
+        #[prost(message, optional, tag = "7")]
+        easy_mode: Option<ClientChallengePeakBossClearance>,
+        #[prost(uint32, tag = "11")]
+        boss_star_count: u32,
+    }
+
+    #[derive(Clone, PartialEq, Message)]
+    struct ClientChallengePeakBossClearance {
+        #[prost(uint32, tag = "11")]
+        best_cycle_count: u32,
+    }
+
+    #[test]
+    fn aa_group_encodes_progress_and_boss_modes_with_client_field_tags() {
+        let groups = AA_CHALLENGE_CONFIG
+            .values()
+            .map(|stage| stage.group_id)
+            .filter(|group_id| *group_id != 0)
+            .collect::<BTreeSet<_>>();
+        let group_id = first_peak_group_id(&groups);
+        let stages = AA_CHALLENGE_CONFIG
+            .values()
+            .filter(|stage| stage.group_id == group_id && !stage.is_boss)
+            .collect::<Vec<_>>();
+        let total_stages = AA_CHALLENGE_CONFIG
+            .values()
+            .filter(|stage| stage.group_id == group_id)
+            .count();
+        let boss_stage = AA_CHALLENGE_CONFIG
+            .values()
+            .find(|stage| stage.group_id == group_id && stage.is_boss)
+            .expect("AA group should have a boss stage");
+        let expected_stars = stages
+            .iter()
+            .map(|stage| stage.target_ids.len() as u32)
+            .sum::<u32>();
+        let mut group = aa_peak_group(group_id, false, &BTreeMap::new());
+        let boss = group
+            .peak_boss
+            .as_mut()
+            .expect("AA group should have a boss");
+        boss.hard_mode = Some(ChallengePeakBossClearance {
+            best_cycle_count: 17,
+            ..Default::default()
+        });
+        boss.easy_mode = Some(ChallengePeakBossClearance {
+            best_cycle_count: 23,
+            ..Default::default()
+        });
+
+        let decoded = ClientChallengePeakGroup::decode(group.encode_to_vec().as_slice()).unwrap();
+        assert_eq!(decoded.count_of_peaks, stages.len() as u32);
+        assert_eq!(decoded.obtained_stars, expected_stars);
+        assert_eq!(decoded.peaks.len(), total_stages);
+        let boss_peak = decoded
+            .peaks
+            .iter()
+            .find(|peak| peak.peak_id == boss_stage.id)
+            .expect("boss must be included in the client peak list");
+        assert!(boss_peak.has_passed);
+        assert_eq!(boss_peak.finished_target_list, boss_stage.target_ids);
+        let decoded_boss = decoded
+            .peak_boss
+            .expect("client should receive the boss data");
+        assert_eq!(
+            decoded_boss.boss_star_count,
+            boss_stage.target_ids.len() as u32
+        );
+        assert_eq!(decoded_boss.finished_target_list, boss_stage.target_ids);
+        assert_eq!(
+            decoded_boss
+                .hard_mode
+                .expect("client should receive hard-mode data")
+                .best_cycle_count,
+            17
+        );
+        assert_eq!(
+            decoded_boss
+                .easy_mode
+                .expect("client should receive easy-mode data")
+                .best_cycle_count,
+            23
+        );
+    }
 
     #[test]
     fn decodes_tierce_teams_from_the_client_packet() {
@@ -1886,6 +2399,64 @@ mod tests {
     }
 
     #[test]
+    fn next_challenge_phase_notifies_client_to_use_the_saved_second_team() {
+        let selected_lineup = BTreeMap::from([(0, 1601), (1, 1510), (2, 1409)]);
+        let (switch, sync) = challenge_lineup_switch_notifications(&selected_lineup, 20601);
+        let synced_lineup = sync
+            .lineup
+            .expect("the second challenge lineup should be sent");
+
+        assert_eq!(
+            switch.extra_lineup_type,
+            proto::ExtraLineupType::LineupChallenge2 as i32
+        );
+        assert_eq!(
+            synced_lineup.extra_lineup_type,
+            proto::ExtraLineupType::LineupChallenge2 as i32
+        );
+        assert_eq!(synced_lineup.plane_id, 20601);
+        assert_eq!(
+            synced_lineup
+                .avatar_list
+                .iter()
+                .map(|avatar| (avatar.slot, avatar.id))
+                .collect::<Vec<_>>(),
+            [(0, 1601), (1, 1510), (2, 1409)]
+        );
+    }
+
+    #[test]
+    fn challenge_phase_settlement_carries_score_and_battle_targets() {
+        let target = proto::BattleTarget {
+            id: 90005,
+            progress: 5,
+            total_progress: 10,
+        };
+        let req = proto::PveBattleResultCsReq {
+            end_status: proto::BattleEndStatus::BattleEndWin as i32,
+            stt: Some(proto::BattleStatistics {
+                challenge_score: 6_200,
+                battle_target_info: HashMap::from([(
+                    1,
+                    proto::BattleTargetList {
+                        battle_target_list: vec![target.clone()],
+                    },
+                )]),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+
+        let notify = challenge_phase_settle_notify(&req, 30_011, 1);
+
+        assert_eq!(notify.challenge_id, 30_011);
+        assert_eq!(notify.phase, 1);
+        assert!(notify.is_win);
+        assert_eq!(notify.challenge_score, 6_200);
+        assert_eq!(notify.battle_target_list, [target]);
+    }
+
+    #[test]
     fn tierce_start_reuses_saved_lineups_when_the_request_omits_them() {
         let saved = vec![
             SavedChallengeTierceLineup {
@@ -1907,6 +2478,103 @@ mod tests {
             ]
         );
         assert_eq!(saved[1].buff_id, 502);
+    }
+
+    #[test]
+    fn tierce_start_persists_every_room_lineup_from_the_request() {
+        let requested = vec![
+            LineupTierce {
+                tierce_avatar_id_list: vec![
+                    AvatarLineup {
+                        id: 1601,
+                        ..Default::default()
+                    },
+                    AvatarLineup {
+                        id: 8001,
+                        ..Default::default()
+                    },
+                ],
+                buff_id: 501,
+            },
+            LineupTierce {
+                tierce_avatar_id_list: vec![AvatarLineup {
+                    id: 1602,
+                    ..Default::default()
+                }],
+                buff_id: 502,
+            },
+            LineupTierce {
+                tierce_avatar_id_list: vec![AvatarLineup {
+                    id: 1603,
+                    ..Default::default()
+                }],
+                buff_id: 503,
+            },
+        ];
+        let mut saved = Vec::new();
+
+        save_requested_tierce_lineups(&mut saved, &requested);
+
+        assert_eq!(saved.len(), 3);
+        assert_eq!(saved[0].avatar_ids, [1601, 8001]);
+        assert_eq!(saved[1].avatar_ids, [1602]);
+        assert_eq!(saved[2].avatar_ids, [1603]);
+        assert_eq!(
+            saved
+                .iter()
+                .map(|lineup| lineup.buff_id)
+                .collect::<Vec<_>>(),
+            [501, 502, 503]
+        );
+    }
+
+    #[test]
+    fn tierce_next_stage_syncs_the_saved_room_team() {
+        let saved = vec![
+            SavedChallengeTierceLineup {
+                avatar_ids: vec![1601],
+                buff_id: 501,
+            },
+            SavedChallengeTierceLineup {
+                avatar_ids: vec![1602, 8001],
+                buff_id: 502,
+            },
+            SavedChallengeTierceLineup {
+                avatar_ids: vec![1603],
+                buff_id: 503,
+            },
+        ];
+        let fallback = BTreeMap::from([(0, 1313)]);
+        let lineups = challenge_tierce_lineups(&[], Some(&saved), &fallback);
+        let next_stage_index = 1u32;
+        let next_lineup = lineups
+            .get(next_stage_index as usize)
+            .expect("the next room should have its own saved lineup");
+        let (switch, sync) = challenge_lineup_switch_notifications_for_node(
+            next_lineup,
+            20601,
+            next_stage_index.saturating_add(1),
+        );
+        let synced_lineup = sync
+            .lineup
+            .expect("the client should be told to use the next room lineup");
+
+        assert_eq!(
+            switch.extra_lineup_type,
+            proto::ExtraLineupType::LineupChallenge2 as i32
+        );
+        assert_eq!(
+            synced_lineup.extra_lineup_type,
+            proto::ExtraLineupType::LineupChallenge2 as i32
+        );
+        assert_eq!(
+            synced_lineup
+                .avatar_list
+                .iter()
+                .map(|avatar| (avatar.slot, avatar.id))
+                .collect::<Vec<_>>(),
+            [(0, 1602), (1, 8001)]
+        );
     }
 
     #[test]
@@ -2061,6 +2729,26 @@ mod tests {
         assert!(!challenge_has_next_phase(5813, 2));
         assert!(challenge_has_next_phase(12, 1));
         assert!(!challenge_has_next_phase(12, 2));
+        assert_eq!(next_endgame_challenge_node(12, 1), Some(2));
+        assert_eq!(next_endgame_challenge_node(12, 2), None);
+
+        assert_eq!(
+            resolve_endgame_tierce_node(30245, 0)
+                .expect("AS Tierce first stage should resolve")
+                .stage
+                .stage_id,
+            420624
+        );
+        assert_eq!(
+            resolve_endgame_tierce_node(30245, 1)
+                .expect("AS Tierce next room should resolve")
+                .stage
+                .stage_id,
+            420634
+        );
+        assert_eq!(next_endgame_challenge_node(30245, 0), Some(1));
+        assert_eq!(next_endgame_challenge_node(30245, 1), Some(2));
+        assert_eq!(next_endgame_challenge_node(30245, 2), None);
     }
 
     #[test]
@@ -2073,7 +2761,7 @@ mod tests {
     fn peak_stage_config_replaces_an_unrelated_active_battle() {
         let stage = AA_CHALLENGE_CONFIG
             .get(&101)
-            .expect("AS peak stage 101 should load from game data");
+            .expect("AA peak stage 101 should load from game data");
         let event_id = stage.event_id;
         let (_, is_hard) =
             peak_stage_for_event(event_id).expect("AS event should map to its peak stage");
@@ -2088,7 +2776,7 @@ mod tests {
         )
         .expect("AS stage should resolve to a battle config");
 
-        assert_eq!(config.battle_type, BattleType::AS);
+        assert_eq!(config.battle_type, BattleType::AA);
         assert_eq!(config.challenge_id, None);
         assert_eq!(config.stage_id, event_id);
         assert_eq!(config.custom_battle_lineup, Some(lineup));
@@ -2102,7 +2790,121 @@ mod tests {
     }
 
     #[test]
-    fn selected_challenge_teams_override_avatar_lineup_fallbacks() {
+    fn pure_fiction_selected_buffs_follow_the_group_and_phase_data() {
+        let first_node =
+            resolve_endgame_node(20_284, 1).expect("PF stage 20284 should resolve its first half");
+        let second_node =
+            resolve_endgame_node(20_284, 2).expect("PF stage 20284 should resolve its second half");
+        let request_info = ChallengeBuffInfo {
+            kknboacncon: Some(challenge_buff_info::Kknboacncon::StoryInfo(
+                ChallengeStoryBuffInfo {
+                    buff_one: 3_031_353,
+                    buff_two: 3_031_354,
+                },
+            )),
+        };
+        let selected = selected_story_buffs(&first_node, Some(&request_info))
+            .expect("buff choices from this PF cycle should be accepted");
+        assert_eq!(selected, [3_031_353, 3_031_354]);
+
+        let first_half_buffs = challenge_node_buff_ids(&first_node, &selected);
+        assert!(first_half_buffs.contains(&first_node.challenge.maze_buff_id));
+        assert!(first_half_buffs.contains(&3_031_353));
+        assert!(!first_half_buffs.contains(&3_031_354));
+        for buff_id in &ENDGAME_STORY_GROUP_CONFIG[&first_node.challenge.group_id].sub_maze_buff_ids
+        {
+            assert!(first_half_buffs.contains(buff_id));
+        }
+
+        let second_half_buffs = challenge_node_buff_ids(&second_node, &selected);
+        assert!(second_half_buffs.contains(&3_031_354));
+        assert!(!second_half_buffs.contains(&3_031_353));
+
+        let cur_challenge = challenge_cur_info(&first_node, &selected);
+        assert!(matches!(
+            cur_challenge
+                .stage_info
+                .as_ref()
+                .and_then(|info| info.kknboacncon.as_ref()),
+            Some(challenge_cur_buff_info::Kknboacncon::CurStoryBuffs(info))
+                if info.buff_list == selected
+        ));
+
+        let invalid = ChallengeBuffInfo {
+            kknboacncon: Some(challenge_buff_info::Kknboacncon::StoryInfo(
+                ChallengeStoryBuffInfo {
+                    buff_one: 9_999_999,
+                    buff_two: 0,
+                },
+            )),
+        };
+        assert!(selected_story_buffs(&first_node, Some(&invalid)).is_none());
+    }
+
+    #[test]
+    fn aa_boss_buff_choices_keep_hard_tags_and_reject_unknown_choices() {
+        let stage = AA_CHALLENGE_CONFIG
+            .get(&104)
+            .expect("AA boss config should be loaded");
+        let (normal_stage, is_normal_hard) =
+            peak_stage_for_event(stage.event_id).expect("AA boss normal event should resolve");
+        assert!(!is_normal_hard);
+        assert_eq!(
+            peak_battle_target_ids(normal_stage, stage.event_id),
+            [3003, 3004, 3005]
+        );
+        let event_id = stage.hard_event_id;
+        let (_, is_hard) = peak_stage_for_event(event_id).expect("hard boss event should resolve");
+        assert!(is_hard);
+        let selected_buff = stage.boss_buff_ids[0];
+        let config = peak_battle_config(
+            &BattleConfig::default(),
+            stage,
+            event_id,
+            is_hard,
+            &BTreeMap::from([(0, 1601)]),
+            selected_buff,
+        )
+        .expect("configured AA boss buff should build a battle");
+        let actual_buffs = config
+            .blessings
+            .iter()
+            .map(|buff| buff.id)
+            .collect::<Vec<_>>();
+
+        assert!(
+            stage
+                .hard_buff_ids
+                .iter()
+                .all(|id| actual_buffs.contains(id))
+        );
+        assert!(actual_buffs.contains(&selected_buff));
+        assert!(!peak_boss_buff_allowed(stage, false, selected_buff));
+        assert!(!peak_boss_buff_allowed(stage, true, 9_999_999));
+    }
+
+    #[test]
+    fn peak_battle_targets_follow_the_selected_event() {
+        let stage = AAStageConfig {
+            id: 101,
+            group_id: 21_001,
+            event_id: 30_101,
+            buff_ids: Vec::new(),
+            target_ids: vec![3001, 3002],
+            is_boss: true,
+            hard_event_id: 30_102,
+            hard_buff_ids: Vec::new(),
+            boss_buff_ids: Vec::new(),
+            hard_target_id: 3007,
+        };
+
+        assert_eq!(peak_battle_target_ids(&stage, 30_101), [3001, 3002]);
+        assert_eq!(peak_battle_target_ids(&stage, 30_102), [3007]);
+        assert!(peak_battle_target_ids(&stage, 30_103).is_empty());
+    }
+
+    #[test]
+    fn selected_challenge_avatar_lineups_override_legacy_packed_lineups() {
         let req = StartChallengeCsReq {
             first_lineup: vec![1510, 1409, 1510, 0, 1601, 1602],
             second_lineup: vec![1301, 1302],
@@ -2119,6 +2921,15 @@ mod tests {
         let fallback = BTreeMap::from([(0, 1001)]);
         let (first, second) = challenge_start_lineups(&req, &fallback);
 
+        assert_eq!(first, BTreeMap::from([(0, 8001)]));
+        assert_eq!(second, BTreeMap::from([(0, 8002)]));
+
+        let req = StartChallengeCsReq {
+            first_lineup: vec![1510, 1409, 1601, 1602],
+            second_lineup: vec![1301, 1302],
+            ..Default::default()
+        };
+        let (first, second) = challenge_start_lineups(&req, &fallback);
         assert_eq!(
             first.values().copied().collect::<Vec<_>>(),
             [1510, 1409, 1601, 1602]
@@ -2258,6 +3069,51 @@ mod tests {
     }
 
     #[test]
+    fn get_challenge_includes_every_moc_pf_and_as_cycle() {
+        let mut response = GetChallengeScRsp::default();
+        append_endgame_challenges(&mut response, &BTreeMap::new());
+
+        let challenge_ids = response
+            .challenge_list
+            .iter()
+            .map(|challenge| challenge.challenge_id)
+            .collect::<HashSet<_>>();
+        let group_ids = response
+            .challenge_group_list
+            .iter()
+            .map(|group| group.group_id)
+            .collect::<HashSet<_>>();
+
+        for challenge_id in [1, 20011, 20294, 30011, 30254, 5813] {
+            assert!(
+                challenge_ids.contains(&challenge_id),
+                "challenge {challenge_id} should be included in the response"
+            );
+        }
+        for group_id in [100, 119, 2029, 3001, 3024, 3025] {
+            assert!(
+                group_ids.contains(&group_id),
+                "challenge group {group_id} should be included in the response"
+            );
+        }
+        assert_eq!(
+            challenge_ids.len(),
+            ENDGAME_CHALLENGE_CONFIG.len() + ENDGAME_TIERCE_CHALLENGE_CONFIG.len()
+        );
+    }
+
+    #[test]
+    fn current_peak_group_uses_the_first_configured_group() {
+        let groups = AA_CHALLENGE_CONFIG
+            .values()
+            .map(|stage| stage.group_id)
+            .filter(|group_id| *group_id != 0)
+            .collect::<BTreeSet<_>>();
+
+        assert_eq!(first_peak_group_id(&groups), 1);
+    }
+
+    #[test]
     fn challenge_max_levels_advertise_all_endgame_modes() {
         let mut response = GetChallengeScRsp::default();
         append_challenge_max_levels(&mut response);
@@ -2297,7 +3153,10 @@ pub async fn on_get_cur_challenge_cs_req(
         return;
     };
 
-    res.cur_challenge = Some(challenge_cur_info(&node));
+    res.cur_challenge = Some(challenge_cur_info(
+        &node,
+        &player.battle_config.challenge_selected_buffs,
+    ));
     res.lineup_list.push(challenge_lineup_info(
         &player.lineups,
         player.scene.plane_id,
@@ -2914,6 +3773,26 @@ async fn create_battle_info(
                 }],
             },
         );
+    }
+
+    if player.battle_config.battle_type == BattleType::AA {
+        if let Some(stage) = AA_CHALLENGE_CONFIG.get(&player.active_peak_id) {
+            let targets = peak_battle_target_ids(stage, player.battle_config.stage_id)
+                .into_iter()
+                .map(|id| BattleTarget {
+                    id,
+                    ..Default::default()
+                })
+                .collect::<Vec<_>>();
+            if !targets.is_empty() {
+                battle_info.battle_target_info.insert(
+                    1,
+                    BattleTargetList {
+                        battle_target_list: targets,
+                    },
+                );
+            }
+        }
     }
 
     //  SU

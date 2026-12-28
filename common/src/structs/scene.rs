@@ -14,9 +14,9 @@ pub struct Scene {
 impl Default for Scene {
     fn default() -> Self {
         Self {
-            plane_id: 20411,
-            floor_id: 20411001,
-            entry_id: 2041101,
+            plane_id: 20601,
+            floor_id: 20601001,
+            entry_id: 2060101,
         }
     }
 }
@@ -32,10 +32,10 @@ pub struct Position {
 impl Default for Position {
     fn default() -> Self {
         Position {
-            x: -26968,
-            y: 78953,
-            z: 14457,
-            rot_y: 11858,
+            x: -88,
+            y: -12463,
+            z: -593309,
+            rot_y: 0,
         }
     }
 }

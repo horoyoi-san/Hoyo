@@ -9,10 +9,24 @@ use crate::structs::{
     battle::BattleConfig,
     lightcone::Lightcone,
     outfit::{default_player_outfits, validate_player_outfits},
-    persistent::{Persistent, ScenePropStates},
+    persistent::{GachaState, Persistent, ScenePropStates},
     relic::Relic,
     scene::{Position, Scene},
 };
+
+fn ensure_main_login_location(scene: &mut Scene, position: &mut Position) -> bool {
+    let main_scene = Scene::default();
+    if scene.entry_id == main_scene.entry_id
+        && scene.plane_id == main_scene.plane_id
+        && scene.floor_id == main_scene.floor_id
+    {
+        return false;
+    }
+
+    *scene = main_scene;
+    *position = Position::default();
+    true
+}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct FreesrData {
@@ -78,6 +92,8 @@ pub struct FreesrData {
     pub player_outfits: Vec<u32>,
     #[serde(skip_serializing, skip_deserializing)]
     pub scene_prop_states: ScenePropStates,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub gacha_state: GachaState,
 }
 
 impl FreesrData {
@@ -132,6 +148,11 @@ impl FreesrData {
         freesr_data.lineups = persistent.lineups.clone();
         freesr_data.position = persistent.position.clone();
         freesr_data.scene = persistent.scene.clone();
+        if ensure_main_login_location(&mut freesr_data.scene, &mut freesr_data.position) {
+            tracing::warn!(
+                "Saved scene is not the main map; restoring the main-map login location"
+            );
+        }
         freesr_data.main_character = persistent.main_character;
         freesr_data.march_type = persistent.march_type;
         freesr_data.enable_sw_global = persistent.enable_sw_global;
@@ -154,6 +175,25 @@ impl FreesrData {
             }
         };
         freesr_data.scene_prop_states = persistent.scene_prop_states.clone();
+        freesr_data.gacha_state = persistent.gacha_state.clone();
+        for (&avatar_id, avatar) in &freesr_data.gacha_state.awarded_avatars {
+            if let Some(existing) = freesr_data.avatars.get_mut(&avatar_id) {
+                existing.data.rank = existing.data.rank.max(avatar.data.rank);
+            } else {
+                freesr_data.avatars.insert(avatar_id, avatar.clone());
+            }
+        }
+        for (&internal_uid, lightcone) in &freesr_data.gacha_state.awarded_lightcones {
+            if let Some(existing) = freesr_data
+                .lightcones
+                .iter_mut()
+                .find(|existing| existing.internal_uid == internal_uid)
+            {
+                existing.rank = existing.rank.max(lightcone.rank);
+            } else {
+                freesr_data.lightcones.push(lightcone.clone());
+            }
+        }
         for (&avatar_id, &skin_id) in &persistent.dressed_skins {
             if !AVATAR_SKINS.contains(&(skin_id, avatar_id)) {
                 tracing::warn!(
@@ -393,11 +433,80 @@ impl FreesrData {
                 .collect(),
             player_outfits: self.player_outfits.clone(),
             scene_prop_states: self.scene_prop_states.clone(),
+            gacha_state: self.gacha_state.clone(),
             // game_language: self.game_language,
             // voice_language: self.voice_langauge,
         })?;
         tokio::fs::write("persistent", data).await?;
         tracing::info!("persistent saved");
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_non_main_scene_starts_at_the_main_map() {
+        let mut scene = Scene {
+            plane_id: 20322,
+            floor_id: 20322001,
+            entry_id: 2032202,
+        };
+        let mut position = Position {
+            x: 670,
+            y: -12475,
+            z: -596658,
+            rot_y: 358223,
+        };
+
+        assert!(ensure_main_login_location(&mut scene, &mut position));
+        assert_eq!(scene.entry_id, 2060101);
+        assert_eq!(scene.plane_id, 20601);
+        assert_eq!(scene.floor_id, 20601001);
+        assert_eq!(position.x, -88);
+        assert_eq!(position.y, -12463);
+        assert_eq!(position.z, -593309);
+        assert_eq!(position.rot_y, 0);
+    }
+
+    #[test]
+    fn main_map_login_location_preserves_the_saved_position() {
+        let mut scene = Scene {
+            plane_id: 20601,
+            floor_id: 20601001,
+            entry_id: 2060101,
+        };
+        let mut position = Position {
+            x: 1,
+            y: 2,
+            z: 3,
+            rot_y: 4,
+        };
+
+        assert!(!ensure_main_login_location(&mut scene, &mut position));
+        assert_eq!(scene.entry_id, 2060101);
+        assert_eq!(position.x, 1);
+    }
+
+    #[test]
+    fn scene_with_main_entry_but_inconsistent_plane_resets_to_main_map() {
+        let mut scene = Scene {
+            plane_id: 20322,
+            floor_id: 20322001,
+            entry_id: 2060101,
+        };
+        let mut position = Position {
+            x: 1,
+            y: 2,
+            z: 3,
+            rot_y: 4,
+        };
+
+        assert!(ensure_main_login_location(&mut scene, &mut position));
+        assert_eq!(scene.plane_id, 20601);
+        assert_eq!(scene.floor_id, 20601001);
+        assert_eq!(position.x, -88);
     }
 }

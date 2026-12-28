@@ -3,13 +3,40 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    avatar::MultiPathAvatar,
+    avatar::{AvatarJson, MultiPathAvatar},
     battle::BattleConfig,
+    lightcone::Lightcone,
     outfit::{DEFAULT_PLAYER_OUTFITS, default_player_outfits},
     scene::{Position, Scene},
 };
 
 pub type ScenePropStates = BTreeMap<u32, BTreeMap<u32, BTreeMap<u32, u32>>>;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GachaState {
+    pub regular_passes: u32,
+    pub special_passes: u32,
+    pub stellar_jade: u32,
+    pub standard_five_star_pity: u32,
+    pub standard_four_star_pity: u32,
+    pub awarded_avatars: BTreeMap<u32, AvatarJson>,
+    pub awarded_lightcones: BTreeMap<u32, Lightcone>,
+}
+
+impl Default for GachaState {
+    fn default() -> Self {
+        Self {
+            regular_passes: 67,
+            special_passes: 67,
+            stellar_jade: 0,
+            standard_five_star_pity: 0,
+            standard_four_star_pity: 0,
+            awarded_avatars: BTreeMap::new(),
+            awarded_lightcones: BTreeMap::new(),
+        }
+    }
+}
 
 // #[derive(Serialize, Deserialize, Clone, Debug, Copy, PartialEq, Eq, Default)]
 // #[repr(u32)]
@@ -91,6 +118,8 @@ pub struct Persistent {
     pub player_outfits: Vec<u32>,
     #[serde(default)]
     pub scene_prop_states: ScenePropStates,
+    #[serde(default)]
+    pub gacha_state: GachaState,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -177,6 +206,7 @@ impl Default for Persistent {
             dressed_skins: BTreeMap::new(),
             player_outfits: DEFAULT_PLAYER_OUTFITS.to_vec(),
             scene_prop_states: BTreeMap::new(),
+            gacha_state: GachaState::default(),
         }
     }
 }
@@ -278,5 +308,17 @@ mod tests {
             .remove("scene_prop_states");
         let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
         assert!(loaded.scene_prop_states.is_empty());
+    }
+
+    #[test]
+    fn legacy_persistent_state_gets_default_gacha_inventory() {
+        let mut saved = serde_json::to_value(Persistent::default()).unwrap();
+        saved.as_object_mut().unwrap().remove("gacha_state");
+
+        let loaded: Persistent = serde_json::from_value(saved).unwrap();
+
+        assert_eq!(loaded.gacha_state.regular_passes, 67);
+        assert_eq!(loaded.gacha_state.special_passes, 67);
+        assert_eq!(loaded.gacha_state.stellar_jade, 0);
     }
 }

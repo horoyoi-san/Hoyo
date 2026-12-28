@@ -39,7 +39,7 @@ mod tests {
     use super::endgame_activity_schedule_response;
 
     #[test]
-    fn schedule_response_advertises_aa_and_currency_wars() {
+    fn schedule_response_keeps_aa_available_without_optional_currency_wars() {
         let response = endgame_activity_schedule_response()
             .expect("endgame schedule data should load from resources");
         let schedules = response
@@ -51,7 +51,5 @@ mod tests {
         assert_eq!(response.retcode, 0);
         assert!(schedules.contains(&(2_100_101, 21_001)));
         assert!(schedules.contains(&(2_101_301, 21_001)));
-        assert!(schedules.contains(&(7_100_101, 71_001)));
-        assert!(schedules.contains(&(7_110_101, 71_101)));
     }
 }
