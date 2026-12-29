@@ -48,7 +48,7 @@ pub export fn DllMain(
 
 fn hookIsLoadMhyBase(syscall: *nt.Syscall) !void {
     game_assembly = try .load(syscall);
-    GameAssembly.loadExternalOffsets();
+    GameAssembly.loadExternalOffsets(game_assembly);
     try nt.unhookNtdll(syscall);
     _ = try Interception.replace(syscall, game_assembly.add(.IsLoadMHYBase), isLoadMhyBaseReplacement);
 }
@@ -88,19 +88,16 @@ fn initPatches(syscall: *nt.Syscall) !void {
         game_assembly.add(.@"MiHoYo.SDK.DeviceFPManager::GetDeviceFP"),
         getDeviceFpReplacement,
     );
-    for (game_assembly.addMany(.sdk_rsa_keys)) |rsa_key|
-        @as(**const String, @ptrFromInt(rsa_key)).* = .allocZ(game_assembly, sdk_public_key);
+    for (game_assembly.group(.sdk_rsa_keys)) |rsa_key|
+        @as(**const String, @ptrFromInt(game_assembly.address(rsa_key))).* = .allocZ(game_assembly, sdk_public_key);
     reloadCryptoCustom();
     ensureRsaKey();
 
-    for (game_assembly.addMany(.dither_alpha_strings)) |dither_alpha_string|
-        @as(**String, @ptrFromInt(dither_alpha_string)).* = .allocZ(game_assembly, "InvalidProperty");
+    for (game_assembly.group(.dither_alpha_strings)) |dither_alpha_string|
+        @as(**String, @ptrFromInt(game_assembly.address(dither_alpha_string))).* = .allocZ(game_assembly, "InvalidProperty");
 
-    try nt.writeExecutable(
-        syscall,
-        game_assembly.add(.@"MoleMole.UIMainCityMiniMenuWidgetController::RefreshGachaTimeIcon"),
-        &.{0xC3},
-    );
+    if (game_assembly.addIfConfigured(.@"MoleMole.UIMainCityMiniMenuWidgetController::RefreshGachaTimeIcon")) |address|
+        try nt.writeExecutable(syscall, address, &.{0xC3});
 
     startWatcherThread();
 }
@@ -230,9 +227,9 @@ fn reloadCryptoCustom() void {
 
     if (crypto_custom_buf) |custom| {
         const custom_z: [*:0]const u8 = @ptrCast(custom.ptr);
-        @as(**const String, @ptrFromInt(game_assembly.add(.crypto_str))).* = .allocZ(game_assembly, custom_z);
+        @as(**const String, @ptrFromInt(game_assembly.cryptoStr())).* = .allocZ(game_assembly, custom_z);
     } else {
-        @as(**const String, @ptrFromInt(game_assembly.add(.crypto_str))).* = .allocZ(game_assembly, default_crypto_custom);
+        @as(**const String, @ptrFromInt(game_assembly.cryptoStr())).* = .allocZ(game_assembly, default_crypto_custom);
     }
 }
 

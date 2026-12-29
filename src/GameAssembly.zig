@@ -2,6 +2,7 @@ const GameAssembly = @This();
 const std = @import("std");
 
 const nt = @import("nt.zig");
+const die = @import("common.zig").die;
 
 handle: std.os.windows.PVOID,
 
@@ -22,13 +23,28 @@ pub fn load(syscall: *nt.Syscall) LoadError!GameAssembly {
     };
 }
 
+const CryptoStr = union(enum) {
+    prod: usize,
+    beta: usize,
+};
+
+const OffsetsFile = struct {
+    timestamp: u32,
+    general: Offsets,
+};
+
+const Version = struct {
+    version: []const u8,
+    offsets: OffsetsFile,
+};
+
 const Offsets = struct {
     IsLoadMHYBase: usize,
     @"System.Runtime.InteropServices.Marshal::PtrToStringAnsi": usize,
     @"Foundation.Assets::SetLoginSettingByJson": usize,
     @"MiHoYo.SDK.SDKDelegate.LoadFileDelegate::Invoke": usize,
     sdk_rsa_keys: []const usize,
-    crypto_str: usize,
+    crypto_str: CryptoStr,
     @"MiHoYo.SDK.DeviceFPManager::GetDeviceFP": usize,
     static_table: usize,
     @"System.Security.Cryptography.RSA::Create": usize,
@@ -40,12 +56,12 @@ const Offsets = struct {
     pub const Tag = std.meta.FieldEnum(Offsets);
 };
 
-const offsets: Offsets = @import("offsets.zon");
-var active_offsets: Offsets = offsets;
+const versions: []const Version = @import("versions");
+var active_offsets: Offsets = undefined; // populated by `loadExternalOffsets`
 
 var offsets_buf: [4096]u8 = undefined;
-var runtime_sdk_rsa_keys: [offsets.sdk_rsa_keys.len]usize = offsets.sdk_rsa_keys[0..offsets.sdk_rsa_keys.len].*;
-var runtime_dither_alpha_strings: [offsets.dither_alpha_strings.len]usize = offsets.dither_alpha_strings[0..offsets.dither_alpha_strings.len].*;
+var runtime_sdk_rsa_keys: [8]usize = undefined;
+var runtime_dither_alpha_strings: [8]usize = undefined;
 
 pub inline fn add(g: GameAssembly, offset: Offsets.Tag) usize {
     return @intFromPtr(g.handle) + @field(active_offsets, @tagName(offset));
@@ -57,18 +73,27 @@ pub inline fn addIfConfigured(g: GameAssembly, offset: Offsets.Tag) ?usize {
     return @intFromPtr(g.handle) + relative;
 }
 
-pub inline fn addMany(
-    g: GameAssembly,
-    tag: Offsets.Tag,
-) [@field(offsets, @tagName(tag)).len]usize {
-    const default_group = @field(offsets, @tagName(tag));
-    const group = @field(active_offsets, @tagName(tag));
-    var addresses: [default_group.len]usize = undefined;
+pub fn cryptoStr(g: GameAssembly) usize {
+    const relative = switch (active_offsets.crypto_str) {
+        .prod, .beta => |value| value,
+    };
+    return @intFromPtr(g.handle) + relative;
+}
 
-    for (group[0..addresses.len], &addresses) |offset_value, *address|
-        address.* = @intFromPtr(g.handle) + offset_value;
+/// TimeDateStamp จาก PE header ของ GameAssembly.dll
+fn peTimestamp(g: GameAssembly) u32 {
+    const base = @intFromPtr(g.handle);
+    const pe_header_offset: *const u32 = @ptrFromInt(base + 0x3C);
+    const timestamp: *const u32 = @ptrFromInt(base + pe_header_offset.* + 8);
+    return timestamp.*;
+}
 
-    return addresses;
+pub inline fn group(_: GameAssembly, comptime tag: Offsets.Tag) []const usize {
+    return @field(active_offsets, @tagName(tag));
+}
+
+pub fn address(g: GameAssembly, relative: usize) usize {
+    return @intFromPtr(g.handle) + relative;
 }
 
 pub const String = opaque {
@@ -97,12 +122,36 @@ pub fn setServerPublicKey(g: GameAssembly, rsa: *anyopaque) void {
         active_offsets.@"Foundation.RSAUtil::PublicRsaKey")).* = rsa;
 }
 
-pub fn loadExternalOffsets() void {
-    active_offsets = offsets;
+pub fn loadExternalOffsets(g: GameAssembly) void {
+    const game_timestamp = g.peTimestamp();
 
+    var supported = false;
+    active_offsets = std.mem.zeroInit(Offsets, .{
+        .sdk_rsa_keys = @as([]const usize, &.{}),
+        .crypto_str = CryptoStr{ .beta = 0 },
+        .dither_alpha_strings = @as([]const usize, &.{}),
+    });
+
+    // 1. แบบ offsets/<version>.zon ที่ฝังตอนบิลด์
+    for (versions) |*entry| {
+        if (entry.offsets.timestamp != game_timestamp) continue;
+        active_offsets = entry.offsets.general;
+        supported = true;
+        break;
+    }
+
+    // 2. แบบ offsets.zon ข้างเกม ใช้ทับค่าที่ฝังไว้
+    if (applyOffsetsFile(game_timestamp, supported)) return;
+    if (supported) return;
+
+    die("Unsupported version (timestamp: 0x{X})", .{game_timestamp});
+}
+
+/// คืนค่า true เมื่อใช้ offsets.zon ข้างนอกที่ตรงกับเวอร์ชั่นเกมแล้ว
+fn applyOffsetsFile(game_timestamp: u32, has_base: bool) bool {
     const handle = openFileWin32(&[_][*:0]const u8{ "offsets.zon", "Offsets.zon" }) orelse {
-        createDefaultFile("offsets.zon", @embedFile("offsets.zon"));
-        return;
+        createDefaultFile("offsets.zon", @embedFile("default_offsets.zon"));
+        return false;
     };
     defer _ = win.CloseHandle(handle);
 
@@ -114,34 +163,53 @@ pub fn loadExternalOffsets() void {
         &bytes_read,
         null,
     );
-    if (ok == 0 or bytes_read == 0) return;
+    if (ok == 0 or bytes_read == 0) return false;
 
-    applyExternalOffsets(offsets_buf[0..@intCast(bytes_read)]);
+    const source = offsets_buf[0..@intCast(bytes_read)];
+    // ไฟล์ของเวอร์ชั่นอื่น (หรือแบบเก่าที่ไม่มี timestamp) จะไม่ถูกใช้
+    const external_timestamp = parseScalar(source, "timestamp") orelse return false;
+    if (external_timestamp != game_timestamp) return false;
+
+    // เวอร์ชั่นที่ไม่ได้ฝังไว้ ต้องกรอกค่าครบทุกตัว
+    const complete = applyExternalOffsets(source);
+    return complete or has_base;
 }
 
-fn applyExternalOffsets(source: []const u8) void {
+/// คืนค่า true เมื่ออ่านค่าที่จำเป็นได้ครบ
+fn applyExternalOffsets(source: []const u8) bool {
+    var complete = true;
     const info = @typeInfo(Offsets).@"struct";
     inline for (info.field_names, info.field_types) |field_name, field_type| {
+        const optional = comptime std.mem.eql(u8, field_name, "MoleMole.UIMainCityMiniMenuWidgetController::RefreshGachaTimeIcon");
+        var found = false;
         switch (field_type) {
             usize => {
                 if (parseScalar(source, field_name)) |value| {
                     @field(active_offsets, field_name) = value;
+                    found = true;
                 }
             },
             []const usize => {
-                if (std.mem.eql(u8, field_name, "sdk_rsa_keys")) {
-                    if (parseArray(source, field_name, &runtime_sdk_rsa_keys)) {
-                        active_offsets.sdk_rsa_keys = &runtime_sdk_rsa_keys;
-                    }
-                } else if (std.mem.eql(u8, field_name, "dither_alpha_strings")) {
-                    if (parseArray(source, field_name, &runtime_dither_alpha_strings)) {
-                        active_offsets.dither_alpha_strings = &runtime_dither_alpha_strings;
-                    }
+                const buffer = if (comptime std.mem.eql(u8, field_name, "sdk_rsa_keys"))
+                    &runtime_sdk_rsa_keys
+                else
+                    &runtime_dither_alpha_strings;
+                if (parseArray(source, field_name, buffer)) |values| {
+                    @field(active_offsets, field_name) = values;
+                    found = true;
+                }
+            },
+            CryptoStr => {
+                if (parseCryptoStr(source, field_name)) |value| {
+                    @field(active_offsets, field_name) = value;
+                    found = true;
                 }
             },
             else => {},
         }
+        if (!found and !optional) complete = false;
     }
+    return complete;
 }
 
 fn parseScalar(source: []const u8, comptime name: []const u8) ?usize {
@@ -150,23 +218,38 @@ fn parseScalar(source: []const u8, comptime name: []const u8) ?usize {
     return parseNumber(token) catch null;
 }
 
-fn parseArray(source: []const u8, comptime name: []const u8, output: []usize) bool {
-    const value_start = fieldValueStart(source, name) orelse return false;
-    const open_rel = std.mem.indexOfScalar(u8, source[value_start..], '{') orelse return false;
+fn parseCryptoStr(source: []const u8, comptime name: []const u8) ?CryptoStr {
+    const value_start = fieldValueStart(source, name) orelse return null;
+    const rest = source[value_start..];
+    const close = std.mem.indexOfScalar(u8, rest, '}') orelse return null;
+    const body = rest[0..close];
+    const eq = std.mem.indexOfScalar(u8, body, '=') orelse return null;
+    const token = numberToken(body[eq + 1 ..]) orelse return null;
+    const value = parseNumber(token) catch return null;
+
+    if (std.mem.indexOf(u8, body[0..eq], ".prod") != null) return .{ .prod = value };
+    if (std.mem.indexOf(u8, body[0..eq], ".beta") != null) return .{ .beta = value };
+    return null;
+}
+
+fn parseArray(source: []const u8, comptime name: []const u8, output: []usize) ?[]const usize {
+    const value_start = fieldValueStart(source, name) orelse return null;
+    const open_rel = std.mem.indexOfScalar(u8, source[value_start..], '{') orelse return null;
     const open = value_start + open_rel + 1;
-    const close_rel = std.mem.indexOfScalar(u8, source[open..], '}') orelse return false;
+    const close_rel = std.mem.indexOfScalar(u8, source[open..], '}') orelse return null;
     const body = source[open .. open + close_rel];
 
     var index: usize = 0;
     var cursor: usize = 0;
-    while (index < output.len and cursor < body.len) {
+    while (cursor < body.len) {
         const token = numberToken(body[cursor..]) orelse break;
-        output[index] = parseNumber(token) catch return false;
+        if (index == output.len) return null;
+        output[index] = parseNumber(token) catch return null;
         index += 1;
         cursor += (@intFromPtr(token.ptr) - @intFromPtr(body[cursor..].ptr)) + token.len;
     }
 
-    return index == output.len;
+    return if (index == 0) null else output[0..index];
 }
 
 fn fieldValueStart(source: []const u8, comptime name: []const u8) ?usize {
