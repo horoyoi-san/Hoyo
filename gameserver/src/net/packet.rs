@@ -1074,6 +1074,7 @@ trait_handler! {
     PlayerGetToken;
     PlayerLogin;
     GetMissionStatus;
+    GetMissionData;
     GetQuestData;
     GetBasicInfo;
     GetAvatarData;

@@ -490,6 +490,120 @@ fn load_content_package_main_mission_ids() -> anyhow::Result<Vec<u32>> {
 pub static CONTENT_PACKAGE_MAIN_MISSION_IDS: LazyLock<anyhow::Result<Vec<u32>>> =
     LazyLock::new(load_content_package_main_mission_ids);
 
+/// Collects the main missions named by `[RealFinishMainMission:X]` terms.
+fn unlock_expression_main_missions(expression: &str) -> impl Iterator<Item = u32> + '_ {
+    expression
+        .split('[')
+        .filter_map(|term| term.split_once(']').map(|(term, _)| term))
+        .filter_map(|term| term.split_once(':'))
+        .filter(|(kind, _)| matches!(*kind, "RealFinishMainMission" | "FinishMainMission"))
+        .filter_map(|(_, id)| id.parse().ok())
+}
+
+/// Main missions the client requires before it shows a map, opens a system or
+/// opens an endgame mode (Pure Fiction, Apocalyptic Shadow, Anomaly Arbitration).
+fn load_unlock_main_mission_ids() -> anyhow::Result<Vec<u32>> {
+    let data_root = main_game_data_dir()?;
+    let table =
+        |name: &str| read_main_json::<Vec<Value>>(&data_root, &Path::new("ExcelOutput").join(name));
+    let mut ids = BTreeSet::new();
+
+    for name in [
+        "NavMapSubTab.json",
+        "MazeFloorUnlock.json",
+        "MapEntranceUnlock.json",
+    ] {
+        for row in table(name)? {
+            if let Some(expression) = row.get("UnlockConditionExpression").and_then(Value::as_str) {
+                ids.extend(unlock_expression_main_missions(expression));
+            }
+        }
+    }
+    for name in [
+        "ChallengeGroupConfig.json",
+        "ChallengeStoryGroupConfig.json",
+        "ChallengeBossGroupConfig.json",
+    ] {
+        ids.extend(
+            table(name)?
+                .iter()
+                .filter_map(|row| row.get("PreMissionID")?.as_u64())
+                .filter_map(|id| u32::try_from(id).ok()),
+        );
+    }
+    for (name, columns) in [
+        ("FuncUnlockData.json", &["Conditions"][..]),
+        (
+            "ChallengeGeneralConfig.json",
+            &["PreConditions", "GuideConditions"][..],
+        ),
+        (
+            "ActivityPanelCondition.json",
+            &["PreConditions", "GuideConditions"][..],
+        ),
+    ] {
+        for row in table(name)? {
+            ids.extend(
+                columns
+                    .iter()
+                    .filter_map(|column| row.get(*column)?.as_array())
+                    .flatten()
+                    .filter(|condition| {
+                        condition.get("Type").and_then(Value::as_str) == Some("FinishMainMission")
+                    })
+                    .filter_map(|condition| condition.get("Param")?.as_str()?.parse::<u32>().ok()),
+            );
+        }
+    }
+
+    // The client looks every reported mission up, so drop IDs it does not have.
+    let known = table("MainMission.json")?
+        .iter()
+        .filter_map(|row| row.get("MainMissionID")?.as_u64())
+        .filter_map(|id| u32::try_from(id).ok())
+        .collect::<HashSet<_>>();
+    ids.retain(|id| known.contains(id));
+    if ids.is_empty() {
+        anyhow::bail!("Unlock tables contain no main mission IDs");
+    }
+    Ok(ids.into_iter().collect())
+}
+
+pub static UNLOCK_MAIN_MISSION_IDS: LazyLock<anyhow::Result<Vec<u32>>> =
+    LazyLock::new(load_unlock_main_mission_ids);
+
+/// Scheduled challenge groups by mode (`Memory`, `Story`, `Boss`).
+fn load_scheduled_challenge_groups() -> anyhow::Result<BTreeMap<String, Vec<u32>>> {
+    #[derive(Deserialize)]
+    struct Row {
+        #[serde(rename = "GroupID")]
+        group_id: u32,
+        #[serde(rename = "ChallengeGroupType", default)]
+        mode: String,
+        #[serde(rename = "ScheduleDataID", default)]
+        schedule_id: u32,
+    }
+
+    let data_root = main_game_data_dir()?;
+    let mut modes = BTreeMap::<String, Vec<u32>>::new();
+    for name in [
+        "ChallengeGroupConfig.json",
+        "ChallengeStoryGroupConfig.json",
+        "ChallengeBossGroupConfig.json",
+    ] {
+        let rows: Vec<Row> = read_main_json(&data_root, &Path::new("ExcelOutput").join(name))?;
+        for row in rows {
+            if row.schedule_id != 0 && !row.mode.is_empty() {
+                modes.entry(row.mode).or_default().push(row.group_id);
+            }
+        }
+    }
+    Ok(modes)
+}
+
+pub static SCHEDULED_CHALLENGE_GROUPS: LazyLock<anyhow::Result<BTreeMap<String, Vec<u32>>>> =
+    LazyLock::new(load_scheduled_challenge_groups);
+
 #[derive(Deserialize, Copy, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[repr(u32)]
@@ -2642,6 +2756,20 @@ mod tests {
         assert!(ids.windows(2).all(|pair| pair[0] < pair[1]));
         assert!(ids.contains(&1054600));
         assert!(ids.contains(&1054800));
+    }
+
+    #[test]
+    fn unlock_missions_cover_endgame_modes_and_map_gates() {
+        let ids = super::UNLOCK_MAIN_MISSION_IDS
+            .as_ref()
+            .expect("unlock missions should load from main game data");
+
+        // PreMissionID of Memory of Chaos, then of Pure Fiction and Apocalyptic Shadow.
+        assert!(ids.contains(&4_010_134));
+        assert!(ids.contains(&4_020_103));
+        // NavMapSubTab: [RealFinishMainMission:1000501]|[RealFinishSubMission:100050102]
+        assert!(ids.contains(&1_000_501));
+        assert!(!ids.contains(&100_050_102));
     }
 
     #[test]

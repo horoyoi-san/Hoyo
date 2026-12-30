@@ -2345,9 +2345,9 @@ mod tests {
     struct ClientChallengePeakGroup {
         #[prost(message, optional, tag = "7")]
         peak_boss: Option<ClientChallengePeakBoss>,
-        #[prost(uint32, tag = "8")]
-        count_of_peaks: u32,
         #[prost(uint32, tag = "11")]
+        count_of_peaks: u32,
+        #[prost(uint32, tag = "8")]
         obtained_stars: u32,
         #[prost(message, repeated, tag = "14")]
         peaks: Vec<ClientChallengePeak>,
@@ -2367,9 +2367,9 @@ mod tests {
     struct ClientChallengePeakBoss {
         #[prost(uint32, repeated, tag = "10")]
         finished_target_list: Vec<u32>,
-        #[prost(message, optional, tag = "6")]
-        hard_mode: Option<ClientChallengePeakBossClearance>,
         #[prost(message, optional, tag = "7")]
+        hard_mode: Option<ClientChallengePeakBossClearance>,
+        #[prost(message, optional, tag = "6")]
         easy_mode: Option<ClientChallengePeakBossClearance>,
         #[prost(uint32, tag = "11")]
         boss_star_count: u32,
