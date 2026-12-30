@@ -490,6 +490,120 @@ fn load_content_package_main_mission_ids() -> anyhow::Result<Vec<u32>> {
 pub static CONTENT_PACKAGE_MAIN_MISSION_IDS: LazyLock<anyhow::Result<Vec<u32>>> =
     LazyLock::new(load_content_package_main_mission_ids);
 
+/// Collects the main missions named by `[RealFinishMainMission:X]` terms.
+fn unlock_expression_main_missions(expression: &str) -> impl Iterator<Item = u32> + '_ {
+    expression
+        .split('[')
+        .filter_map(|term| term.split_once(']').map(|(term, _)| term))
+        .filter_map(|term| term.split_once(':'))
+        .filter(|(kind, _)| matches!(*kind, "RealFinishMainMission" | "FinishMainMission"))
+        .filter_map(|(_, id)| id.parse().ok())
+}
+
+/// Main missions the client requires before it shows a map, opens a system or
+/// opens an endgame mode (Pure Fiction, Apocalyptic Shadow, Anomaly Arbitration).
+fn load_unlock_main_mission_ids() -> anyhow::Result<Vec<u32>> {
+    let data_root = main_game_data_dir()?;
+    let table =
+        |name: &str| read_main_json::<Vec<Value>>(&data_root, &Path::new("ExcelOutput").join(name));
+    let mut ids = BTreeSet::new();
+
+    for name in [
+        "NavMapSubTab.json",
+        "MazeFloorUnlock.json",
+        "MapEntranceUnlock.json",
+    ] {
+        for row in table(name)? {
+            if let Some(expression) = row.get("UnlockConditionExpression").and_then(Value::as_str) {
+                ids.extend(unlock_expression_main_missions(expression));
+            }
+        }
+    }
+    for name in [
+        "ChallengeGroupConfig.json",
+        "ChallengeStoryGroupConfig.json",
+        "ChallengeBossGroupConfig.json",
+    ] {
+        ids.extend(
+            table(name)?
+                .iter()
+                .filter_map(|row| row.get("PreMissionID")?.as_u64())
+                .filter_map(|id| u32::try_from(id).ok()),
+        );
+    }
+    for (name, columns) in [
+        ("FuncUnlockData.json", &["Conditions"][..]),
+        (
+            "ChallengeGeneralConfig.json",
+            &["PreConditions", "GuideConditions"][..],
+        ),
+        (
+            "ActivityPanelCondition.json",
+            &["PreConditions", "GuideConditions"][..],
+        ),
+    ] {
+        for row in table(name)? {
+            ids.extend(
+                columns
+                    .iter()
+                    .filter_map(|column| row.get(*column)?.as_array())
+                    .flatten()
+                    .filter(|condition| {
+                        condition.get("Type").and_then(Value::as_str) == Some("FinishMainMission")
+                    })
+                    .filter_map(|condition| condition.get("Param")?.as_str()?.parse::<u32>().ok()),
+            );
+        }
+    }
+
+    // The client looks every reported mission up, so drop IDs it does not have.
+    let known = table("MainMission.json")?
+        .iter()
+        .filter_map(|row| row.get("MainMissionID")?.as_u64())
+        .filter_map(|id| u32::try_from(id).ok())
+        .collect::<HashSet<_>>();
+    ids.retain(|id| known.contains(id));
+    if ids.is_empty() {
+        anyhow::bail!("Unlock tables contain no main mission IDs");
+    }
+    Ok(ids.into_iter().collect())
+}
+
+pub static UNLOCK_MAIN_MISSION_IDS: LazyLock<anyhow::Result<Vec<u32>>> =
+    LazyLock::new(load_unlock_main_mission_ids);
+
+/// Scheduled challenge groups by mode (`Memory`, `Story`, `Boss`).
+fn load_scheduled_challenge_groups() -> anyhow::Result<BTreeMap<String, Vec<u32>>> {
+    #[derive(Deserialize)]
+    struct Row {
+        #[serde(rename = "GroupID")]
+        group_id: u32,
+        #[serde(rename = "ChallengeGroupType", default)]
+        mode: String,
+        #[serde(rename = "ScheduleDataID", default)]
+        schedule_id: u32,
+    }
+
+    let data_root = main_game_data_dir()?;
+    let mut modes = BTreeMap::<String, Vec<u32>>::new();
+    for name in [
+        "ChallengeGroupConfig.json",
+        "ChallengeStoryGroupConfig.json",
+        "ChallengeBossGroupConfig.json",
+    ] {
+        let rows: Vec<Row> = read_main_json(&data_root, &Path::new("ExcelOutput").join(name))?;
+        for row in rows {
+            if row.schedule_id != 0 && !row.mode.is_empty() {
+                modes.entry(row.mode).or_default().push(row.group_id);
+            }
+        }
+    }
+    Ok(modes)
+}
+
+pub static SCHEDULED_CHALLENGE_GROUPS: LazyLock<anyhow::Result<BTreeMap<String, Vec<u32>>>> =
+    LazyLock::new(load_scheduled_challenge_groups);
+
 #[derive(Deserialize, Copy, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[repr(u32)]
@@ -661,6 +775,7 @@ fn load_main_scene_config_from(
             )
         })
         .collect::<HashMap<_, _>>();
+    let carriers = load_group_carriers(data_root, entrance.floor_id, &floor, &saved_values)?;
     let default_group_indexes = floor.dimension_list.first().map(|dimension| {
         dimension
             .group_index_list
@@ -727,7 +842,7 @@ fn load_main_scene_config_from(
             .iter()
             .filter(|anchor| !anchor.is_deleted())
         {
-            if let Ok((pos, rot)) = entity_motion(anchor) {
+            if let Ok((pos, rot)) = carried_motion(&carriers, instance.id, anchor) {
                 anchors.insert(
                     (instance.id, anchor.id),
                     SceneAnchorInfo {
@@ -747,7 +862,7 @@ fn load_main_scene_config_from(
                     .iter()
                     .find(|anchor| anchor.id == anchor_id && !anchor.is_deleted())
                 {
-                    let (pos, rot) = entity_motion(anchor)?;
+                    let (pos, rot) = carried_motion(&carriers, instance.id, anchor)?;
                     start_anchor = Some(SceneAnchorInfo {
                         anchor_id: anchor.id,
                         pos,
@@ -776,7 +891,7 @@ fn load_main_scene_config_from(
                 .iter()
                 .filter(|anchor| !anchor.is_deleted())
                 .map(|anchor| {
-                    let (pos, rot) = entity_motion(anchor)?;
+                    let (pos, rot) = carried_motion(&carriers, *group_id, anchor)?;
                     Ok(SceneAnchorInfo {
                         anchor_id: anchor.id,
                         pos,
@@ -805,7 +920,7 @@ fn load_main_scene_config_from(
                 );
                 continue;
             };
-            let (pos, rot) = entity_motion(&prop)?;
+            let (pos, rot) = carried_motion(&carriers, *group_id, prop)?;
             let prop_state =
                 if prop.mapping_info_id != 0 && prop_state == PropState::CheckPointDisable as u32 {
                     PropState::CheckPointEnable as u32
@@ -850,7 +965,7 @@ fn load_main_scene_config_from(
         }
 
         for npc in group.npc_list.iter().filter(|entity| !entity.is_deleted()) {
-            let (pos, rot) = entity_motion(&npc)?;
+            let (pos, rot) = carried_motion(&carriers, *group_id, npc)?;
             scene.npcs.push(SceneNpcInfo {
                 pos,
                 rot,
@@ -865,7 +980,7 @@ fn load_main_scene_config_from(
             .iter()
             .filter(|entity| !entity.is_deleted())
         {
-            let (pos, rot) = entity_motion(&monster)?;
+            let (pos, rot) = carried_motion(&carriers, *group_id, monster)?;
             scene.monsters.push(SceneMonsterInfo {
                 pos,
                 rot,
@@ -928,6 +1043,190 @@ fn read_main_json<T: DeserializeOwned>(
         .map_err(|error| anyhow::anyhow!("Could not parse {}: {error}", path.display()))
 }
 
+/// Where a moving part of a floor stands, in game units and degrees.
+#[derive(Clone, Copy, Default)]
+struct GroupCarrier {
+    x: f64,
+    y: f64,
+    z: f64,
+    yaw: f64,
+}
+
+/// Places the groups of moving parts, such as the five ships of Mingdi Fleet.
+///
+/// Those groups are stored in their part's own coordinates and saved values pick
+/// where each part stands. The client moves what it loads itself, but takes the
+/// server's entities as world coordinates, so they must be moved before sending.
+/// Other floors keep unused copies of the file, hence the module check.
+fn load_group_carriers(
+    data_root: &Path,
+    floor_id: u32,
+    floor: &RuntimeFloor,
+    saved_values: &HashMap<String, i32>,
+) -> anyhow::Result<HashMap<u32, GroupCarrier>> {
+    if !floor
+        .level_feature_modules
+        .iter()
+        .any(|module| module == "GroupCarrier")
+    {
+        return Ok(HashMap::new());
+    }
+    let config: RawGroupCarrierConfig = read_main_json(
+        data_root,
+        Path::new(&format!(
+            "Config/LevelOutput/LevelGroupCarrier/LevelGroupCarrier_Floor_{floor_id}.json"
+        )),
+    )?;
+
+    let mut states = HashMap::new();
+    for binding in &config.bindings {
+        for mapping in &binding.state_mappings {
+            let conditions = &mapping.condition.conditions;
+            if let Some(condition) = conditions.iter().find(|row| row.operation != "Equal") {
+                anyhow::bail!(
+                    "Unknown group carrier condition {:?} on floor {floor_id}",
+                    condition.operation
+                );
+            }
+            if conditions.iter().all(|row| {
+                saved_values
+                    .get(&row.saved_value_name)
+                    .copied()
+                    .unwrap_or_default()
+                    == row.value
+            }) {
+                for carrier_id in &binding.carrier_ids {
+                    states
+                        .entry(*carrier_id)
+                        .or_insert(mapping.target_state_index);
+                }
+            }
+        }
+    }
+
+    let mut groups = HashMap::new();
+    for carrier in &config.carriers {
+        let state = states.get(&carrier.id).copied().unwrap_or_default();
+        let placed = carrier.states.get(&state.to_string()).ok_or_else(|| {
+            anyhow::anyhow!(
+                "Group carrier {} on floor {floor_id} has no state {state}",
+                carrier.id
+            )
+        })?;
+        if placed.rotation.x != 0.0 || placed.rotation.z != 0.0 {
+            anyhow::bail!(
+                "Group carrier {} on floor {floor_id} is tilted, which is not supported",
+                carrier.id
+            );
+        }
+        for group_id in &carrier.group_ids {
+            groups.insert(
+                *group_id,
+                GroupCarrier {
+                    x: placed.position.x,
+                    y: placed.position.y,
+                    z: placed.position.z,
+                    yaw: placed.rotation.y,
+                },
+            );
+        }
+    }
+    Ok(groups)
+}
+
+/// Position and rotation of an entity in world coordinates.
+fn carried_motion(
+    carriers: &HashMap<u32, GroupCarrier>,
+    group_id: u32,
+    entity: &RuntimeEntity,
+) -> anyhow::Result<(Vector, Vector)> {
+    let (pos, rot) = entity_motion(entity)?;
+    let Some(carrier) = carriers.get(&group_id) else {
+        return Ok((pos, rot));
+    };
+    let (sin, cos) = carrier.yaw.to_radians().sin_cos();
+    let (x, z) = (f64::from(pos.x), f64::from(pos.z));
+    Ok((
+        Vector {
+            x: (x * cos + z * sin + carrier.x * 1000.0).round() as i32,
+            y: (f64::from(pos.y) + carrier.y * 1000.0).round() as i32,
+            z: (-x * sin + z * cos + carrier.z * 1000.0).round() as i32,
+        },
+        Vector {
+            y: (f64::from(rot.y) + carrier.yaw * 1000.0).round() as i32,
+            ..rot
+        },
+    ))
+}
+
+#[derive(Deserialize)]
+struct RawGroupCarrierConfig {
+    #[serde(rename = "GroupCarriers")]
+    carriers: Vec<RawGroupCarrier>,
+    #[serde(rename = "FSVBindings", default)]
+    bindings: Vec<RawGroupCarrierBinding>,
+}
+
+#[derive(Deserialize)]
+struct RawGroupCarrier {
+    #[serde(rename = "GroupCarrierID")]
+    id: u32,
+    #[serde(rename = "States")]
+    states: HashMap<String, RawGroupCarrierState>,
+    #[serde(rename = "GroupIDList", default)]
+    group_ids: Vec<u32>,
+}
+
+#[derive(Deserialize)]
+struct RawGroupCarrierState {
+    #[serde(rename = "Position", default)]
+    position: RawCarrierVector,
+    #[serde(rename = "Rotation", default)]
+    rotation: RawCarrierVector,
+}
+
+#[derive(Deserialize, Default)]
+struct RawCarrierVector {
+    #[serde(rename = "X", default)]
+    x: f64,
+    #[serde(rename = "Y", default)]
+    y: f64,
+    #[serde(rename = "Z", default)]
+    z: f64,
+}
+
+#[derive(Deserialize)]
+struct RawGroupCarrierBinding {
+    #[serde(rename = "GroupCarrierIDList", default)]
+    carrier_ids: Vec<u32>,
+    #[serde(rename = "StateMappings", default)]
+    state_mappings: Vec<RawGroupCarrierMapping>,
+}
+
+#[derive(Deserialize)]
+struct RawGroupCarrierMapping {
+    #[serde(rename = "Condition", default)]
+    condition: RawGroupCarrierConditions,
+    #[serde(rename = "TargetStateIndex", default)]
+    target_state_index: u32,
+}
+
+#[derive(Deserialize, Default)]
+struct RawGroupCarrierConditions {
+    #[serde(rename = "Conditions", default)]
+    conditions: Vec<RawGroupCarrierCondition>,
+}
+
+#[derive(Deserialize)]
+struct RawGroupCarrierCondition {
+    #[serde(rename = "SavedValueName")]
+    saved_value_name: String,
+    #[serde(rename = "Operation", default)]
+    operation: String,
+    #[serde(rename = "Value", default)]
+    value: i32,
+}
+
 fn entity_motion(entity: &RuntimeEntity) -> anyhow::Result<(Vector, Vector)> {
     let scale = |value: Option<f64>, name: &str| -> anyhow::Result<i32> {
         let value = value.unwrap_or_default() * 1000.0;
@@ -962,6 +1261,8 @@ struct RuntimeFloor {
     dimension_list: Vec<RuntimeDimension>,
     #[serde(rename = "SavedValues", default)]
     saved_values: Vec<RuntimeSavedValue>,
+    #[serde(rename = "LevelFeatureModules", default)]
+    level_feature_modules: Vec<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -2642,6 +2943,37 @@ mod tests {
         assert!(ids.windows(2).all(|pair| pair[0] < pair[1]));
         assert!(ids.contains(&1054600));
         assert!(ids.contains(&1054800));
+    }
+
+    #[test]
+    fn mingdi_fleet_waypoints_stand_on_their_own_ship() {
+        let scene = load_main_scene_config(2_060_201).expect("Mingdi Fleet should load");
+        let teleports = scene
+            .scenes
+            .values()
+            .flat_map(|group| &group.teleports)
+            .map(|(id, teleport)| (*id, (teleport.pos.x, teleport.pos.y, teleport.pos.z)))
+            .collect::<HashMap<_, _>>();
+
+        // The first ship stands at the origin; the others are offset from it.
+        assert_eq!(teleports[&2_060_201], (-214_852, -8_182, -35_676));
+        assert_eq!(teleports[&2_060_202], (646_205, 106_533, 19_380));
+        assert_eq!(teleports[&2_060_206], (1_786_539, -21_320, 38));
+        assert_eq!(teleports[&2_060_208], (946_062, 60_756, 500_052));
+    }
+
+    #[test]
+    fn unlock_missions_cover_endgame_modes_and_map_gates() {
+        let ids = super::UNLOCK_MAIN_MISSION_IDS
+            .as_ref()
+            .expect("unlock missions should load from main game data");
+
+        // PreMissionID of Memory of Chaos, then of Pure Fiction and Apocalyptic Shadow.
+        assert!(ids.contains(&4_010_134));
+        assert!(ids.contains(&4_020_103));
+        // NavMapSubTab: [RealFinishMainMission:1000501]|[RealFinishSubMission:100050102]
+        assert!(ids.contains(&1_000_501));
+        assert!(!ids.contains(&100_050_102));
     }
 
     #[test]

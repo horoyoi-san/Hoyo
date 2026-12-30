@@ -2,7 +2,7 @@ use super::*;
 
 use common::resources::PROFILE_CATALOG;
 use common::structs::avatar::MultiPathAvatar;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn profile_head_icons(resource_icons: &BTreeSet<u32>) -> BTreeSet<u32> {
     let mut icons = resource_icons.clone();
@@ -85,6 +85,28 @@ end
 
 version_text()
 beta_text()"#
+    )
+}
+
+// Pure Fiction has no round after 2026-12-22 in the 4.8.51 tables. 2031-01-01.
+const ENDGAME_ROUND_EXTENDED_END_TIME: u64 = 1_924_992_000;
+const ENDGAME_SCHEDULE_SCRIPT: &str = include_str!("endgame_schedule.lua");
+
+fn build_endgame_schedule_script(modes: &BTreeMap<String, Vec<u32>>, now: u64) -> String {
+    let modes = modes
+        .iter()
+        .map(|(mode, groups)| {
+            let groups = groups
+                .iter()
+                .map(u32::to_string)
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("[{}]={{{groups}}}", lua_string_literal(mode))
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+    format!(
+        "\n_G.__ENDGAME_SCHEDULE={{now={now},until_time={ENDGAME_ROUND_EXTENDED_END_TIME},modes={{{modes}}}}}\n{ENDGAME_SCHEDULE_SCRIPT}"
     )
 }
 
@@ -282,10 +304,18 @@ pub async fn on_player_heart_beat_cs_req(
     res.client_time_ms = body.client_time_ms;
     res.server_time_ms = body.client_time_ms;
     let ui_text = load_ui_text_config().await;
+    let mut script = build_ui_text_script(&ui_text);
+    match common::resources::SCHEDULED_CHALLENGE_GROUPS.as_ref() {
+        Ok(modes) => script.push_str(&build_endgame_schedule_script(
+            modes,
+            res.server_time_ms / 1000,
+        )),
+        Err(error) => tracing::error!("Unable to load endgame schedules: {error:#}"),
+    }
     res.download_data = Some(ClientDownloadData {
         version: 51,
         time: res.server_time_ms as i64,
-        data: build_ui_text_script(&ui_text).into_bytes(),
+        data: script.into_bytes(),
         ..Default::default()
     });
     if let Err(err) = session.sync_player_if_data_changed().await {
@@ -323,4 +353,28 @@ pub async fn on_player_login_finish_cs_req(
         .await?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn endgame_schedule_script_names_every_mode() {
+        let modes = common::resources::SCHEDULED_CHALLENGE_GROUPS
+            .as_ref()
+            .expect("challenge group tables should load");
+        let script = build_endgame_schedule_script(modes, 1_798_000_000);
+
+        assert!(
+            script.starts_with("\n_G.__ENDGAME_SCHEDULE={now=1798000000,until_time=1924992000,")
+        );
+        for mode in ["Memory", "Story", "Boss"] {
+            assert!(
+                script.contains(&format!("[\"{mode}\"]={{")),
+                "{mode} is missing"
+            );
+        }
+        assert!(modes["Story"].contains(&2029));
+    }
 }

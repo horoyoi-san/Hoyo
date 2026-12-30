@@ -10,6 +10,12 @@ fn finished_main_mission_ids(requested_ids: &[u32]) -> Vec<u32> {
             tracing::error!("Unable to load content package mission IDs: {error:#}");
         }
     }
+    match common::resources::UNLOCK_MAIN_MISSION_IDS.as_ref() {
+        Ok(unlock_mission_ids) => ids.extend_from_slice(unlock_mission_ids),
+        Err(error) => {
+            tracing::error!("Unable to load map and endgame unlock mission IDs: {error:#}");
+        }
+    }
     ids.retain(|id| *id != 0);
     ids.sort_unstable();
     ids.dedup();
@@ -44,6 +50,16 @@ pub async fn on_get_mission_status_cs_req(
         .collect();
 }
 
+// The client reads unlock conditions it never asks about in GetMissionStatus from
+// this response, so an empty one keeps maps and endgame modes locked.
+pub async fn on_get_mission_data_cs_req(
+    _session: &mut PlayerSession,
+    _body: &GetMissionDataCsReq,
+    res: &mut GetMissionDataScRsp,
+) {
+    res.finished_main_mission_id_list = finished_main_mission_ids(&[]);
+}
+
 pub async fn on_get_quest_data_cs_req(
     _session: &mut PlayerSession,
     _body: &GetQuestDataCsReq,
@@ -64,6 +80,7 @@ mod tests {
         assert_eq!(ids.iter().filter(|id| **id == 1234).count(), 1);
         assert!(ids.contains(&1054600));
         assert!(ids.contains(&1054800));
+        assert!(ids.contains(&4020103), "endgame modes should be unlocked");
     }
 
     #[test]
