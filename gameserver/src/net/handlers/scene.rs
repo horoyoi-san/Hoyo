@@ -1372,12 +1372,31 @@ mod tests {
             Some(PropState::ChestClosed as u32)
         );
 
-        assert!(prop_interaction_is_supported(open));
-        assert!(!prop_interaction_is_supported(
+        assert!(prop_interaction_cost_type_is_supported(open));
+        assert!(prop_interaction_cost_type_is_supported(
             rules.get(&3011).expect("costed interaction should exist")
         ));
-        assert!(!prop_interaction_is_supported(
+        assert!(prop_interaction_cost_type_is_supported(
             rules.get(&112131).expect("chest interaction should exist")
         ));
+    }
+
+    #[test]
+    fn prop_interaction_uses_the_4_8_51_field_tags() {
+        use prost::Message;
+
+        // OBOAHKMABIJ and LBGHIJGFAFD in the 4.8.51 client dump.
+        let req = InteractPropCsReq::decode(&[0x08, 0xe9, 0x07, 0x20, 0xf2, 0x07][..]).unwrap();
+        assert_eq!((req.prop_entity_id, req.interact_id2), (1001, 1010));
+
+        let rsp = InteractPropScRsp {
+            retcode: 1,
+            prop_state: 8,
+            prop_entity_id: 1001,
+        };
+        assert_eq!(
+            rsp.encode_to_vec(),
+            [0x10, 0x01, 0x18, 0x08, 0x40, 0xe9, 0x07]
+        );
     }
 }

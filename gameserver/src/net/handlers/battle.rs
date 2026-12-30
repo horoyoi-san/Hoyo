@@ -2345,9 +2345,9 @@ mod tests {
     struct ClientChallengePeakGroup {
         #[prost(message, optional, tag = "7")]
         peak_boss: Option<ClientChallengePeakBoss>,
-        #[prost(uint32, tag = "8")]
-        count_of_peaks: u32,
         #[prost(uint32, tag = "11")]
+        count_of_peaks: u32,
+        #[prost(uint32, tag = "8")]
         obtained_stars: u32,
         #[prost(message, repeated, tag = "14")]
         peaks: Vec<ClientChallengePeak>,
@@ -2367,9 +2367,9 @@ mod tests {
     struct ClientChallengePeakBoss {
         #[prost(uint32, repeated, tag = "10")]
         finished_target_list: Vec<u32>,
-        #[prost(message, optional, tag = "6")]
-        hard_mode: Option<ClientChallengePeakBossClearance>,
         #[prost(message, optional, tag = "7")]
+        hard_mode: Option<ClientChallengePeakBossClearance>,
+        #[prost(message, optional, tag = "6")]
         easy_mode: Option<ClientChallengePeakBossClearance>,
         #[prost(uint32, tag = "11")]
         boss_star_count: u32,
@@ -2785,15 +2785,16 @@ mod tests {
             .first()
             .expect("Tierce third-stage group should have a player spawn anchor");
         let monster_position = Position {
-            x: -194_475,
-            y: 14_680,
+            x: 1_805_525,
+            y: -21_320,
             z: 10,
             rot_y: 270_000,
         };
 
         let spawn = challenge_player_spawn_position(Some(anchor), &monster_position);
-        assert_eq!(spawn.x, -212_474);
-        assert_eq!(spawn.y, 14_680);
+        // World coordinates: this arena stands on a ship of Mingdi Fleet at x=2000, y=-36.
+        assert_eq!(spawn.x, 1_787_526);
+        assert_eq!(spawn.y, -21_320);
         assert_eq!(spawn.z, -3);
         assert_eq!(spawn.rot_y, 90_000);
     }
