@@ -5215,6 +5215,24 @@ pub struct SelectChatBubbleScRsp {
     pub retcode: u32,
 }
 #[derive(proto_derive::CmdID)]
+#[cmdid(5104)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SelectPhoneThemeCsReq {
+    #[prost(uint32, tag = "11")]
+    pub theme_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(5146)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SelectPhoneThemeScRsp {
+    #[prost(uint32, tag = "4")]
+    pub nnohelhpjom: u32,
+    #[prost(uint32, tag = "5")]
+    pub cur_phone_theme: u32,
+    #[prost(uint32, tag = "10")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
 #[cmdid(8)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PlayerLoginCsReq {
@@ -6038,6 +6056,76 @@ pub struct BigDataRecommendAvatarRelic {
     pub recomended_relic_info_list: ::prost::alloc::vec::Vec<
         BigDataAvatarRelicRecommend,
     >,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(2426)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetBigDataRecommendCsReq {
+    #[prost(enumeration = "BigDataRecommendType", tag = "5")]
+    pub big_data_recommend_type: i32,
+    #[prost(uint32, tag = "11")]
+    pub equip_avatar: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(2402)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetBigDataRecommendScRsp {
+    #[prost(uint32, tag = "4")]
+    pub retcode: u32,
+    #[prost(uint32, tag = "5")]
+    pub equip_avatar: u32,
+    #[prost(enumeration = "BigDataRecommendType", tag = "9")]
+    pub big_data_recommend_type: i32,
+    #[prost(bool, tag = "12")]
+    pub has_recommand: bool,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8268)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelicSmartWearGetPinRelicCsReq {
+    #[prost(uint32, tag = "3")]
+    pub avatar_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8252)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelicSmartWearGetPinRelicScRsp {
+    #[prost(uint32, tag = "8")]
+    pub retcode: u32,
+    #[prost(uint32, tag = "11")]
+    pub avatar_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8269)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelicSmartWearGetPlanCsReq {
+    #[prost(uint32, tag = "3")]
+    pub avatar_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(8264)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelicSmartWearGetPlanScRsp {
+    #[prost(uint32, tag = "4")]
+    pub avatar_id: u32,
+    #[prost(uint32, tag = "5")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(9859)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelicPresetGetPlanCsReq {
+    #[prost(uint32, tag = "8")]
+    pub avatar_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(9854)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelicPresetGetPlanScRsp {
+    #[prost(uint32, tag = "4")]
+    pub retcode: u32,
+    #[prost(uint32, tag = "7")]
+    pub avatar_id: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[cmdid(2447)]

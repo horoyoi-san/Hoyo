@@ -52,6 +52,7 @@ const SERVER_CHAT_HISTORY: &[&str] = &[
     
     "'eg <challenge_id> <node: 1|2>' ตั้งค่าห้อง Endgame ด้วยศัตรูและคลื่นตาม config เกม แล้วเข้า Calyx เพื่อเริ่มสู้",
     "'eg off' ปิดการบันทึกผล Endgame",
+    "'aa [group_id|reset]' แสดงหรือสลับรอบ Anomaly Arbitration (AA) แล้วให้เกมซิงก์รอบใหม่อัตโนมัติ",
     "'spawn/s <monster_id>' เสกมอนสเตอร์ไอดีที่ระบุใกล้ตัวในฉากปัจจุบัน แล้วโจมตีเพื่อเริ่มต่อสู้",
     "'sc' ลบมอนที่เสกในฉากปัจจุบัน และล้างข้อมูลมอนที่เสกซึ่งบันทึกไว้",
     "available commands:",
@@ -587,6 +588,77 @@ pub async fn on_send_msg_cs_req(
                             .unwrap_or_default(),
                         body.chat_type,
                         format!("Success change march to {march_type:#?}"),
+                    ))
+                    .await
+                    .unwrap();
+            }
+            "aa" => {
+                let groups = super::battle::configured_peak_group_ids();
+                let reply = if groups.is_empty() {
+                    String::from("No AA groups are loaded from resources.")
+                } else if args.is_empty() {
+                    let current = super::battle::resolve_current_peak_group_id(
+                        &groups,
+                        json.selected_peak_group_id,
+                        json.active_peak_id,
+                    );
+                    let list = groups
+                        .iter()
+                        .map(|id| id.to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    format!(
+                        "AA current group: {current} (selected: {})\nAvailable groups: {list}\nUsage: aa <group_id> | aa reset",
+                        if json.selected_peak_group_id == 0 {
+                            String::from("default")
+                        } else {
+                            json.selected_peak_group_id.to_string()
+                        }
+                    )
+                } else if args[0].eq_ignore_ascii_case("reset")
+                    || args[0].eq_ignore_ascii_case("default")
+                {
+                    json.selected_peak_group_id = 0;
+                    json.save_persistent().await;
+                    let default_group = super::battle::resolve_current_peak_group_id(&groups, 0, 0);
+                    format!(
+                        "AA round reset to default (group {default_group}). Client will sync automatically outside battle/challenge."
+                    )
+                } else if let Ok(group_id) = args[0].parse::<u32>() {
+                    if !groups.contains(&group_id) {
+                        let list = groups
+                            .iter()
+                            .map(|id| id.to_string())
+                            .collect::<Vec<_>>()
+                            .join(", ");
+                        format!("Unknown AA group {group_id}. Available groups: {list}")
+                    } else {
+                        json.selected_peak_group_id = group_id;
+                        json.save_persistent().await;
+                        if json.active_peak_id != 0 || json.challenge_origin_scene.is_some() {
+                            format!(
+                                "AA round set to group {group_id}. Sync is deferred until you leave the active challenge/battle."
+                            )
+                        } else {
+                            format!(
+                                "AA round set to group {group_id}. Client will sync automatically on the next heartbeat."
+                            )
+                        }
+                    }
+                } else {
+                    String::from("Usage: aa | aa <group_id> | aa reset")
+                };
+
+                session
+                    .send(create_send_message(
+                        25,
+                        SERVER_UID,
+                        body.message_datas
+                            .as_ref()
+                            .map(|v| v.message_type)
+                            .unwrap_or_default(),
+                        body.chat_type,
+                        reply,
                     ))
                     .await
                     .unwrap();

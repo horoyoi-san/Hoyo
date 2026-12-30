@@ -1081,6 +1081,7 @@ trait_handler! {
     GetPlayerBoardData;
     GetPhoneData;
     SelectChatBubble;
+    SelectPhoneTheme;
     SetAvatarPath;
     GetAllLineupData;
     GetCurLineupData;
@@ -1105,6 +1106,10 @@ trait_handler! {
     TakeOffEquipment;
     DressRelicAvatar;
     TakeOffRelic;
+    GetBigDataRecommend;
+    RelicSmartWearGetPinRelic;
+    RelicSmartWearGetPlan;
+    RelicPresetGetPlan;
     RankUpAvatar;
 
     // Chat (dummy!)

@@ -91,6 +91,14 @@ beta_text()"#
 // Pure Fiction has no round after 2026-12-22 in the 4.8.51 tables. 2031-01-01.
 const ENDGAME_ROUND_EXTENDED_END_TIME: u64 = 1_924_992_000;
 const ENDGAME_SCHEDULE_SCRIPT: &str = include_str!("endgame_schedule.lua");
+const AA_ROUND_SYNC_SCRIPT: &str = include_str!("aa_round_sync.lua");
+
+fn build_aa_round_sync_script(desired_group: u32, deferred: bool) -> String {
+    let revision = lua_string_literal(&format!("aa-group-{desired_group}"));
+    format!(
+        "\n_G.__GAC_AA_ROUND_REFRESH={{desired_group={desired_group},revision={revision},deferred={deferred}}}\n{AA_ROUND_SYNC_SCRIPT}"
+    )
+}
 
 fn build_endgame_schedule_script(modes: &BTreeMap<String, Vec<u32>>, now: u64) -> String {
     let modes = modes
@@ -222,9 +230,12 @@ pub async fn on_get_phone_data_cs_req(
     };
     res.cur_chat_bubble = player.profile_appearance.chat_bubble_id;
     res.owned_chat_bubbles = catalog.chat_bubbles.iter().copied().collect();
+    res.cur_phone_theme = player.profile_appearance.phone_theme_id;
+    res.owned_phone_themes = catalog.phone_themes.iter().copied().collect();
     tracing::info!(
-        count = res.owned_chat_bubbles.len(),
-        "Sending chat bubble unlocks"
+        chat_bubbles = res.owned_chat_bubbles.len(),
+        phone_themes = res.owned_phone_themes.len(),
+        "Sending phone customization unlocks"
     );
 }
 
@@ -286,6 +297,35 @@ pub async fn on_select_chat_bubble_cs_req(
     res.cur_chat_bubble = req.bubble_id;
 }
 
+pub async fn on_select_phone_theme_cs_req(
+    session: &mut PlayerSession,
+    req: &SelectPhoneThemeCsReq,
+    res: &mut SelectPhoneThemeScRsp,
+) {
+    let Some(player) = session.json_data.get_mut() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    res.cur_phone_theme = player.profile_appearance.phone_theme_id;
+    let Ok(catalog) = PROFILE_CATALOG.as_ref() else {
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    };
+    if !catalog.phone_themes.contains(&req.theme_id) {
+        res.retcode = Retcode::RetPhoneThemeIdError as u32;
+        return;
+    }
+    let previous = player.profile_appearance.phone_theme_id;
+    player.profile_appearance.phone_theme_id = req.theme_id;
+    if let Err(error) = player.save_persistent_checked().await {
+        player.profile_appearance.phone_theme_id = previous;
+        tracing::error!("Unable to save phone theme: {error:#}");
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    }
+    res.cur_phone_theme = req.theme_id;
+}
+
 pub async fn on_get_basic_info_cs_req(
     _session: &mut PlayerSession,
     _body: &GetBasicInfoCsReq,
@@ -311,6 +351,18 @@ pub async fn on_player_heart_beat_cs_req(
             res.server_time_ms / 1000,
         )),
         Err(error) => tracing::error!("Unable to load endgame schedules: {error:#}"),
+    }
+    if let Some(player) = session.json_data.get() {
+        let groups = super::battle::configured_peak_group_ids();
+        let desired_group = super::battle::resolve_current_peak_group_id(
+            &groups,
+            player.selected_peak_group_id,
+            player.active_peak_id,
+        );
+        if desired_group != 0 {
+            let deferred = player.active_peak_id != 0 || player.challenge_origin_scene.is_some();
+            script.push_str(&build_aa_round_sync_script(desired_group, deferred));
+        }
     }
     res.download_data = Some(ClientDownloadData {
         version: 51,
@@ -376,5 +428,22 @@ mod tests {
             );
         }
         assert!(modes["Story"].contains(&2029));
+    }
+
+    #[test]
+    fn aa_round_sync_script_sets_refresh_payload() {
+        let script = build_aa_round_sync_script(3, true);
+        assert!(script.starts_with(
+            "\n_G.__GAC_AA_ROUND_REFRESH={desired_group=3,revision=\"aa-group-3\",deferred=true}\n"
+        ));
+        assert!(script.contains("SendModuleInitRequest"));
+        assert!(script.contains("CurrentPeakGroupID"));
+    }
+
+    #[test]
+    fn phone_theme_catalog_contains_default_and_all_themes() {
+        let catalog = PROFILE_CATALOG.as_ref().expect("profile catalog should load");
+        assert!(catalog.phone_themes.contains(&221000));
+        assert!(catalog.phone_themes.len() >= 14);
     }
 }

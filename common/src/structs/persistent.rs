@@ -18,6 +18,7 @@ pub struct ProfileAppearance {
     pub head_icon_id: u32,
     pub personal_card_id: u32,
     pub chat_bubble_id: u32,
+    pub phone_theme_id: u32,
 }
 
 impl Default for ProfileAppearance {
@@ -26,6 +27,7 @@ impl Default for ProfileAppearance {
             head_icon_id: 208012,
             personal_card_id: 253000,
             chat_bubble_id: 220000,
+            phone_theme_id: 221000,
         }
     }
 }
@@ -96,6 +98,8 @@ pub struct Persistent {
     pub peak_hard_modes: BTreeMap<u32, bool>,
     #[serde(default)]
     pub active_peak_id: u32,
+    #[serde(default)]
+    pub selected_peak_group_id: u32,
     #[serde(default)]
     pub currency_wars_active: bool,
     #[serde(default)]
@@ -208,6 +212,7 @@ impl Default for Persistent {
             tierce_lineups: BTreeMap::new(),
             peak_hard_modes: BTreeMap::new(),
             active_peak_id: 0,
+            selected_peak_group_id: 0,
             currency_wars_active: false,
             currency_wars_division_id: 0,
             currency_wars_is_overlock: false,
@@ -347,5 +352,41 @@ mod tests {
         assert_eq!(loaded.gacha_state.regular_passes, 67);
         assert_eq!(loaded.gacha_state.special_passes, 67);
         assert_eq!(loaded.gacha_state.stellar_jade, 0);
+    }
+
+    #[test]
+    fn selected_peak_group_id_persists_and_legacy_state_defaults_zero() {
+        let mut persistent = Persistent::default();
+        persistent.selected_peak_group_id = 3;
+
+        let serialized = serde_json::to_value(&persistent).unwrap();
+        let loaded: Persistent = serde_json::from_value(serialized.clone()).unwrap();
+        assert_eq!(loaded.selected_peak_group_id, 3);
+
+        let mut legacy_state = serialized;
+        legacy_state
+            .as_object_mut()
+            .unwrap()
+            .remove("selected_peak_group_id");
+        let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
+        assert_eq!(loaded.selected_peak_group_id, 0);
+    }
+
+    #[test]
+    fn phone_theme_id_persists_and_legacy_profile_defaults_nameless_journey() {
+        let mut persistent = Persistent::default();
+        persistent.profile_appearance.phone_theme_id = 221013;
+
+        let serialized = serde_json::to_value(&persistent).unwrap();
+        let loaded: Persistent = serde_json::from_value(serialized.clone()).unwrap();
+        assert_eq!(loaded.profile_appearance.phone_theme_id, 221013);
+
+        let mut legacy_state = serialized;
+        legacy_state["profile_appearance"]
+            .as_object_mut()
+            .unwrap()
+            .remove("phone_theme_id");
+        let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
+        assert_eq!(loaded.profile_appearance.phone_theme_id, 221000);
     }
 }

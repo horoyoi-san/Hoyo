@@ -1534,6 +1534,7 @@ pub struct ProfileCatalog {
     pub personal_cards: BTreeSet<u32>,
     pub chat_bubbles: BTreeSet<u32>,
     pub head_frames: BTreeSet<u32>,
+    pub phone_themes: BTreeSet<u32>,
 }
 
 fn load_profile_catalog() -> anyhow::Result<ProfileCatalog> {
@@ -1564,11 +1565,20 @@ fn load_profile_catalog() -> anyhow::Result<ProfileCatalog> {
             .map(|row| row.id)
             .filter(|id| *id != 0)
             .collect();
+    let phone_themes = read_main_json::<Vec<ProfileIdRow>>(
+        &root,
+        Path::new("ExcelOutput/PhoneThemeConfig.json"),
+    )?
+    .into_iter()
+    .map(|row| row.id)
+    .filter(|id| *id != 0)
+    .collect();
     Ok(ProfileCatalog {
         head_icons,
         personal_cards,
         chat_bubbles,
         head_frames,
+        phone_themes,
     })
 }
 

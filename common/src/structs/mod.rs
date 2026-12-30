@@ -17,11 +17,27 @@ pub use persistent::*;
 pub use scene::*;
 
 pub fn get_item_unique_id(internal_uid: u32, item_type: ItemType) -> u32 {
-    // srtools start internal_uid from 1
+    // freesr-data.json may start internal_uid from 0, while the client reserves
+    // unique_id 0 to mean empty/unequipped. Keep relics in 1..=3000 and light
+    // cones in 3001..=3500+ to match sync_player deletion ranges.
     if item_type == ItemType::ItemEquipment {
-        3000 + internal_uid // 3001..3500
+        3001u32.saturating_add(internal_uid)
     } else {
-        internal_uid // 1..2000 ->
+        1u32.saturating_add(internal_uid)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::get_item_unique_id;
+    use proto::ItemType;
+
+    #[test]
+    fn item_unique_ids_never_collide_with_empty_zero() {
+        assert_eq!(get_item_unique_id(0, ItemType::ItemRelic), 1);
+        assert_eq!(get_item_unique_id(1, ItemType::ItemRelic), 2);
+        assert_eq!(get_item_unique_id(0, ItemType::ItemEquipment), 3001);
+        assert_eq!(get_item_unique_id(1, ItemType::ItemEquipment), 3002);
     }
 }
 

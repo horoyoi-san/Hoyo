@@ -67,6 +67,8 @@ pub struct FreesrData {
     #[serde(skip_serializing, skip_deserializing)]
     pub active_peak_id: u32,
     #[serde(skip_serializing, skip_deserializing)]
+    pub selected_peak_group_id: u32,
+    #[serde(skip_serializing, skip_deserializing)]
     pub currency_wars_active: bool,
     #[serde(skip_serializing, skip_deserializing)]
     pub currency_wars_division_id: u32,
@@ -177,6 +179,7 @@ impl FreesrData {
         freesr_data.tierce_lineups = persistent.tierce_lineups.clone();
         freesr_data.peak_hard_modes = persistent.peak_hard_modes.clone();
         freesr_data.active_peak_id = persistent.active_peak_id;
+        freesr_data.selected_peak_group_id = persistent.selected_peak_group_id;
         freesr_data.currency_wars_active = persistent.currency_wars_active;
         freesr_data.currency_wars_division_id = persistent.currency_wars_division_id;
         freesr_data.currency_wars_is_overlock = persistent.currency_wars_is_overlock;
@@ -445,6 +448,7 @@ impl FreesrData {
             tierce_lineups: self.tierce_lineups.clone(),
             peak_hard_modes: self.peak_hard_modes.clone(),
             active_peak_id: self.active_peak_id,
+            selected_peak_group_id: self.selected_peak_group_id,
             currency_wars_active: self.currency_wars_active,
             currency_wars_division_id: self.currency_wars_division_id,
             currency_wars_is_overlock: self.currency_wars_is_overlock,
@@ -484,6 +488,124 @@ impl FreesrData {
         tracing::info!("persistent saved");
         Ok(())
     }
+
+    pub async fn save_equipment_assignments(
+        &mut self,
+        lightcone_owners: &BTreeMap<u32, u32>,
+        relic_owners: &BTreeMap<u32, u32>,
+    ) -> anyhow::Result<()> {
+        if lightcone_owners.is_empty() && relic_owners.is_empty() {
+            return Ok(());
+        }
+
+        let previous_awarded: Vec<(u32, u32)> = lightcone_owners
+            .keys()
+            .filter_map(|uid| {
+                self.gacha_state
+                    .awarded_lightcones
+                    .get(uid)
+                    .map(|lc| (*uid, lc.equip_avatar))
+            })
+            .collect();
+
+        for (uid, _) in &previous_awarded {
+            if let Some(lc) = self.gacha_state.awarded_lightcones.get_mut(uid) {
+                lc.equip_avatar = lightcone_owners[uid];
+            }
+        }
+
+        let file_result = patch_equipment_assignments_file(
+            std::path::Path::new("freesr-data.json"),
+            lightcone_owners,
+            relic_owners,
+        )
+        .await;
+        if let Err(error) = file_result {
+            for (uid, previous_owner) in previous_awarded {
+                if let Some(lc) = self.gacha_state.awarded_lightcones.get_mut(&uid) {
+                    lc.equip_avatar = previous_owner;
+                }
+            }
+            return Err(error);
+        }
+
+        if !previous_awarded.is_empty()
+            && let Err(error) = self.save_persistent_checked().await
+        {
+            tracing::warn!(
+                "Saved freesr-data.json equipment owners, but failed to persist awarded light cone owners: {error:#}"
+            );
+        }
+
+        Ok(())
+    }
+}
+
+pub async fn patch_equipment_assignments_file(
+    path: &std::path::Path,
+    lightcone_owners: &BTreeMap<u32, u32>,
+    relic_owners: &BTreeMap<u32, u32>,
+) -> anyhow::Result<()> {
+    if lightcone_owners.is_empty() && relic_owners.is_empty() {
+        return Ok(());
+    }
+
+    let raw = tokio::fs::read_to_string(path)
+        .await
+        .map_err(|error| anyhow::anyhow!("failed to read {}: {error}", path.display()))?;
+    let mut root: serde_json::Value = serde_json::from_str(&raw)
+        .map_err(|error| anyhow::anyhow!("failed to parse {}: {error}", path.display()))?;
+
+    let mut changed = false;
+    for (field, owners) in [("lightcones", lightcone_owners), ("relics", relic_owners)] {
+        if owners.is_empty() {
+            continue;
+        }
+        let Some(entries) = root
+            .get_mut(field)
+            .and_then(serde_json::Value::as_array_mut)
+        else {
+            continue;
+        };
+        for entry in entries {
+            let Some(item) = entry.as_object_mut() else {
+                continue;
+            };
+            let Some(uid) = item
+                .get("internal_uid")
+                .or_else(|| item.get("internalUid"))
+                .and_then(serde_json::Value::as_u64)
+                .and_then(|value| u32::try_from(value).ok())
+            else {
+                continue;
+            };
+            let Some(&owner) = owners.get(&uid) else {
+                continue;
+            };
+            item.insert(String::from("equip_avatar"), serde_json::Value::from(owner));
+            item.remove("equipAvatar");
+            changed = true;
+        }
+    }
+
+    if !changed {
+        return Ok(());
+    }
+
+    let serialized = serde_json::to_string_pretty(&root)?;
+    let tmp_path = path.with_extension("json.tmp");
+    tokio::fs::write(&tmp_path, serialized)
+        .await
+        .map_err(|error| anyhow::anyhow!("failed to write {}: {error}", tmp_path.display()))?;
+    if let Err(error) = tokio::fs::rename(&tmp_path, path).await {
+        let _ = tokio::fs::remove_file(&tmp_path).await;
+        return Err(anyhow::anyhow!(
+            "failed to replace {} with {}: {error}",
+            path.display(),
+            tmp_path.display()
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -551,5 +673,54 @@ mod tests {
         assert_eq!(scene.plane_id, 20601);
         assert_eq!(scene.floor_id, 20601001);
         assert_eq!(position.x, -88);
+    }
+
+    #[tokio::test]
+    async fn patch_equipment_assignments_updates_only_changed_owners() {
+        let tmp_dir = std::env::temp_dir().join(format!(
+            "hoyo-equip-patch-test-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        tokio::fs::create_dir_all(&tmp_dir).await.unwrap();
+        let path = tmp_dir.join("freesr-data.json");
+        let fixture = serde_json::json!({
+            "lightcones": [
+                { "item_id": 23001, "internal_uid": 0, "equip_avatar": 1001, "rank": 3 },
+                { "itemId": 23002, "internalUid": 1, "equipAvatar": 1002, "extra_field": "keep" }
+            ],
+            "relics": [
+                { "relic_id": 61151, "internal_uid": 0, "equip_avatar": 1003, "level": 15 },
+                { "relicId": 61152, "internalUid": 1, "equipAvatar": 1004, "custom": true }
+            ],
+            "unknown_top_level": 42
+        });
+        tokio::fs::write(&path, serde_json::to_string_pretty(&fixture).unwrap())
+            .await
+            .unwrap();
+
+        let lc_owners = BTreeMap::from([(0, 1002), (1, 1001)]);
+        let relic_owners = BTreeMap::from([(0, 1004), (1, 0)]);
+        patch_equipment_assignments_file(&path, &lc_owners, &relic_owners)
+            .await
+            .unwrap();
+
+        let updated: serde_json::Value =
+            serde_json::from_str(&tokio::fs::read_to_string(&path).await.unwrap()).unwrap();
+        assert_eq!(updated["unknown_top_level"], 42);
+        assert_eq!(updated["lightcones"][0]["equip_avatar"], 1002);
+        assert_eq!(updated["lightcones"][0]["rank"], 3);
+        assert_eq!(updated["lightcones"][1]["equip_avatar"], 1001);
+        assert!(updated["lightcones"][1].get("equipAvatar").is_none());
+        assert_eq!(updated["lightcones"][1]["extra_field"], "keep");
+        assert_eq!(updated["relics"][0]["equip_avatar"], 1004);
+        assert_eq!(updated["relics"][0]["level"], 15);
+        assert_eq!(updated["relics"][1]["equip_avatar"], 0);
+        assert!(updated["relics"][1].get("equipAvatar").is_none());
+        assert_eq!(updated["relics"][1]["custom"], true);
+
+        let _ = tokio::fs::remove_dir_all(&tmp_dir).await;
     }
 }

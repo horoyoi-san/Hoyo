@@ -261,18 +261,28 @@ impl PlayerSession {
         .await
     }
 
+    pub async fn refresh_freesr_data_signature(&mut self) {
+        self.freesr_data_signature = match tokio::fs::metadata("freesr-data.json").await {
+            Ok(metadata) => match metadata.modified() {
+                Ok(modified) => Some((modified, metadata.len())),
+                Err(err) => {
+                    tracing::warn!("Could not read freesr-data.json mtime after save: {err}");
+                    None
+                }
+            },
+            Err(err) => {
+                tracing::warn!("Could not read freesr-data.json metadata after update: {err}");
+                None
+            }
+        };
+    }
+
     pub async fn reload_and_sync_player(&mut self) -> Result<()> {
         let Some(json) = self.json_data.get_mut() else {
             anyhow::bail!("player data is not initialized");
         };
         json.update().await?;
-        self.freesr_data_signature = match tokio::fs::metadata("freesr-data.json").await {
-            Ok(metadata) => Some((metadata.modified()?, metadata.len())),
-            Err(err) => {
-                tracing::warn!("Could not read freesr-data.json metadata after reload: {err}");
-                None
-            }
-        };
+        self.refresh_freesr_data_signature().await;
         self.sync_player().await
     }
 

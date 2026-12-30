@@ -1,3 +1,5 @@
+use std::collections::{BTreeMap, BTreeSet};
+
 use common::structs::outfit::player_outfit_item_ids;
 use common::{resources::RELIC_AVATAR_RECOMMEND, sr_tools::FreesrData};
 use prost::Message;
@@ -423,78 +425,190 @@ pub async fn on_get_archive_data_cs_req(
 pub async fn on_dress_relic_avatar_cs_req(
     session: &mut PlayerSession,
     req: &DressRelicAvatarCsReq,
-    _: &mut DressRelicAvatarScRsp,
+    res: &mut DressRelicAvatarScRsp,
 ) {
-    let pkt = {
+    res.avatar_id = req.avatar_id;
+    let outcome = {
         let Some(player) = session.json_data.get_mut() else {
             tracing::error!("data is not set!");
+            res.retcode = Retcode::RetPlayerDataError as u32;
             return;
         };
-        let Some(pkt) = equip_relic(player, req) else {
+        let Some((pkt, previous_owners)) = equip_relic(player, req) else {
             return;
         };
-        player.save_persistent().await;
-        pkt
+        let changed_owners = changed_relic_owners(player, &previous_owners);
+        if let Err(error) = player
+            .save_equipment_assignments(&BTreeMap::new(), &changed_owners)
+            .await
+        {
+            restore_relic_owners(player, &previous_owners);
+            Err(error)
+        } else {
+            Ok(pkt)
+        }
     };
-    let _ = session.send(pkt).await;
+    match outcome {
+        Ok(pkt) => {
+            session.refresh_freesr_data_signature().await;
+            let _ = session.send(pkt).await;
+        }
+        Err(error) => {
+            tracing::error!("Failed to persist relic switch: {error:#}");
+            res.retcode = Retcode::RetFail as u32;
+        }
+    }
 }
 
 pub async fn on_take_off_relic_cs_req(
     session: &mut PlayerSession,
     req: &TakeOffRelicCsReq,
-    _: &mut TakeOffRelicScRsp,
+    res: &mut TakeOffRelicScRsp,
 ) {
-    let pkt = {
+    let outcome = {
         let Some(player) = session.json_data.get_mut() else {
             tracing::error!("data is not set!");
+            res.retcode = Retcode::RetPlayerDataError as u32;
             return;
         };
-        let Some(pkt) = unequip_relic(player, req) else {
+        let Some((pkt, previous_owners)) = unequip_relic(player, req) else {
             return;
         };
-        player.save_persistent().await;
-        pkt
+        let changed_owners = changed_relic_owners(player, &previous_owners);
+        if let Err(error) = player
+            .save_equipment_assignments(&BTreeMap::new(), &changed_owners)
+            .await
+        {
+            restore_relic_owners(player, &previous_owners);
+            Err(error)
+        } else {
+            Ok(pkt)
+        }
     };
-    let _ = session.send(pkt).await;
+    match outcome {
+        Ok(pkt) => {
+            session.refresh_freesr_data_signature().await;
+            let _ = session.send(pkt).await;
+        }
+        Err(error) => {
+            tracing::error!("Failed to persist relic unequip: {error:#}");
+            res.retcode = Retcode::RetFail as u32;
+        }
+    }
 }
 
 pub async fn on_dress_avatar_cs_req(
     session: &mut PlayerSession,
     req: &DressAvatarCsReq,
-    _: &mut DressAvatarScRsp,
+    res: &mut DressAvatarScRsp,
 ) {
-    let pkt = {
+    let outcome = {
         let Some(player) = session.json_data.get_mut() else {
             tracing::error!("data is not set!");
+            res.retcode = Retcode::RetPlayerDataError as u32;
             return;
         };
-        let Some(pkt) = set_lightcone_equipper(player, req.avatar_id, req.equipment_unique_id)
+        let Some((pkt, previous_owners)) =
+            set_lightcone_equipper(player, req.avatar_id, req.equipment_unique_id)
         else {
             return;
         };
-        player.save_persistent().await;
-        pkt
+        let changed_owners = changed_lightcone_owners(player, &previous_owners);
+        if let Err(error) = player
+            .save_equipment_assignments(&changed_owners, &BTreeMap::new())
+            .await
+        {
+            restore_lightcone_owners(player, &previous_owners);
+            Err(error)
+        } else {
+            Ok(pkt)
+        }
     };
-    let _ = session.send(pkt).await;
+    match outcome {
+        Ok(pkt) => {
+            session.refresh_freesr_data_signature().await;
+            let _ = session.send(pkt).await;
+        }
+        Err(error) => {
+            tracing::error!("Failed to persist light cone switch: {error:#}");
+            res.retcode = Retcode::RetFail as u32;
+        }
+    }
 }
 
 pub async fn on_take_off_equipment_cs_req(
     session: &mut PlayerSession,
     req: &TakeOffEquipmentCsReq,
-    _: &mut TakeOffEquipmentScRsp,
+    res: &mut TakeOffEquipmentScRsp,
 ) {
-    let pkt = {
+    let outcome = {
         let Some(player) = session.json_data.get_mut() else {
             tracing::error!("data is not set!");
+            res.retcode = Retcode::RetPlayerDataError as u32;
             return;
         };
-        let Some(pkt) = set_lightcone_equipper(player, req.avatar_id, 0) else {
+        let Some((pkt, previous_owners)) = set_lightcone_equipper(player, req.avatar_id, 0) else {
             return;
         };
-        player.save_persistent().await;
-        pkt
+        let changed_owners = changed_lightcone_owners(player, &previous_owners);
+        if let Err(error) = player
+            .save_equipment_assignments(&changed_owners, &BTreeMap::new())
+            .await
+        {
+            restore_lightcone_owners(player, &previous_owners);
+            Err(error)
+        } else {
+            Ok(pkt)
+        }
     };
-    let _ = session.send(pkt).await;
+    match outcome {
+        Ok(pkt) => {
+            session.refresh_freesr_data_signature().await;
+            let _ = session.send(pkt).await;
+        }
+        Err(error) => {
+            tracing::error!("Failed to persist light cone unequip: {error:#}");
+            res.retcode = Retcode::RetFail as u32;
+        }
+    }
+}
+
+pub async fn on_get_big_data_recommend_cs_req(
+    _: &mut PlayerSession,
+    req: &GetBigDataRecommendCsReq,
+    res: &mut GetBigDataRecommendScRsp,
+) {
+    res.equip_avatar = req.equip_avatar;
+    res.big_data_recommend_type = req.big_data_recommend_type;
+    res.has_recommand = false;
+    res.retcode = 0;
+}
+
+pub async fn on_relic_smart_wear_get_pin_relic_cs_req(
+    _: &mut PlayerSession,
+    req: &RelicSmartWearGetPinRelicCsReq,
+    res: &mut RelicSmartWearGetPinRelicScRsp,
+) {
+    res.avatar_id = req.avatar_id;
+    res.retcode = 0;
+}
+
+pub async fn on_relic_smart_wear_get_plan_cs_req(
+    _: &mut PlayerSession,
+    req: &RelicSmartWearGetPlanCsReq,
+    res: &mut RelicSmartWearGetPlanScRsp,
+) {
+    res.avatar_id = req.avatar_id;
+    res.retcode = 0;
+}
+
+pub async fn on_relic_preset_get_plan_cs_req(
+    _: &mut PlayerSession,
+    req: &RelicPresetGetPlanCsReq,
+    res: &mut RelicPresetGetPlanScRsp,
+) {
+    res.avatar_id = req.avatar_id;
+    res.retcode = 0;
 }
 
 pub async fn on_get_big_data_all_recommend_cs_req(
@@ -585,79 +699,167 @@ pub async fn on_rank_up_avatar_cs_req(
 
 // TODO: move these somewhere else?
 
+fn changed_lightcone_owners(
+    player: &FreesrData,
+    previous_owners: &BTreeMap<u32, u32>,
+) -> BTreeMap<u32, u32> {
+    player
+        .lightcones
+        .iter()
+        .filter_map(|lc| {
+            let previous = previous_owners.get(&lc.internal_uid)?;
+            (*previous != lc.equip_avatar).then_some((lc.internal_uid, lc.equip_avatar))
+        })
+        .collect()
+}
+
+fn restore_lightcone_owners(player: &mut FreesrData, previous_owners: &BTreeMap<u32, u32>) {
+    for lc in &mut player.lightcones {
+        if let Some(&owner) = previous_owners.get(&lc.internal_uid) {
+            lc.equip_avatar = owner;
+        }
+    }
+}
+
+fn changed_relic_owners(
+    player: &FreesrData,
+    previous_owners: &BTreeMap<u32, u32>,
+) -> BTreeMap<u32, u32> {
+    player
+        .relics
+        .iter()
+        .filter_map(|relic| {
+            let previous = previous_owners.get(&relic.internal_uid)?;
+            (*previous != relic.equip_avatar).then_some((relic.internal_uid, relic.equip_avatar))
+        })
+        .collect()
+}
+
+fn restore_relic_owners(player: &mut FreesrData, previous_owners: &BTreeMap<u32, u32>) {
+    for relic in &mut player.relics {
+        if let Some(&owner) = previous_owners.get(&relic.internal_uid) {
+            relic.equip_avatar = owner;
+        }
+    }
+}
+
+fn is_active_base_avatar(avatar_id: u32, mc_id: u32, march_id: u32) -> bool {
+    if avatar_id > 8000 {
+        avatar_id == mc_id
+    } else if avatar_id == 1001 || avatar_id == 1224 {
+        avatar_id == march_id
+    } else {
+        true
+    }
+}
+
 fn set_lightcone_equipper(
     player: &mut FreesrData,
     target_avatar: u32,
     target_lightcone_uid: u32,
-) -> Option<PlayerSyncScNotify> {
+) -> Option<(PlayerSyncScNotify, BTreeMap<u32, u32>)> {
     let mut ret = PlayerSyncScNotify::default();
-
-    let target_avatar = player.avatars.get(&target_avatar)?;
+    let target_avatar_id = player.avatars.get(&target_avatar)?.avatar_id;
 
     let cur_avatar_lc_idx = player
         .lightcones
         .iter()
-        .position(|l| l.equip_avatar == target_avatar.avatar_id);
+        .position(|l| l.equip_avatar == target_avatar_id);
 
     // undress
-    if target_lightcone_uid == 0
-        && let Some(cur_avatar_lc_idx) = cur_avatar_lc_idx
-    {
+    if target_lightcone_uid == 0 {
+        let cur_avatar_lc_idx = cur_avatar_lc_idx?;
+        let mut previous_owners = BTreeMap::new();
+        previous_owners.insert(
+            player.lightcones[cur_avatar_lc_idx].internal_uid,
+            player.lightcones[cur_avatar_lc_idx].equip_avatar,
+        );
         player.lightcones[cur_avatar_lc_idx].equip_avatar = 0;
 
         build_sync(
             player,
             &mut ret,
-            vec![target_avatar.avatar_id],
+            vec![target_avatar_id],
             vec![cur_avatar_lc_idx],
             Vec::with_capacity(0),
         );
 
-        return Some(ret);
+        return Some((ret, previous_owners));
     }
 
     let target_lightcone_idx = player
         .lightcones
         .iter()
         .position(|l| l.get_unique_id() == target_lightcone_uid)?;
-
-    // jika avatar sekarang sedang pakai LC, kita tukar pemiliknya dengan pemilik dari LC target
-    if let Some(cur_avatar_lc_idx) = cur_avatar_lc_idx {
-        player.lightcones[cur_avatar_lc_idx].equip_avatar =
-            player.lightcones[target_lightcone_idx].equip_avatar;
+    if cur_avatar_lc_idx == Some(target_lightcone_idx) {
+        return None;
     }
 
-    let avatars_sync = vec![
-        player.lightcones[target_lightcone_idx].equip_avatar, // old
-        target_avatar.avatar_id,                              // cur
-    ];
+    let mut previous_owners = BTreeMap::new();
+    let previous_target_owner = player.lightcones[target_lightcone_idx].equip_avatar;
+    previous_owners.insert(
+        player.lightcones[target_lightcone_idx].internal_uid,
+        previous_target_owner,
+    );
 
-    // set kepemilikan lightcone barunya ke avatar sekarang
-    player.lightcones[target_lightcone_idx].equip_avatar = target_avatar.avatar_id;
+    // Swap owners when the target avatar already holds a light cone.
+    if let Some(cur_avatar_lc_idx) = cur_avatar_lc_idx {
+        previous_owners.insert(
+            player.lightcones[cur_avatar_lc_idx].internal_uid,
+            player.lightcones[cur_avatar_lc_idx].equip_avatar,
+        );
+        player.lightcones[cur_avatar_lc_idx].equip_avatar = previous_target_owner;
+    }
+
+    player.lightcones[target_lightcone_idx].equip_avatar = target_avatar_id;
 
     build_sync(
         player,
         &mut ret,
-        avatars_sync,
-        [Some(target_lightcone_idx), cur_avatar_lc_idx]
+        vec![previous_target_owner, target_avatar_id],
+        [cur_avatar_lc_idx, Some(target_lightcone_idx)]
             .into_iter()
             .flatten()
             .collect(),
         Vec::with_capacity(0),
     );
 
-    Some(ret)
+    Some((ret, previous_owners))
 }
 
-fn equip_relic(player: &mut FreesrData, req: &DressRelicAvatarCsReq) -> Option<PlayerSyncScNotify> {
+fn equip_relic(
+    player: &mut FreesrData,
+    req: &DressRelicAvatarCsReq,
+) -> Option<(PlayerSyncScNotify, BTreeMap<u32, u32>)> {
     let mut ret = PlayerSyncScNotify::default();
+    let target_avatar_id = player.avatars.get(&req.avatar_id)?.avatar_id;
 
-    let target_avatar = player.avatars.get(&req.avatar_id)?;
-
-    let mut avatar_ids_to_sy = vec![];
-    let mut relic_index_to_sync = vec![];
+    let mut avatar_ids_to_sync = Vec::new();
+    let mut relic_index_to_sync = Vec::new();
+    let mut previous_owners = BTreeMap::new();
 
     for param in &req.switch_list {
+        if param.relic_unique_id == 0 {
+            let unequip_indexes: Vec<usize> = player
+                .relics
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| {
+                    r.equip_avatar == target_avatar_id && r.get_slot() == param.relic_type
+                })
+                .map(|(i, _)| i)
+                .collect();
+            for idx in unequip_indexes {
+                previous_owners
+                    .entry(player.relics[idx].internal_uid)
+                    .or_insert(player.relics[idx].equip_avatar);
+                player.relics[idx].equip_avatar = 0;
+                avatar_ids_to_sync.push(target_avatar_id);
+                relic_index_to_sync.push(idx);
+            }
+            continue;
+        }
+
         let Some(target_relic_idx) = player
             .relics
             .iter()
@@ -666,74 +868,98 @@ fn equip_relic(player: &mut FreesrData, req: &DressRelicAvatarCsReq) -> Option<P
             continue;
         };
 
-        let cur_avatar_relic_idx = player.relics.iter().position(|r| {
-            r.equip_avatar == target_avatar.avatar_id && r.get_slot() == param.relic_type
-        });
+        let slot = player.relics[target_relic_idx].get_slot();
+        if param.relic_type != 0 && slot != param.relic_type {
+            continue;
+        }
 
-        // jika avatar sekarang sedang pakai LC, kita tukar pemiliknya dengan pemilik dari LC target
+        let cur_avatar_relic_idx = player
+            .relics
+            .iter()
+            .position(|r| r.equip_avatar == target_avatar_id && r.get_slot() == slot);
+        if cur_avatar_relic_idx == Some(target_relic_idx) {
+            continue;
+        }
+
+        let previous_target_owner = player.relics[target_relic_idx].equip_avatar;
+        previous_owners
+            .entry(player.relics[target_relic_idx].internal_uid)
+            .or_insert(previous_target_owner);
+
+        // Swap owners when the target avatar already wears a relic in this slot.
         if let Some(cur_avatar_relic_idx) = cur_avatar_relic_idx {
-            avatar_ids_to_sy.push(player.relics[cur_avatar_relic_idx].equip_avatar);
-            player.relics[cur_avatar_relic_idx].equip_avatar =
-                player.relics[target_relic_idx].equip_avatar;
-
+            let previous_cur_owner = player.relics[cur_avatar_relic_idx].equip_avatar;
+            previous_owners
+                .entry(player.relics[cur_avatar_relic_idx].internal_uid)
+                .or_insert(previous_cur_owner);
+            avatar_ids_to_sync.push(previous_cur_owner);
+            player.relics[cur_avatar_relic_idx].equip_avatar = previous_target_owner;
             relic_index_to_sync.push(cur_avatar_relic_idx);
         }
 
-        // old owner
-        avatar_ids_to_sy.push(player.relics[target_relic_idx].equip_avatar);
-
-        // set kepemilikan relic barunya ke avatar sekarang
-        player.relics[target_relic_idx].equip_avatar = target_avatar.avatar_id;
-
-        // new owner
-        avatar_ids_to_sy.push(player.relics[target_relic_idx].equip_avatar);
-
+        avatar_ids_to_sync.push(previous_target_owner);
+        player.relics[target_relic_idx].equip_avatar = target_avatar_id;
+        avatar_ids_to_sync.push(target_avatar_id);
         relic_index_to_sync.push(target_relic_idx);
+    }
+
+    if relic_index_to_sync.is_empty() {
+        return None;
     }
 
     build_sync(
         player,
         &mut ret,
-        avatar_ids_to_sy,
+        avatar_ids_to_sync,
         Vec::with_capacity(0),
         relic_index_to_sync,
     );
 
-    Some(ret)
+    Some((ret, previous_owners))
 }
 
-fn unequip_relic(player: &mut FreesrData, req: &TakeOffRelicCsReq) -> Option<PlayerSyncScNotify> {
+fn unequip_relic(
+    player: &mut FreesrData,
+    req: &TakeOffRelicCsReq,
+) -> Option<(PlayerSyncScNotify, BTreeMap<u32, u32>)> {
     let mut ret = PlayerSyncScNotify::default();
+    let target_avatar_id = player.avatars.get(&req.avatar_id)?.avatar_id;
 
-    let target_avatar = player.avatars.get(&req.avatar_id)?;
-
-    let mut relic_index_to_sync = vec![];
+    let mut relic_index_to_sync = Vec::new();
+    let mut previous_owners = BTreeMap::new();
 
     for slot in &req.relic_type_list {
         let relics = player
             .relics
             .iter()
             .enumerate()
-            .filter(|(_, r)| r.equip_avatar == target_avatar.avatar_id && r.get_slot() == *slot)
+            .filter(|(_, r)| r.equip_avatar == target_avatar_id && r.get_slot() == *slot)
             .map(|(i, _)| i)
             .collect::<Vec<_>>();
 
         for relic_idx in &relics {
+            previous_owners
+                .entry(player.relics[*relic_idx].internal_uid)
+                .or_insert(player.relics[*relic_idx].equip_avatar);
             player.relics[*relic_idx].equip_avatar = 0;
         }
 
         relic_index_to_sync.extend(relics);
     }
 
+    if relic_index_to_sync.is_empty() {
+        return None;
+    }
+
     build_sync(
         player,
         &mut ret,
-        vec![req.avatar_id],
+        vec![target_avatar_id],
         Vec::with_capacity(0),
         relic_index_to_sync,
     );
 
-    Some(ret)
+    Some((ret, previous_owners))
 }
 
 fn build_sync(
@@ -743,28 +969,273 @@ fn build_sync(
     lightcone_indexes: Vec<usize>,
     relic_indexes: Vec<usize>,
 ) {
-    let avatar_list = avatar_ids
+    let mut seen_avatars = BTreeSet::new();
+    let unique_avatar_ids: Vec<u32> = avatar_ids
+        .into_iter()
+        .filter(|&id| id != 0 && seen_avatars.insert(id))
+        .collect();
+
+    let mc_id = player.main_character as u32;
+    let march_id = player.march_type as u32;
+    let avatar_list = unique_avatar_ids
         .iter()
-        .filter_map(|id| {
-            player.get_avatar_proto(*id, player.main_character as u32, player.march_type as u32)
-        })
+        .filter(|&&id| is_active_base_avatar(id, mc_id, march_id))
+        .filter_map(|id| player.get_avatar_proto(*id, mc_id, march_id))
         .collect::<Vec<_>>();
 
-    let avatar_path_data_info_list = avatar_ids
+    let avatar_path_data_info_list = unique_avatar_ids
         .into_iter()
         .filter_map(|id| player.get_avatar_path_data_proto(id))
+        .collect();
+
+    let mut seen_relics = BTreeSet::new();
+    let relic_list = relic_indexes
+        .into_iter()
+        .filter(|&idx| seen_relics.insert(idx))
+        .filter_map(|idx| player.relics.get(idx))
+        .map(Into::into)
+        .collect();
+
+    let mut seen_lightcones = BTreeSet::new();
+    let equipment_list = lightcone_indexes
+        .into_iter()
+        .filter(|&idx| seen_lightcones.insert(idx))
+        .filter_map(|idx| player.lightcones.get(idx))
+        .map(Into::into)
         .collect();
 
     ret.avatar_sync = Some(AvatarSync {
         avatar_list,
         avatar_path_data_info_list,
     });
-    ret.relic_list = relic_indexes
-        .into_iter()
-        .map(|id| (&player.relics[id]).into())
-        .collect();
-    ret.equipment_list = lightcone_indexes
-        .into_iter()
-        .map(|id| (&player.lightcones[id]).into())
-        .collect();
+    ret.relic_list = relic_list;
+    ret.equipment_list = equipment_list;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use common::structs::{
+        AvatarData, AvatarJson, BattleConfig, GachaState, Lightcone, MultiPathAvatar, Position,
+        Scene, relic::Relic,
+    };
+    use std::collections::HashMap;
+
+    fn sample_player() -> FreesrData {
+        let avatar = |avatar_id: u32| AvatarJson {
+            avatar_id,
+            data: AvatarData {
+                rank: 0,
+                skills: HashMap::new(),
+                skills_by_anchor_type: HashMap::new(),
+            },
+            level: 80,
+            promotion: 6,
+            techniques: Vec::new(),
+            sp_value: None,
+            sp_max: None,
+            enhanced_id: None,
+            unlocked_enhanced_id: None,
+            dressed_skin_id: 0,
+        };
+        FreesrData {
+            profile_appearance: Default::default(),
+            lightcones: vec![
+                Lightcone {
+                    level: 80,
+                    item_id: 23001,
+                    equip_avatar: 1201,
+                    rank: 1,
+                    promotion: 6,
+                    internal_uid: 0,
+                },
+                Lightcone {
+                    level: 80,
+                    item_id: 23002,
+                    equip_avatar: 1202,
+                    rank: 1,
+                    promotion: 6,
+                    internal_uid: 1,
+                },
+            ],
+            relics: vec![
+                Relic {
+                    level: 15,
+                    relic_id: 61151,
+                    main_affix_id: 1,
+                    sub_affixes: Vec::new(),
+                    internal_uid: 0,
+                    equip_avatar: 1201,
+                },
+                Relic {
+                    level: 15,
+                    relic_id: 61161,
+                    main_affix_id: 1,
+                    sub_affixes: Vec::new(),
+                    internal_uid: 1,
+                    equip_avatar: 1202,
+                },
+            ],
+            avatars: HashMap::from([
+                (1201, avatar(1201)),
+                (1202, avatar(1202)),
+                (8006, avatar(8006)),
+                (8012, avatar(8012)),
+            ]),
+            battle_config: BattleConfig::default(),
+            lineups: BTreeMap::new(),
+            position: Position::default(),
+            scene: Scene::default(),
+            main_character: MultiPathAvatar::FemaleFinality,
+            march_type: MultiPathAvatar::MarchHunt,
+            enable_sw_global: Some(true),
+            enable_castorice_global: Some(true),
+            enable_ex_rank: Some(true),
+            challenge_progress: BTreeMap::new(),
+            peak_lineups: BTreeMap::new(),
+            tierce_lineups: BTreeMap::new(),
+            peak_hard_modes: BTreeMap::new(),
+            active_peak_id: 0,
+            selected_peak_group_id: 0,
+            currency_wars_active: false,
+            currency_wars_division_id: 0,
+            currency_wars_is_overlock: false,
+            currency_wars_unique_id: 0,
+            challenge_origin_scene: None,
+            challenge_origin_position: None,
+            challenge_origin_lineups: None,
+            challenge_origin_battle_config: None,
+            challenge_active_battle_config: None,
+            spawned_monsters: Vec::new(),
+            spawned_battle_config: None,
+            spawned_battle_active: false,
+            player_outfits: Vec::new(),
+            scene_prop_states: BTreeMap::new(),
+            materials: BTreeMap::new(),
+            material_inventory_initialized: true,
+            gacha_state: GachaState::default(),
+        }
+    }
+
+    #[test]
+    fn lightcone_swap_self_noop_and_unequip_sync_cleanly() {
+        let mut player = sample_player();
+
+        // LC internal_uid=0 has non-zero unique_id 3001; internal_uid=1 is 3002.
+        assert!(set_lightcone_equipper(&mut player, 1201, 3001).is_none());
+
+        let (pkt, previous) = set_lightcone_equipper(&mut player, 1201, 3002).unwrap();
+        assert_eq!(player.lightcones[0].equip_avatar, 1202);
+        assert_eq!(player.lightcones[1].equip_avatar, 1201);
+        assert_eq!(changed_lightcone_owners(&player, &previous).len(), 2);
+        assert_eq!(pkt.equipment_list.len(), 2);
+        assert_eq!(pkt.avatar_sync.unwrap().avatar_list.len(), 2);
+
+        let (pkt, previous) = set_lightcone_equipper(&mut player, 1201, 0).unwrap();
+        assert_eq!(player.lightcones[1].equip_avatar, 0);
+        assert_eq!(changed_lightcone_owners(&player, &previous), BTreeMap::from([(1, 0)]));
+        assert_eq!(pkt.equipment_list.len(), 1);
+        assert!(set_lightcone_equipper(&mut player, 1201, 0).is_none());
+    }
+
+    #[test]
+    fn relic_swap_validates_slot_handles_zero_uid_and_dedups_sync() {
+        let mut player = sample_player();
+
+        // Relic internal_uid=0 has non-zero unique_id 1; internal_uid=1 is 2.
+        assert!(
+            equip_relic(
+                &mut player,
+                &DressRelicAvatarCsReq {
+                    avatar_id: 1201,
+                    switch_list: vec![DressRelicParam {
+                        relic_type: 2, // wrong slot (actual is 1)
+                        relic_unique_id: 2,
+                    }],
+                },
+            )
+            .is_none()
+        );
+
+        // Self-equip is a no-op.
+        assert!(
+            equip_relic(
+                &mut player,
+                &DressRelicAvatarCsReq {
+                    avatar_id: 1201,
+                    switch_list: vec![DressRelicParam {
+                        relic_type: 1,
+                        relic_unique_id: 1,
+                    }],
+                },
+            )
+            .is_none()
+        );
+
+        let (pkt, previous) = equip_relic(
+            &mut player,
+            &DressRelicAvatarCsReq {
+                avatar_id: 1201,
+                switch_list: vec![DressRelicParam {
+                    relic_type: 1,
+                    relic_unique_id: 2,
+                }],
+            },
+        )
+        .unwrap();
+        assert_eq!(player.relics[0].equip_avatar, 1202);
+        assert_eq!(player.relics[1].equip_avatar, 1201);
+        assert_eq!(changed_relic_owners(&player, &previous).len(), 2);
+        assert_eq!(pkt.relic_list.len(), 2);
+        let sync = pkt.avatar_sync.unwrap();
+        assert_eq!(sync.avatar_list.len(), 2);
+        assert_eq!(sync.avatar_path_data_info_list.len(), 2);
+
+        // Passing relic_unique_id == 0 clears that slot in real time.
+        let (pkt, previous) = equip_relic(
+            &mut player,
+            &DressRelicAvatarCsReq {
+                avatar_id: 1201,
+                switch_list: vec![DressRelicParam {
+                    relic_type: 1,
+                    relic_unique_id: 0,
+                }],
+            },
+        )
+        .unwrap();
+        assert_eq!(player.relics[1].equip_avatar, 0);
+        assert_eq!(changed_relic_owners(&player, &previous), BTreeMap::from([(1, 0)]));
+        assert_eq!(pkt.relic_list.len(), 1);
+    }
+
+    #[test]
+    fn inactive_multipath_does_not_overwrite_base_avatar_entry() {
+        let mut player = sample_player();
+        player.lightcones[0].equip_avatar = 8006;
+        player.lightcones[1].equip_avatar = 8012;
+
+        let mut pkt = PlayerSyncScNotify::default();
+        build_sync(&mut player, &mut pkt, vec![0, 8006, 8012, 8006], vec![0, 1, 0], vec![]);
+        let sync = pkt.avatar_sync.unwrap();
+        assert_eq!(sync.avatar_list.len(), 1);
+        assert_eq!(sync.avatar_list[0].equipment_unique_id, 3002);
+        assert_eq!(sync.avatar_path_data_info_list.len(), 2);
+        assert_eq!(pkt.equipment_list.len(), 2);
+    }
+
+    #[test]
+    fn get_big_data_recommend_decodes_observed_4851_lc_switch_packet() {
+        let raw = [0x28, 0x01, 0x58, 0xc1, 0x0c];
+        let req = GetBigDataRecommendCsReq::decode(&raw[..]).unwrap();
+        assert_eq!(req.big_data_recommend_type, 1);
+        assert_eq!(req.equip_avatar, 1601);
+        assert_eq!(GetBigDataRecommendCsReq::CMD_ID, 2426);
+        assert_eq!(GetBigDataRecommendScRsp::CMD_ID, 2402);
+        assert_eq!(RelicSmartWearGetPinRelicCsReq::CMD_ID, 8268);
+        assert_eq!(RelicSmartWearGetPinRelicScRsp::CMD_ID, 8252);
+        assert_eq!(RelicSmartWearGetPlanCsReq::CMD_ID, 8269);
+        assert_eq!(RelicSmartWearGetPlanScRsp::CMD_ID, 8264);
+        assert_eq!(RelicPresetGetPlanCsReq::CMD_ID, 9859);
+        assert_eq!(RelicPresetGetPlanScRsp::CMD_ID, 9854);
+    }
 }

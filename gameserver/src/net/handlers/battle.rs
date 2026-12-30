@@ -714,8 +714,37 @@ fn peak_stage_for_event(event_id: u32) -> Option<(&'static AAStageConfig, bool)>
     })
 }
 
-fn first_peak_group_id(groups: &BTreeSet<u32>) -> u32 {
-    groups.iter().next().copied().unwrap_or_default()
+pub(crate) fn configured_peak_group_ids() -> BTreeSet<u32> {
+    AA_CHALLENGE_CONFIG
+        .values()
+        .map(|stage| stage.group_id)
+        .filter(|group_id| *group_id != 0)
+        .collect()
+}
+
+/// The newest Anomaly Arbitration season in the tables is the current one.
+fn latest_peak_group_id(groups: &BTreeSet<u32>) -> u32 {
+    groups.last().copied().unwrap_or_default()
+}
+
+pub(crate) fn resolve_current_peak_group_id(
+    groups: &BTreeSet<u32>,
+    selected_peak_group_id: u32,
+    active_peak_id: u32,
+) -> u32 {
+    let mut current = latest_peak_group_id(groups);
+    if selected_peak_group_id != 0 && groups.contains(&selected_peak_group_id) {
+        current = selected_peak_group_id;
+    }
+    // Keep an in-progress AA run pinned to its own round until the player leaves.
+    if active_peak_id != 0
+        && let Some(stage) = AA_CHALLENGE_CONFIG.get(&active_peak_id)
+        && stage.group_id != 0
+        && groups.contains(&stage.group_id)
+    {
+        current = stage.group_id;
+    }
+    current
 }
 
 fn peak_boss_buff_allowed(stage: &AAStageConfig, is_hard: bool, buff_id: u32) -> bool {
@@ -1560,30 +1589,28 @@ pub async fn on_get_challenge_peak_data_cs_req(
     _req: &GetChallengePeakDataCsReq,
     res: &mut GetChallengePeakDataScRsp,
 ) {
-    let mut groups = BTreeSet::new();
-    for stage in AA_CHALLENGE_CONFIG.values() {
-        if stage.group_id != 0 {
-            groups.insert(stage.group_id);
-        }
-    }
+    let groups = configured_peak_group_ids();
     if groups.is_empty() {
         tracing::error!("Unable to send AA challenge data: no configured peak groups were loaded");
         res.retcode = 2801;
         return;
     }
 
-    let peak_lineups = session
+    let (peak_lineups, peak_hard_modes, selected_peak_group_id, active_peak_id) = session
         .json_data
         .get()
-        .map(|player| player.peak_lineups.clone())
-        .unwrap_or_default();
-    let peak_hard_modes = session
-        .json_data
-        .get()
-        .map(|player| player.peak_hard_modes.clone())
+        .map(|player| {
+            (
+                player.peak_lineups.clone(),
+                player.peak_hard_modes.clone(),
+                player.selected_peak_group_id,
+                player.active_peak_id,
+            )
+        })
         .unwrap_or_default();
     res.retcode = 0;
-    res.current_peak_group_id = first_peak_group_id(&groups);
+    res.current_peak_group_id =
+        resolve_current_peak_group_id(&groups, selected_peak_group_id, active_peak_id);
     res.challenge_peak_groups = groups
         .into_iter()
         .map(|group_id| {
@@ -2318,9 +2345,10 @@ mod tests {
         challenge_lineup_switch_notifications, challenge_lineup_switch_notifications_for_node,
         challenge_node_buff_ids, challenge_phase_settle_notify, challenge_player_spawn_position,
         challenge_scene_matches_entry, challenge_start_lineups, challenge_tierce_lineups,
-        cocoon_battle_config, empty_cur_battle_info_response, first_peak_group_id,
-        known_endgame_challenges, next_endgame_challenge_node, peak_battle_config,
-        peak_battle_target_ids, peak_boss_buff_allowed, peak_stage_for_event, resolve_endgame_node,
+        cocoon_battle_config, empty_cur_battle_info_response, known_endgame_challenges,
+        latest_peak_group_id, next_endgame_challenge_node, peak_battle_config,
+        peak_battle_target_ids, peak_boss_buff_allowed, peak_stage_for_event,
+        resolve_current_peak_group_id, resolve_endgame_node,
         resolve_endgame_tierce_node, save_requested_tierce_lineups, selected_story_buffs,
         set_battle_monster_waves,
     };
@@ -2388,7 +2416,7 @@ mod tests {
             .map(|stage| stage.group_id)
             .filter(|group_id| *group_id != 0)
             .collect::<BTreeSet<_>>();
-        let group_id = first_peak_group_id(&groups);
+        let group_id = latest_peak_group_id(&groups);
         let stages = AA_CHALLENGE_CONFIG
             .values()
             .filter(|stage| stage.group_id == group_id && !stage.is_boss)
@@ -3189,14 +3217,33 @@ mod tests {
     }
 
     #[test]
-    fn current_peak_group_uses_the_first_configured_group() {
+    fn current_peak_group_uses_the_latest_configured_groups() {
         let groups = AA_CHALLENGE_CONFIG
             .values()
             .map(|stage| stage.group_id)
             .filter(|group_id| *group_id != 0)
             .collect::<BTreeSet<_>>();
 
-        assert_eq!(first_peak_group_id(&groups), 1);
+        assert_eq!(latest_peak_group_id(&groups), 1);
+    }
+
+    #[test]
+    fn current_peak_group_respects_selection_and_active_run() {
+        let groups = AA_CHALLENGE_CONFIG
+            .values()
+            .map(|stage| stage.group_id)
+            .filter(|group_id| *group_id != 0)
+            .collect::<BTreeSet<_>>();
+        assert!(groups.contains(&1) && groups.contains(&2));
+        assert_eq!(resolve_current_peak_group_id(&groups, 0, 0), 1);
+        assert_eq!(resolve_current_peak_group_id(&groups, 2, 0), 2);
+        assert_eq!(resolve_current_peak_group_id(&groups, 9999, 0), 1);
+        let group_one_stage = AA_CHALLENGE_CONFIG
+            .values()
+            .find(|stage| stage.group_id == 1)
+            .map(|stage| stage.id)
+            .expect("group 1 stage should exist");
+        assert_eq!(resolve_current_peak_group_id(&groups, 2, group_one_stage), 1);
     }
 
     #[test]

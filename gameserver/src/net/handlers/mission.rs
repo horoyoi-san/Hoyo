@@ -1,6 +1,9 @@
 use super::*;
 
-const AA_PANEL_UNLOCK_QUEST_ID: u32 = 2200506;
+/// Quests the client checks before it shows or opens Anomaly Arbitration (`ConstValueClient`):
+/// - 2200506 `ChallengePeak_Pre_Quest` and 2200512 `ChallengePeak_Pre_Quest_After_Horiz`: the mode is unlocked.
+/// - 4080203 `ChallengePeak_Pre_GameplayGuide_Quest`: the mode is listed under Treasures Lightward.
+const AA_UNLOCK_QUEST_IDS: [u32; 3] = [2200506, 2200512, 4080203];
 
 fn finished_main_mission_ids(requested_ids: &[u32]) -> Vec<u32> {
     let mut ids = requested_ids.to_vec();
@@ -23,12 +26,15 @@ fn finished_main_mission_ids(requested_ids: &[u32]) -> Vec<u32> {
 }
 
 fn finished_quest_data() -> Vec<Quest> {
-    vec![Quest {
-        id: AA_PANEL_UNLOCK_QUEST_ID,
-        progress: 1,
-        status: QuestStatus::QuestFinish.into(),
-        ..Default::default()
-    }]
+    AA_UNLOCK_QUEST_IDS
+        .into_iter()
+        .map(|id| Quest {
+            id,
+            progress: 1,
+            status: QuestStatus::QuestFinish.into(),
+            ..Default::default()
+        })
+        .collect()
 }
 
 pub async fn on_get_mission_status_cs_req(
@@ -84,11 +90,15 @@ mod tests {
     }
 
     #[test]
-    fn quest_data_marks_aa_panel_prerequisite_finished() {
+    fn quest_data_marks_aa_prerequisites_finished() {
         let quest_list = finished_quest_data();
 
-        assert_eq!(quest_list.len(), 1);
-        assert_eq!(quest_list[0].id, AA_PANEL_UNLOCK_QUEST_ID);
-        assert_eq!(quest_list[0].status, QuestStatus::QuestFinish as i32);
+        let ids = quest_list.iter().map(|quest| quest.id).collect::<Vec<_>>();
+        assert_eq!(ids, [2200506, 2200512, 4080203]);
+        assert!(
+            quest_list
+                .iter()
+                .all(|quest| quest.status == QuestStatus::QuestFinish as i32)
+        );
     }
 }
