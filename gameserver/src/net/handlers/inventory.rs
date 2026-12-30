@@ -383,25 +383,27 @@ pub async fn on_get_bag_cs_req(
 
     res.equipment_list = player.lightcones.iter().map(|v| v.into()).collect();
     res.relic_list = player.relics.iter().map(|v| v.into()).collect();
-    res.material_list = vec![
-        Material {
-            tid: 101, // Normal Pass
-            num: player.gacha_state.regular_passes,
-            ..Default::default()
-        },
-        Material {
-            tid: 102, // Special Pass
-            num: player.gacha_state.special_passes,
-            ..Default::default()
-        },
-    ];
-    if player.gacha_state.stellar_jade > 0 {
-        res.material_list.push(Material {
-            tid: 1,
-            num: player.gacha_state.stellar_jade,
-            ..Default::default()
-        });
+    let mut material_counts = std::collections::BTreeMap::from([
+        (101, player.gacha_state.regular_passes),
+        (102, player.gacha_state.special_passes),
+        (1, player.gacha_state.stellar_jade),
+    ]);
+    for (&item_id, &item_num) in &player.materials {
+        if matches!(item_id, 1 | 101 | 102) {
+            continue;
+        }
+        let existing = material_counts.entry(item_id).or_default();
+        *existing = existing.saturating_add(item_num);
     }
+    res.material_list = material_counts
+        .into_iter()
+        .filter(|(item_id, item_num)| *item_num > 0 || *item_id == 101 || *item_id == 102)
+        .map(|(tid, num)| Material {
+            tid,
+            num,
+            ..Default::default()
+        })
+        .collect();
     res.material_list
         .extend(player_outfit_item_ids().map(|tid| Material {
             tid,

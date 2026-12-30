@@ -8,6 +8,32 @@ use proto::*;
 use super::PlayerSession;
 use super::handlers::*;
 
+async fn send_profile_selection_response<M: prost::Message>(
+    session: &mut PlayerSession,
+    response: M,
+    cmd_id_env: &str,
+) -> Result<()> {
+    let cmd_id = std::env::var(cmd_id_env)
+        .ok()
+        .and_then(|id| id.parse::<u16>().ok())
+        .filter(|id| *id != 0);
+    let Some(cmd_id) = cmd_id else {
+        tracing::warn!(
+            "Profile selection processed but response ID is unavailable; set {cmd_id_env} for this client version"
+        );
+        return Ok(());
+    };
+    let mut body = Vec::new();
+    response.encode(&mut body)?;
+    session
+        .send_raw(NetPacket {
+            cmd_type: cmd_id,
+            head: Vec::new(),
+            body,
+        })
+        .await
+}
+
 const HEAD_MAGIC: u32 = 0x9D74C714;
 const TAIL_MAGIC: u32 = 0xD7A152C8;
 const SET_CLIENT_PAUSED_CS_REQ_CMD_ID: u16 = 1426;
@@ -497,6 +523,18 @@ macro_rules! trait_handler {
                 use ::prost::Message;
                 if cmd_id != 64 {
                     tracing::info!("raw cmd={cmd_id} len={}: {:02x?}", payload.len(), &payload[..payload.len().min(200)]);
+                }
+                if cmd_id == <SetHeadIconCsReq as proto::CmdID>::CMD_ID {
+                    let request = SetHeadIconCsReq::decode(&payload[..])?;
+                    let mut response = SetHeadIconScRsp::default();
+                    on_set_head_icon_cs_req(session, &request, &mut response).await;
+                    return send_profile_selection_response(session, response, "HOYO_SET_HEAD_ICON_RSP_ID").await;
+                }
+                if cmd_id == <SetPersonalCardCsReq as proto::CmdID>::CMD_ID {
+                    let request = SetPersonalCardCsReq::decode(&payload[..])?;
+                    let mut response = SetPersonalCardScRsp::default();
+                    on_set_personal_card_cs_req(session, &request, &mut response).await;
+                    return send_profile_selection_response(session, response, "HOYO_SET_PERSONAL_CARD_RSP_ID").await;
                 }
                 if cmd_id == GET_BAG_45_REQUEST_CMD_ID {
                     on_get_bag_45_compat(session).await?;
@@ -1040,7 +1078,9 @@ trait_handler! {
     GetBasicInfo;
     GetAvatarData;
     GetPlayerBoardData;
-    SetHeadIcon;
+    GetPhoneData;
+    SelectChatBubble;
+    SetAvatarPath;
     GetAllLineupData;
     GetCurLineupData;
     GetCurSceneInfo;

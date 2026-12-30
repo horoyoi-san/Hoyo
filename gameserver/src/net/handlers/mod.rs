@@ -104,7 +104,6 @@ dummy! {
     // GetChatFriendHistory,
     GetSecretKeyInfo,
     GetVideoVersionKey,
-    GetPhoneData,
     // PlayerLoginFinish,
     FinishTalkMission,
     GetRechargeGiftInfo,

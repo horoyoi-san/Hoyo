@@ -6,11 +6,29 @@ use super::{
     avatar::{AvatarJson, MultiPathAvatar},
     battle::BattleConfig,
     lightcone::Lightcone,
-    outfit::{DEFAULT_PLAYER_OUTFITS, default_player_outfits},
+    outfit::default_player_outfits,
     scene::{Position, Scene},
 };
 
 pub type ScenePropStates = BTreeMap<u32, BTreeMap<u32, BTreeMap<u32, u32>>>;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProfileAppearance {
+    pub head_icon_id: u32,
+    pub personal_card_id: u32,
+    pub chat_bubble_id: u32,
+}
+
+impl Default for ProfileAppearance {
+    fn default() -> Self {
+        Self {
+            head_icon_id: 208012,
+            personal_card_id: 253000,
+            chat_bubble_id: 220000,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -65,6 +83,8 @@ impl Default for GachaState {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Persistent {
     #[serde(default)]
+    pub profile_appearance: ProfileAppearance,
+    #[serde(default)]
     pub lineups: BTreeMap<u32, u32>,
     #[serde(default)]
     pub challenge_progress: BTreeMap<u32, BTreeMap<u32, ChallengeProgress>>,
@@ -118,6 +138,10 @@ pub struct Persistent {
     pub player_outfits: Vec<u32>,
     #[serde(default)]
     pub scene_prop_states: ScenePropStates,
+    #[serde(default)]
+    pub materials: BTreeMap<u32, u32>,
+    #[serde(default)]
+    pub material_inventory_initialized: bool,
     #[serde(default)]
     pub gacha_state: GachaState,
 }
@@ -177,7 +201,8 @@ fn default_true() -> Option<bool> {
 impl Default for Persistent {
     fn default() -> Self {
         Self {
-            lineups: BTreeMap::from([(0, 1313), (1, 1006), (2, 8001), (3, 1405)]),
+            profile_appearance: ProfileAppearance::default(),
+            lineups: BTreeMap::from([(0, 1601), (1, 1507), (2, 1506), (3, 1005)]),
             challenge_progress: BTreeMap::new(),
             peak_lineups: BTreeMap::new(),
             tierce_lineups: BTreeMap::new(),
@@ -194,7 +219,7 @@ impl Default for Persistent {
             challenge_active_battle_config: None,
             spawned_monsters: Vec::new(),
             position: Default::default(),
-            main_character: MultiPathAvatar::FemaleRemembrance,
+            main_character: MultiPathAvatar::FemaleFinality,
             scene: Default::default(),
             march_type: MultiPathAvatar::MarchHunt,
             // game_language: AllowedLanguages::En,
@@ -204,8 +229,10 @@ impl Default for Persistent {
             enable_ex_rank: Some(true),
             unlocked_ex_ranks: BTreeMap::new(),
             dressed_skins: BTreeMap::new(),
-            player_outfits: DEFAULT_PLAYER_OUTFITS.to_vec(),
+            player_outfits: default_player_outfits(),
             scene_prop_states: BTreeMap::new(),
+            materials: BTreeMap::new(),
+            material_inventory_initialized: false,
             gacha_state: GachaState::default(),
         }
     }
@@ -276,7 +303,7 @@ mod tests {
             .unwrap()
             .remove("player_outfits");
         let loaded: Persistent = serde_json::from_value(legacy_state).unwrap();
-        assert_eq!(loaded.player_outfits, DEFAULT_PLAYER_OUTFITS);
+        assert_eq!(loaded.player_outfits, default_player_outfits());
     }
 
     #[test]

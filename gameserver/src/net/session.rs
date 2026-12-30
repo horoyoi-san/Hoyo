@@ -34,6 +34,7 @@ struct RemoteEndPoint {
 pub struct ScenePropEntity {
     pub group_id: u32,
     pub inst_id: u32,
+    pub chest_id: u32,
     pub prop_id: u32,
     pub state: u32,
     pub motion: MotionInfo,

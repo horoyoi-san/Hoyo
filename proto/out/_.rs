@@ -3177,6 +3177,22 @@ pub struct AvatarPathChangedNotify {
     pub base_avatar_id: u32,
 }
 #[derive(proto_derive::CmdID)]
+#[cmdid(317)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetAvatarPathCsReq {
+    #[prost(enumeration = "MultiPathAvatarType", tag = "4")]
+    pub avatar_id: i32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(322)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetAvatarPathScRsp {
+    #[prost(enumeration = "MultiPathAvatarType", tag = "6")]
+    pub avatar_id: i32,
+    #[prost(uint32, tag = "2")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Hebiibbmnkg {
     #[prost(uint32, tag = "2")]
@@ -5183,6 +5199,22 @@ pub struct GetPhoneDataScRsp {
     pub owned_chat_bubbles: ::prost::alloc::vec::Vec<u32>,
 }
 #[derive(proto_derive::CmdID)]
+#[cmdid(5116)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SelectChatBubbleCsReq {
+    #[prost(uint32, tag = "5")]
+    pub bubble_id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(5188)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SelectChatBubbleScRsp {
+    #[prost(uint32, tag = "10")]
+    pub cur_chat_bubble: u32,
+    #[prost(uint32, tag = "1")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
 #[cmdid(8)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PlayerLoginCsReq {
@@ -5645,6 +5677,7 @@ pub struct GetPlayerBoardDataScRsp {
     pub jjddekiaofc: ::prost::alloc::vec::Vec<u32>,
 }
 #[derive(proto_derive::CmdID)]
+#[cmdid(2816)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetHeadIconCsReq {
     #[prost(uint32, tag = "15")]
@@ -5657,6 +5690,21 @@ pub struct SetHeadIconScRsp {
     pub current_head_icon_id: u32,
     #[prost(uint32, tag = "3")]
     pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(2837)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetPersonalCardCsReq {
+    #[prost(uint32, tag = "2")]
+    pub id: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetPersonalCardScRsp {
+    #[prost(uint32, tag = "15")]
+    pub retcode: u32,
+    #[prost(uint32, tag = "10")]
+    pub current_personal_card_id: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -6105,31 +6153,31 @@ pub struct SceneActorInfo {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NpcMonsterRogueInfo {
-    #[prost(uint32, tag = "14")]
+    #[prost(uint32, tag = "1")]
     pub rogue_monster_id: u32,
-    #[prost(uint32, tag = "7")]
+    #[prost(uint32, tag = "6")]
     pub elite_group: u32,
-    #[prost(uint32, tag = "10")]
+    #[prost(uint32, tag = "7")]
     pub hard_level_group: u32,
-    #[prost(enumeration = "Jnboifcnbch", tag = "1")]
+    #[prost(enumeration = "Jnboifcnbch", tag = "8")]
     pub dpcndaddcaj: i32,
-    #[prost(uint32, tag = "2")]
+    #[prost(uint32, tag = "12")]
     pub iedebfccknl: u32,
-    #[prost(uint32, tag = "9")]
+    #[prost(uint32, tag = "13")]
     pub level: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NpcMonsterExtraInfo {
-    #[prost(message, optional, tag = "6")]
+    #[prost(message, optional, tag = "8")]
     pub rogue_game_info: ::core::option::Option<NpcMonsterRogueInfo>,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Gilbmelhgcb {
-    #[prost(uint32, repeated, tag = "10")]
+    #[prost(uint32, repeated, tag = "1")]
     pub jmmbaaliojl: ::prost::alloc::vec::Vec<u32>,
-    #[prost(uint32, tag = "14")]
+    #[prost(uint32, tag = "15")]
     pub stage_id: u32,
 }
 #[derive(proto_derive::CmdID)]
@@ -6153,19 +6201,19 @@ pub struct SceneNpcMonsterInfo {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct NpcRogueGameInfo {
-    #[prost(uint32, tag = "13")]
+    #[prost(uint32, tag = "1")]
     pub aiafekgbfif: u32,
-    #[prost(uint32, tag = "7")]
+    #[prost(uint32, tag = "5")]
     pub mjbknmjhogp: u32,
-    #[prost(bool, tag = "12")]
+    #[prost(bool, tag = "7")]
     pub djepgkbmicm: bool,
-    #[prost(bool, tag = "10")]
+    #[prost(bool, tag = "8")]
     pub nlaflkplpfe: bool,
     #[prost(map = "uint32, uint32", tag = "9")]
     pub ldpajkiepip: ::std::collections::HashMap<u32, u32>,
-    #[prost(uint32, tag = "15")]
+    #[prost(uint32, tag = "12")]
     pub oeanpihchhf: u32,
-    #[prost(bool, tag = "11")]
+    #[prost(bool, tag = "15")]
     pub fkkmljnkhdh: bool,
 }
 #[derive(proto_derive::CmdID)]
@@ -6189,7 +6237,7 @@ pub struct Mhgaolcdonk {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct NpcExtraInfo {
-    #[prost(oneof = "npc_extra_info::Kknboacncon", tags = "15, 4, 11")]
+    #[prost(oneof = "npc_extra_info::Kknboacncon", tags = "1, 7, 11")]
     pub kknboacncon: ::core::option::Option<npc_extra_info::Kknboacncon>,
 }
 /// Nested message and enum types in `NpcExtraInfo`.
@@ -6197,9 +6245,9 @@ pub mod npc_extra_info {
     #[derive(proto_derive::CmdID)]
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Kknboacncon {
-        #[prost(message, tag = "15")]
+        #[prost(message, tag = "1")]
         Dkpfhlbffhi(super::Mhgaolcdonk),
-        #[prost(message, tag = "4")]
+        #[prost(message, tag = "7")]
         Mblffikgmop(super::Pagohcjgolc),
         #[prost(message, tag = "11")]
         RogueGameInfo(super::NpcRogueGameInfo),
@@ -6216,31 +6264,31 @@ pub struct SceneNpcInfo {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PropRogueInfo {
-    #[prost(uint32, tag = "12")]
-    pub gecocmlbbpe: u32,
-    #[prost(uint32, tag = "14")]
-    pub kkmefdeflbi: u32,
-    #[prost(uint32, tag = "1")]
-    pub room_id: u32,
     #[prost(uint32, tag = "4")]
+    pub gecocmlbbpe: u32,
+    #[prost(uint32, tag = "9")]
+    pub kkmefdeflbi: u32,
+    #[prost(uint32, tag = "12")]
+    pub room_id: u32,
+    #[prost(uint32, tag = "15")]
     pub majkfimpoof: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Hlfakeobfab {
-    #[prost(uint32, tag = "5")]
+    #[prost(uint32, tag = "2")]
     pub hjmacpmoinc: u32,
-    #[prost(uint32, tag = "1")]
-    pub afemblfccch: u32,
-    #[prost(uint32, tag = "11")]
+    #[prost(uint32, tag = "8")]
     pub pbmahojbagg: u32,
+    #[prost(uint32, tag = "12")]
+    pub afemblfccch: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Bgflakmoigc {
-    #[prost(bool, tag = "7")]
+    #[prost(bool, tag = "12")]
     pub jjmkahibdbh: bool,
-    #[prost(bool, tag = "10")]
+    #[prost(bool, tag = "13")]
     pub amicpgoihll: bool,
 }
 #[derive(proto_derive::CmdID)]
@@ -6304,9 +6352,9 @@ pub struct PropTimelineInfo {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PropExtraInfo {
-    #[prost(message, optional, tag = "4")]
+    #[prost(message, optional, tag = "5")]
     pub timeline_info: ::core::option::Option<PropTimelineInfo>,
-    #[prost(oneof = "prop_extra_info::Kknboacncon", tags = "14, 2, 11, 10, 5, 7, 13, 6")]
+    #[prost(oneof = "prop_extra_info::Kknboacncon", tags = "1, 4, 7, 9, 10, 13, 14, 15")]
     pub kknboacncon: ::core::option::Option<prop_extra_info::Kknboacncon>,
 }
 /// Nested message and enum types in `PropExtraInfo`.
@@ -6314,21 +6362,21 @@ pub mod prop_extra_info {
     #[derive(proto_derive::CmdID)]
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Kknboacncon {
-        #[prost(message, tag = "14")]
+        #[prost(message, tag = "1")]
         Ogljiojbien(super::Bgflakmoigc),
-        #[prost(message, tag = "2")]
+        #[prost(message, tag = "4")]
         Mfcplghhpnp(super::Onnejipghck),
-        #[prost(message, tag = "11")]
-        Idmaelpella(super::Pgllfcmefkg),
-        #[prost(message, tag = "10")]
-        Aefmmohkchj(super::Hlfakeobfab),
-        #[prost(message, tag = "5")]
-        Oemhokembkm(super::Nbdkncjgomn),
         #[prost(message, tag = "7")]
-        RogueGameInfo(super::PropRogueInfo),
+        Idmaelpella(super::Pgllfcmefkg),
+        #[prost(message, tag = "9")]
+        Aefmmohkchj(super::Hlfakeobfab),
+        #[prost(message, tag = "10")]
+        Oemhokembkm(super::Nbdkncjgomn),
         #[prost(message, tag = "13")]
+        RogueGameInfo(super::PropRogueInfo),
+        #[prost(message, tag = "14")]
         Acjpmkhjldb(super::Apkenkidmgc),
-        #[prost(message, tag = "6")]
+        #[prost(message, tag = "15")]
         Adnhhaellnc(super::Ebbojacnhec),
     }
 }
@@ -6367,14 +6415,14 @@ pub struct SceneSummonUnitInfo {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SceneEntityInfo {
-    #[prost(message, optional, tag = "8")]
-    pub motion: ::core::option::Option<MotionInfo>,
+    #[prost(uint32, tag = "9")]
+    pub entity_id: u32,
     #[prost(uint32, tag = "2")]
     pub group_id: u32,
     #[prost(uint32, tag = "11")]
     pub inst_id: u32,
-    #[prost(uint32, tag = "9")]
-    pub entity_id: u32,
+    #[prost(message, optional, tag = "8")]
+    pub motion: ::core::option::Option<MotionInfo>,
     #[prost(oneof = "scene_entity_info::Entity", tags = "5, 7, 10, 6, 13")]
     pub entity: ::core::option::Option<scene_entity_info::Entity>,
 }
@@ -6418,9 +6466,9 @@ pub struct BuffInfo {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Hgnbpanecal {
-    #[prost(message, repeated, tag = "3")]
+    #[prost(message, repeated, tag = "5")]
     pub buff_list: ::prost::alloc::vec::Vec<BuffInfo>,
-    #[prost(uint32, repeated, tag = "7")]
+    #[prost(uint32, repeated, tag = "14")]
     pub entity_id: ::prost::alloc::vec::Vec<u32>,
 }
 #[derive(proto_derive::CmdID)]
@@ -6428,15 +6476,15 @@ pub struct Hgnbpanecal {
 pub struct CustomSaveData {
     #[prost(string, tag = "5")]
     pub save_data: ::prost::alloc::string::String,
-    #[prost(uint32, tag = "2")]
+    #[prost(uint32, tag = "15")]
     pub group_id: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Hieklhpinhl {
-    #[prost(uint32, tag = "2")]
+    #[prost(uint32, tag = "5")]
     pub hocmhabklgj: u32,
-    #[prost(uint32, tag = "15")]
+    #[prost(uint32, tag = "13")]
     pub ofbpkcncgfg: u32,
 }
 #[derive(proto_derive::CmdID)]
@@ -6468,55 +6516,55 @@ pub struct MissionStatusBySceneInfo {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SceneInfo {
-    #[prost(uint32, tag = "10")]
-    pub world_id: u32,
     #[prost(message, repeated, tag = "11")]
     pub cpikfgpcoce: ::prost::alloc::vec::Vec<Hgnbpanecal>,
-    #[prost(uint32, tag = "13")]
-    pub entry_id: u32,
-    #[prost(message, repeated, tag = "5")]
-    pub custom_data_list: ::prost::alloc::vec::Vec<CustomSaveData>,
+    #[prost(uint32, tag = "3")]
+    pub floor_id: u32,
+    #[prost(uint32, tag = "15")]
+    pub client_pos_version: u32,
     #[prost(uint32, tag = "2")]
     pub plane_id: u32,
     #[prost(uint32, tag = "12")]
     pub leader_entity_id: u32,
-    #[prost(uint32, tag = "3")]
-    pub floor_id: u32,
-    #[prost(uint32, repeated, tag = "1939")]
-    pub opened_chests_list: ::prost::alloc::vec::Vec<u32>,
-    #[prost(uint32, tag = "15")]
-    pub client_pos_version: u32,
-    #[prost(uint32, tag = "6")]
-    pub game_mode_type: u32,
-    #[prost(map = "uint32, message", tag = "7")]
-    pub bikbfgpfaac: ::std::collections::HashMap<u32, Hieklhpinhl>,
     #[prost(message, repeated, tag = "4")]
     pub scene_buff_info_list: ::prost::alloc::vec::Vec<BuffInfo>,
+    #[prost(uint32, repeated, tag = "1939")]
+    pub opened_chests_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(message, repeated, tag = "5")]
+    pub custom_data_list: ::prost::alloc::vec::Vec<CustomSaveData>,
+    #[prost(uint32, tag = "13")]
+    pub entry_id: u32,
     #[prost(message, repeated, tag = "8")]
     pub entity_list: ::prost::alloc::vec::Vec<SceneEntityInfo>,
+    #[prost(uint32, tag = "10")]
+    pub world_id: u32,
+    #[prost(map = "uint32, message", tag = "7")]
+    pub bikbfgpfaac: ::std::collections::HashMap<u32, Hieklhpinhl>,
+    #[prost(uint32, tag = "6")]
+    pub game_mode_type: u32,
+    #[prost(uint32, tag = "200")]
+    pub dimension_id: u32,
+    #[prost(message, optional, tag = "1550")]
+    pub scene_identifier: ::core::option::Option<SceneIdentifier>,
     #[prost(message, optional, tag = "86")]
     pub fojjgjpimbl: ::core::option::Option<Belnlojafcm>,
-    #[prost(uint32, tag = "1107")]
-    pub content_id: u32,
+    #[prost(uint32, repeated, tag = "14")]
+    pub lighten_section_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(message, optional, tag = "2037")]
+    pub scene_mission_info: ::core::option::Option<MissionStatusBySceneInfo>,
     #[prost(uint32, tag = "225")]
     pub game_story_line_id: u32,
     #[prost(message, repeated, tag = "1852")]
     pub entity_group_list: ::prost::alloc::vec::Vec<SceneEntityGroupInfo>,
-    #[prost(uint32, repeated, tag = "14")]
-    pub lighten_section_list: ::prost::alloc::vec::Vec<u32>,
     #[prost(uint64, tag = "1878")]
     pub interact_id: u64,
-    #[prost(message, optional, tag = "1550")]
-    pub scene_identifier: ::core::option::Option<SceneIdentifier>,
-    #[prost(message, optional, tag = "2037")]
-    pub scene_mission_info: ::core::option::Option<MissionStatusBySceneInfo>,
     #[prost(map = "string, int32", tag = "531")]
     pub floor_saved_value_map: ::std::collections::HashMap<
         ::prost::alloc::string::String,
         i32,
     >,
-    #[prost(uint32, tag = "200")]
-    pub dimension_id: u32,
+    #[prost(uint32, tag = "1107")]
+    pub content_id: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -6570,22 +6618,22 @@ pub struct EnterSectionScRsp {
 #[cmdid(1416)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct InteractPropCsReq {
-    #[prost(uint32, tag = "4")]
-    pub interact_id2: u32,
-    #[prost(uint64, tag = "10")]
-    pub interact_id: u64,
     #[prost(uint32, tag = "1")]
+    pub interact_id2: u32,
+    #[prost(uint64, tag = "4")]
+    pub interact_id: u64,
+    #[prost(uint32, tag = "14")]
     pub prop_entity_id: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[cmdid(1488)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct InteractPropScRsp {
-    #[prost(uint32, tag = "3")]
+    #[prost(uint32, tag = "1")]
     pub prop_state: u32,
-    #[prost(uint32, tag = "8")]
+    #[prost(uint32, tag = "6")]
     pub prop_entity_id: u32,
-    #[prost(uint32, tag = "2")]
+    #[prost(uint32, tag = "13")]
     pub retcode: u32,
 }
 #[derive(proto_derive::CmdID)]
@@ -6676,10 +6724,10 @@ pub struct GetCurSceneInfoCsReq {}
 #[cmdid(1495)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetCurSceneInfoScRsp {
-    #[prost(message, optional, tag = "7")]
-    pub scene: ::core::option::Option<SceneInfo>,
     #[prost(uint32, tag = "1")]
     pub retcode: u32,
+    #[prost(message, optional, tag = "7")]
+    pub scene: ::core::option::Option<SceneInfo>,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -6749,16 +6797,16 @@ pub struct SceneIdentifier {
 #[cmdid(1478)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EnterSceneCsReq {
+    #[prost(uint32, tag = "1")]
+    pub teleport_id: u32,
     #[prost(message, optional, tag = "7")]
     pub scene_identifier: ::core::option::Option<SceneIdentifier>,
     #[prost(uint32, tag = "13")]
     pub entry_id: u32,
-    #[prost(message, optional, tag = "14")]
-    pub idabokljolg: ::core::option::Option<Vector>,
     #[prost(uint64, tag = "10")]
     pub interact_id: u64,
-    #[prost(uint32, tag = "1")]
-    pub entry_id2: u32,
+    #[prost(message, optional, tag = "14")]
+    pub idabokljolg: ::core::option::Option<Vector>,
     #[prost(bool, tag = "12")]
     pub fbpkofoiolc: bool,
     #[prost(bool, tag = "11")]
@@ -6834,43 +6882,43 @@ pub struct ChestInfo {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Fahfbejcklf {
-    #[prost(uint32, tag = "15")]
+    #[prost(uint32, tag = "7")]
     pub jbgifbgmlmf: u32,
-    #[prost(uint32, tag = "9")]
+    #[prost(uint32, tag = "15")]
     pub r#type: u32,
-    #[prost(uint32, tag = "5")]
+    #[prost(uint32, tag = "11")]
     pub pijbpdpeodg: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SceneMapInfo {
+    #[prost(uint32, repeated, tag = "1")]
+    pub unlock_teleport_list: ::prost::alloc::vec::Vec<u32>,
     #[prost(uint32, tag = "8")]
     pub retcode: u32,
-    #[prost(uint32, tag = "11")]
-    pub dimension_id: u32,
     #[prost(uint32, repeated, tag = "222")]
     pub opened_chests_list: ::prost::alloc::vec::Vec<u32>,
     #[prost(message, repeated, tag = "3")]
     pub map_info_prop_list: ::prost::alloc::vec::Vec<MazePropState>,
+    #[prost(uint32, tag = "11")]
+    pub dimension_id: u32,
+    #[prost(uint32, tag = "4")]
+    pub entry_id: u32,
     #[prost(uint32, tag = "2")]
     pub eejmjglnail: u32,
+    #[prost(uint32, tag = "15")]
+    pub floor_id: u32,
     #[prost(message, repeated, tag = "9")]
     pub group_list: ::prost::alloc::vec::Vec<MapInfoGroup>,
-    #[prost(uint32, repeated, tag = "1")]
-    pub unlock_teleport_list: ::prost::alloc::vec::Vec<u32>,
     #[prost(message, repeated, tag = "10")]
     pub ljgocddblno: ::prost::alloc::vec::Vec<Fahfbejcklf>,
-    #[prost(message, repeated, tag = "14")]
-    pub chest_list: ::prost::alloc::vec::Vec<ChestInfo>,
     #[prost(map = "string, int32", tag = "12")]
     pub floor_saved_value_map: ::std::collections::HashMap<
         ::prost::alloc::string::String,
         i32,
     >,
-    #[prost(uint32, tag = "4")]
-    pub entry_id: u32,
-    #[prost(uint32, tag = "15")]
-    pub floor_id: u32,
+    #[prost(message, repeated, tag = "14")]
+    pub chest_list: ::prost::alloc::vec::Vec<ChestInfo>,
     #[prost(uint32, repeated, tag = "1762")]
     pub onjglmnenkh: ::prost::alloc::vec::Vec<u32>,
     #[prost(message, optional, tag = "180")]
@@ -6881,13 +6929,33 @@ pub struct SceneMapInfo {
     pub scene_mission_info: ::core::option::Option<MissionStatusBySceneInfo>,
 }
 #[derive(proto_derive::CmdID)]
+#[cmdid(1481)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ScenePlaneEventScNotify {
+    #[prost(message, optional, tag = "11")]
+    pub jenlpphnecf: ::core::option::Option<ItemList>,
+    #[prost(message, optional, tag = "12")]
+    pub dmnkfilncgb: ::core::option::Option<ItemList>,
+    #[prost(message, optional, tag = "15")]
+    pub eccihpndehm: ::core::option::Option<ItemList>,
+    #[prost(message, optional, tag = "10")]
+    pub get_item_list: ::core::option::Option<ItemList>,
+}
+#[derive(proto_derive::CmdID)]
 #[cmdid(1419)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetSceneMapInfoScRsp {
-    #[prost(uint32, tag = "5")]
-    pub retcode: u32,
     #[prost(message, repeated, tag = "13")]
     pub scene_map_info_list: ::prost::alloc::vec::Vec<SceneMapInfo>,
+    #[prost(uint32, tag = "5")]
+    pub retcode: u32,
+}
+#[derive(proto_derive::CmdID)]
+#[cmdid(1452)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OpenChestScNotify {
+    #[prost(uint32, tag = "5")]
+    pub chest_id: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -6921,29 +6989,29 @@ pub struct Akekckdihla {
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GroupRefreshInfo {
-    #[prost(message, repeated, tag = "4")]
-    pub refresh_entity: ::prost::alloc::vec::Vec<SceneEntityRefreshInfo>,
-    #[prost(message, repeated, tag = "7")]
-    pub cdmkbchlpab: ::prost::alloc::vec::Vec<Akekckdihla>,
-    #[prost(message, optional, tag = "15")]
-    pub unk1: ::core::option::Option<SceneEntityGroupInfo>,
-    #[prost(uint32, tag = "11")]
-    pub state: u32,
-    #[prost(enumeration = "SceneGroupRefreshType", tag = "8")]
-    pub refresh_type: i32,
     #[prost(uint32, tag = "6")]
     pub group_id: u32,
+    #[prost(message, optional, tag = "15")]
+    pub unk1: ::core::option::Option<SceneEntityGroupInfo>,
+    #[prost(enumeration = "SceneGroupRefreshType", tag = "8")]
+    pub refresh_type: i32,
+    #[prost(message, repeated, tag = "7")]
+    pub cdmkbchlpab: ::prost::alloc::vec::Vec<Akekckdihla>,
+    #[prost(message, repeated, tag = "4")]
+    pub refresh_entity: ::prost::alloc::vec::Vec<SceneEntityRefreshInfo>,
+    #[prost(uint32, tag = "11")]
+    pub state: u32,
 }
 #[derive(proto_derive::CmdID)]
 #[cmdid(1463)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SceneGroupRefreshScNotify {
-    #[prost(message, repeated, tag = "12")]
-    pub group_refresh_list: ::prost::alloc::vec::Vec<GroupRefreshInfo>,
     #[prost(uint32, tag = "10")]
     pub dimension_id: u32,
     #[prost(uint32, tag = "13")]
     pub floor_id: u32,
+    #[prost(message, repeated, tag = "12")]
+    pub group_refresh_list: ::prost::alloc::vec::Vec<GroupRefreshInfo>,
 }
 #[derive(proto_derive::CmdID)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -7030,26 +7098,26 @@ pub struct Ilamaonbodn {
 pub struct PlayerSyncScNotify {
     #[prost(message, repeated, tag = "3")]
     pub relic_list: ::prost::alloc::vec::Vec<Relic>,
-    #[prost(message, optional, tag = "9")]
-    pub jhjnmofmpmo: ::core::option::Option<BasicModuleSync>,
     #[prost(message, optional, tag = "4")]
     pub kgbielhadff: ::core::option::Option<MissionSync>,
+    #[prost(message, optional, tag = "9")]
+    pub jhjnmofmpmo: ::core::option::Option<BasicModuleSync>,
     #[prost(message, optional, tag = "13")]
     pub avatar_sync: ::core::option::Option<AvatarSync>,
-    #[prost(uint32, repeated, tag = "12")]
-    pub del_equipment_list: ::prost::alloc::vec::Vec<u32>,
-    #[prost(message, optional, tag = "15")]
-    pub basic_info: ::core::option::Option<PlayerBasicInfo>,
     #[prost(message, repeated, tag = "6")]
     pub wait_del_resource_list: ::prost::alloc::vec::Vec<WaitDelResource>,
-    #[prost(message, repeated, tag = "5")]
-    pub equipment_list: ::prost::alloc::vec::Vec<Equipment>,
-    #[prost(message, repeated, tag = "11")]
-    pub material_list: ::prost::alloc::vec::Vec<Material>,
+    #[prost(message, optional, tag = "15")]
+    pub basic_info: ::core::option::Option<PlayerBasicInfo>,
     #[prost(message, repeated, tag = "8")]
     pub quest_list: ::prost::alloc::vec::Vec<Quest>,
     #[prost(uint32, repeated, tag = "10")]
     pub del_relic_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(uint32, repeated, tag = "12")]
+    pub del_equipment_list: ::prost::alloc::vec::Vec<u32>,
+    #[prost(message, repeated, tag = "5")]
+    pub equipment_list: ::prost::alloc::vec::Vec<Equipment>,
+    #[prost(message, repeated, tag = "11")]
+    pub material_list: ::prost::alloc::vec::Vec<Material>,
     #[prost(message, repeated, tag = "1017")]
     pub najfmiifiec: ::prost::alloc::vec::Vec<Material>,
     #[prost(message, repeated, tag = "374")]

@@ -32,9 +32,9 @@ pub struct Position {
 impl Default for Position {
     fn default() -> Self {
         Position {
-            x: -88,
-            y: -12463,
-            z: -593309,
+            x: 542,
+            y: -20920,
+            z: 543174,
             rot_y: 0,
         }
     }

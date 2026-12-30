@@ -1719,6 +1719,17 @@ pub async fn on_start_challenge_peak_cs_req(
         res.retcode = 2801;
         return;
     }
+    if stage.scene_entry_id == 0 || stage.scene_group_id == 0 || stage.scene_monster_id == 0 {
+        tracing::error!(
+            "AA peak {} has no valid scene placement (entry={}, group={}, monster={})",
+            stage.id,
+            stage.scene_entry_id,
+            stage.scene_group_id,
+            stage.scene_monster_id
+        );
+        res.retcode = Retcode::RetBattleStageNotMatch as u32;
+        return;
+    }
 
     if session
         .json_data
@@ -1733,7 +1744,7 @@ pub async fn on_start_challenge_peak_cs_req(
         }
     }
 
-    let Some(player) = session.json_data.get_mut() else {
+    let Some(player) = session.json_data.get() else {
         res.retcode = Retcode::RetPlayerDataError as u32;
         return;
     };
@@ -1762,13 +1773,72 @@ pub async fn on_start_challenge_peak_cs_req(
         res.retcode = Retcode::RetBattleStageNotMatch as u32;
         return;
     };
+
+    let (mut scene, spawn_position) = match load_challenge_scene_parts(
+        session,
+        stage.scene_entry_id,
+        stage.scene_group_id,
+        stage.scene_monster_id,
+        event_id,
+        &lineup,
+    )
+    .await
+    {
+        Ok(scene) => scene,
+        Err(error) => {
+            tracing::error!(
+                "Unable to load AA scene for peak_id={} event_id={event_id}: {error:#}",
+                stage.id
+            );
+            res.retcode = Retcode::RetBattleStageNotMatch as u32;
+            return;
+        }
+    };
+    scene.game_mode_type = 4;
+
+    let Some(player) = session.json_data.get_mut() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    if player.challenge_origin_scene.is_none() {
+        player.challenge_origin_scene = Some(player.scene.clone());
+        player.challenge_origin_position = Some(player.position.clone());
+        player.challenge_origin_lineups = Some(player.lineups.clone());
+        player.challenge_origin_battle_config = Some(player.battle_config.clone());
+    }
     player.active_peak_id = req.peak_id;
+    player.lineups = lineup.clone();
+    player.position = spawn_position;
+    player.scene = Scene {
+        entry_id: scene.entry_id,
+        plane_id: scene.plane_id,
+        floor_id: scene.floor_id,
+    };
     player.battle_config = config;
     player.save_persistent().await;
+
+    if let Err(error) = session
+        .send(EnterSceneByServerScNotify {
+            lineup: Some(challenge_lineup_info(&lineup, scene.plane_id, 1)),
+            scene: Some(scene),
+            ..Default::default()
+        })
+        .await
+    {
+        tracing::error!("Unable to send AA challenge scene: {error:#}");
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    }
     tracing::info!(
-        "Selected AA peak_id={} event_id={event_id} stage_id={}",
+        "Started AA peak_id={} event_id={event_id} stage_id={} entry_id={} group_id={}",
         req.peak_id,
-        player.battle_config.stage_id
+        session
+            .json_data
+            .get()
+            .map(|player| player.battle_config.stage_id)
+            .unwrap_or_default(),
+        stage.scene_entry_id,
+        stage.scene_group_id
     );
     res.retcode = 0;
 }
@@ -1778,6 +1848,18 @@ pub async fn on_leave_challenge_peak_cs_req(
     _req: &LeaveChallengePeakCsReq,
     res: &mut LeaveChallengePeakScRsp,
 ) {
+    if session
+        .json_data
+        .get()
+        .is_some_and(|player| player.challenge_origin_scene.is_some())
+    {
+        let mut leave_res = LeaveChallengeScRsp::default();
+        on_leave_challenge_cs_req(session, &LeaveChallengeCsReq {}, &mut leave_res).await;
+        if leave_res.retcode != 0 {
+            res.retcode = leave_res.retcode;
+            return;
+        }
+    }
     if let Some(player) = session.json_data.get_mut() {
         player.active_peak_id = 0;
         player.save_persistent().await;
@@ -2888,6 +2970,9 @@ mod tests {
         let stage = AAStageConfig {
             id: 101,
             group_id: 21_001,
+            scene_entry_id: 0,
+            scene_group_id: 0,
+            scene_monster_id: 0,
             event_id: 30_101,
             buff_ids: Vec::new(),
             target_ids: vec![3001, 3002],
@@ -3251,12 +3336,19 @@ pub async fn on_scene_cast_skill_cs_req(
 
     if targets.is_empty() && fallback_spawn_target.is_none() {
         if !is_active_challenge {
-            tracing::warn!(
-                "scene cast skill has no targets (hit_targets={:?}, assist_targets={:?}, assist_groups={:?})",
-                req.hit_target_entity_id_list,
-                req.assist_monster_entity_id_list,
-                req.assist_monster_entity_info
-            );
+            if req.maze_ability_str.is_empty() {
+                tracing::warn!(
+                    "scene cast skill has no targets (hit_targets={:?}, assist_targets={:?}, assist_groups={:?})",
+                    req.hit_target_entity_id_list,
+                    req.assist_monster_entity_id_list,
+                    req.assist_monster_entity_info
+                );
+            } else {
+                tracing::debug!(
+                    "Acknowledging targetless maze ability {:?}",
+                    req.maze_ability_str
+                );
+            }
             return;
         }
 

@@ -10,19 +10,6 @@ use crate::sr_tools::FreesrData;
 
 use super::{lightcone::Lightcone, relic::Relic};
 
-pub const AVATAR_SKINS: [(u32, u32); 10] = [
-    (1100101, 1001),
-    (1130301, 1303),
-    (1131001, 1310),
-    (1141501, 1415),
-    (1140701, 1407),
-    (1150101, 1501),
-    (1150501, 1505),
-    (1140901, 1409),
-    (1151101, 1511),
-    (1150201, 1502),
-];
-
 #[derive(Serialize, Deserialize, Clone, Debug, Copy, PartialEq, Eq, Default)]
 #[repr(u32)]
 pub enum MultiPathAvatar {

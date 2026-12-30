@@ -1,7 +1,7 @@
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::Value;
 use std::{
-    collections::{BTreeSet, HashMap, HashSet},
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
     fs,
     path::{Component, Path, PathBuf},
     sync::LazyLock,
@@ -68,6 +68,12 @@ pub struct PropInteractionRule {
     pub target_state: u32,
     pub interact_cost_type: String,
     pub item_costs: Vec<PropItemCost>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChestRewardInfo {
+    pub chest_type: u32,
+    pub items: Vec<PropItemCost>,
 }
 
 #[derive(Deserialize)]
@@ -181,6 +187,210 @@ fn load_prop_interaction_config() -> anyhow::Result<HashMap<u32, PropInteraction
 
 pub static PROP_INTERACTION_CONFIG: LazyLock<anyhow::Result<HashMap<u32, PropInteractionRule>>> =
     LazyLock::new(load_prop_interaction_config);
+
+#[derive(Deserialize)]
+struct MazeChestRow {
+    #[serde(rename = "ID")]
+    id: u32,
+    #[serde(rename = "ChestType", default)]
+    chest_types: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct PlaneEventChestReward {
+    #[serde(rename = "EventID")]
+    event_id: u32,
+    #[serde(rename = "Reward", default)]
+    reward_id: u32,
+}
+
+#[derive(Deserialize)]
+struct ChestDropRandom {
+    item: u32,
+    min: u32,
+    max: u32,
+}
+
+#[derive(Deserialize)]
+struct ChestDropWorld {
+    #[serde(rename = "item")]
+    item_id: u32,
+    #[serde(flatten)]
+    counts: HashMap<String, u32>,
+}
+
+#[derive(Deserialize)]
+struct ChestDropAmounts {
+    default_level: String,
+    levels: HashMap<String, HashMap<u32, u32>>,
+    random: Vec<ChestDropRandom>,
+    worlds: HashMap<String, ChestDropWorld>,
+}
+
+fn merge_reward_item(items: &mut HashMap<u32, u32>, item_id: u32, item_num: u32) {
+    if item_id != 0 && item_num != 0 {
+        *items.entry(item_id).or_default() += item_num;
+    }
+}
+
+fn reward_data_items(row: &Value) -> HashMap<u32, u32> {
+    let mut items = HashMap::new();
+    if let Some(hcoin) = row.get("Hcoin").and_then(Value::as_u64) {
+        merge_reward_item(&mut items, 1, hcoin.min(u32::MAX as u64) as u32);
+    }
+    let Some(fields) = row.as_object() else {
+        return items;
+    };
+    for (name, item) in fields {
+        let Some(index) = name.strip_prefix("ItemID_") else {
+            continue;
+        };
+        let Some(item_id) = item.as_u64().map(|value| value as u32) else {
+            continue;
+        };
+        let Some(item_num) = fields
+            .get(&format!("Count_{index}"))
+            .and_then(Value::as_u64)
+            .map(|value| value as u32)
+        else {
+            continue;
+        };
+        merge_reward_item(&mut items, item_id, item_num);
+    }
+    items
+}
+
+fn load_chest_reward_config() -> anyhow::Result<HashMap<u32, ChestRewardInfo>> {
+    let data_root = main_game_data_dir()?;
+    let chests =
+        read_main_json::<Vec<MazeChestRow>>(&data_root, Path::new("ExcelOutput/MazeChest.json"))?;
+    let plane_events = read_main_json::<Vec<PlaneEventChestReward>>(
+        &data_root,
+        Path::new("ExcelOutput/PlaneEvent.json"),
+    )?;
+    let reward_rows =
+        read_main_json::<Vec<Value>>(&data_root, Path::new("ExcelOutput/RewardData.json"))?;
+    let drop_path = project_path("resources/ChestDropAmounts.json");
+    let drop_text = fs::read_to_string(&drop_path)
+        .map_err(|error| anyhow::anyhow!("Could not read {}: {error}", drop_path.display()))?;
+    let drop_amounts: ChestDropAmounts = serde_json::from_str(&drop_text)?;
+
+    let mut reward_id_by_chest = HashMap::new();
+    for row in plane_events {
+        if row.reward_id != 0 {
+            reward_id_by_chest
+                .entry(row.event_id)
+                .or_insert(row.reward_id);
+        }
+    }
+    let reward_items_by_id = reward_rows
+        .iter()
+        .filter_map(|row| {
+            Some((
+                row.get("RewardID")?.as_u64()? as u32,
+                reward_data_items(row),
+            ))
+        })
+        .collect::<HashMap<_, _>>();
+
+    let mut rewards = HashMap::with_capacity(chests.len());
+    for chest in chests {
+        let world = chest
+            .chest_types
+            .iter()
+            .find_map(|kind| kind.strip_prefix("CHEST_WORLD_"))
+            .unwrap_or("");
+        let level = chest
+            .chest_types
+            .iter()
+            .find_map(|kind| {
+                kind.strip_prefix("CHEST_")
+                    .and_then(|kind| kind.strip_suffix("_LEVEL"))
+            })
+            .unwrap_or(&drop_amounts.default_level);
+        let level = if drop_amounts.levels.contains_key(level) {
+            level
+        } else {
+            &drop_amounts.default_level
+        };
+
+        let mut items = HashMap::new();
+        if let Some(level_items) = drop_amounts.levels.get(level) {
+            for (&item_id, &item_num) in level_items {
+                merge_reward_item(&mut items, item_id, item_num);
+            }
+        }
+        for random in &drop_amounts.random {
+            let span = random.max.saturating_sub(random.min).saturating_add(1);
+            let item_num = random.min + chest.id % span.max(1);
+            merge_reward_item(&mut items, random.item, item_num);
+        }
+        if let Some(world_drop) = drop_amounts.worlds.get(world) {
+            if let Some(&item_num) = world_drop.counts.get(level) {
+                merge_reward_item(&mut items, world_drop.item_id, item_num);
+            }
+        }
+        if let Some(&reward_id) = reward_id_by_chest.get(&chest.id) {
+            if let Some(reward_items) = reward_items_by_id.get(&reward_id) {
+                for (&item_id, &item_num) in reward_items {
+                    merge_reward_item(&mut items, item_id, item_num);
+                }
+            }
+        }
+
+        let chest_type = if chest
+            .chest_types
+            .iter()
+            .any(|kind| kind.contains("TREASURE_CHALLENGE"))
+        {
+            102
+        } else if chest
+            .chest_types
+            .iter()
+            .any(|kind| kind.contains("TREASURE_PUZZLE"))
+        {
+            104
+        } else {
+            101
+        };
+        rewards.insert(
+            chest.id,
+            ChestRewardInfo {
+                chest_type,
+                items: items
+                    .into_iter()
+                    .map(|(item_id, item_num)| PropItemCost { item_id, item_num })
+                    .collect(),
+            },
+        );
+    }
+
+    if !rewards.contains_key(&0) {
+        let mut items = HashMap::new();
+        if let Some(level_items) = drop_amounts.levels.get(&drop_amounts.default_level) {
+            for (&item_id, &item_num) in level_items {
+                merge_reward_item(&mut items, item_id, item_num);
+            }
+        }
+        for random in &drop_amounts.random {
+            merge_reward_item(&mut items, random.item, random.min);
+        }
+        rewards.insert(
+            0,
+            ChestRewardInfo {
+                chest_type: 101,
+                items: items
+                    .into_iter()
+                    .map(|(item_id, item_num)| PropItemCost { item_id, item_num })
+                    .collect(),
+            },
+        );
+    }
+    Ok(rewards)
+}
+
+pub static CHEST_REWARD_CONFIG: LazyLock<anyhow::Result<HashMap<u32, ChestRewardInfo>>> =
+    LazyLock::new(load_chest_reward_config);
 
 #[derive(Deserialize)]
 struct RawTutorialData {
@@ -323,6 +533,7 @@ pub struct ScenePropInfo {
     pub rot: Vector,
     pub group_id: u32,
     pub inst_id: u32,
+    pub chest_id: u32,
     pub prop_state: u32,
     pub prop_id: u32,
 }
@@ -340,6 +551,8 @@ pub struct TeleportInfo {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SceneAnchorInfo {
+    #[serde(default)]
+    pub anchor_id: u32,
     pub pos: Vector,
     pub rot: Vector,
 }
@@ -363,6 +576,7 @@ pub struct SceneData {
 pub struct LevelOutputConfig {
     pub is_entered_scene_info: bool,
     pub scenes: HashMap<u32, SceneData>,
+    pub start_anchor: Option<SceneAnchorInfo>,
     pub plane_type: u32,
     pub world_id: u32,
     pub sections: Vec<u32>,
@@ -431,6 +645,22 @@ fn load_main_scene_config_from(
         entrance.plane_id, entrance.floor_id
     ));
     let floor: RuntimeFloor = read_main_json(data_root, &floor_path)?;
+    let saved_value_definitions = floor
+        .dimension_list
+        .first()
+        .map(|dimension| dimension.saved_values.as_slice())
+        .filter(|values| !values.is_empty())
+        .unwrap_or(floor.saved_values.as_slice());
+    let saved_values = saved_value_definitions
+        .iter()
+        .filter(|saved_value| !saved_value.name.is_empty())
+        .map(|saved_value| {
+            (
+                saved_value.name.clone(),
+                saved_value.default_value.unwrap_or_default(),
+            )
+        })
+        .collect::<HashMap<_, _>>();
     let default_group_indexes = floor.dimension_list.first().map(|dimension| {
         dimension
             .group_index_list
@@ -438,7 +668,39 @@ fn load_main_scene_config_from(
             .copied()
             .collect::<HashSet<_>>()
     });
+    let entrance_start_anchor = if entrance.start_group_id != 0 && entrance.start_anchor_id != 0 {
+        floor
+            .group_instance_list
+            .iter()
+            .enumerate()
+            .find(|(index, instance)| {
+                instance.id == entrance.start_group_id
+                    && default_group_indexes
+                        .as_ref()
+                        .is_none_or(|indexes| indexes.contains(index))
+            })
+            .map(|(index, _)| (index, entrance.start_anchor_id))
+    } else {
+        floor.dimension_list.first().and_then(|dimension| {
+            let anchor_id = if dimension.start_anchor_id != 0 {
+                dimension.start_anchor_id
+            } else {
+                floor.start_anchor_id
+            };
+            dimension
+                .start_group_index
+                .filter(|index| {
+                    default_group_indexes
+                        .as_ref()
+                        .is_none_or(|indexes| indexes.contains(index))
+                })
+                .filter(|_| anchor_id != 0)
+                .map(|index| (index, anchor_id))
+        })
+    };
     let mut groups = Vec::new();
+    let mut anchors = HashMap::new();
+    let mut start_anchor = None;
 
     for (index, instance) in floor.group_instance_list.iter().enumerate() {
         if default_group_indexes
@@ -460,20 +722,47 @@ fn load_main_scene_config_from(
             );
         }
         let group: RuntimeSceneGroup = read_main_json(data_root, group_path)?;
+        for anchor in group
+            .anchor_list
+            .iter()
+            .filter(|anchor| !anchor.is_deleted())
+        {
+            if let Ok((pos, rot)) = entity_motion(anchor) {
+                anchors.insert(
+                    (instance.id, anchor.id),
+                    SceneAnchorInfo {
+                        anchor_id: anchor.id,
+                        pos,
+                        rot,
+                    },
+                );
+            }
+        }
+        if let Some((_, anchor_id)) =
+            entrance_start_anchor.filter(|(start_index, _)| *start_index == index)
+        {
+            if start_anchor.is_none() {
+                if let Some(anchor) = group
+                    .anchor_list
+                    .iter()
+                    .find(|anchor| anchor.id == anchor_id && !anchor.is_deleted())
+                {
+                    let (pos, rot) = entity_motion(anchor)?;
+                    start_anchor = Some(SceneAnchorInfo {
+                        anchor_id: anchor.id,
+                        pos,
+                        rot,
+                    });
+                }
+            }
+        }
         let common = floor
             .group_instance_common_map
             .get(&instance.id.to_string());
-        if !group.should_load(common) {
+        if !group.should_load(common, &saved_values) {
             continue;
         }
         groups.push((instance.id, group));
-    }
-
-    let mut anchors = HashMap::new();
-    for (group_id, group) in &groups {
-        for anchor in &group.anchor_list {
-            anchors.insert((*group_id, anchor.id), anchor);
-        }
     }
 
     let mut scenes = HashMap::with_capacity(groups.len());
@@ -488,7 +777,11 @@ fn load_main_scene_config_from(
                 .filter(|anchor| !anchor.is_deleted())
                 .map(|anchor| {
                     let (pos, rot) = entity_motion(anchor)?;
-                    Ok(SceneAnchorInfo { pos, rot })
+                    Ok(SceneAnchorInfo {
+                        anchor_id: anchor.id,
+                        pos,
+                        rot,
+                    })
                 })
                 .collect::<anyhow::Result<Vec<_>>>()?,
             teleports: HashMap::new(),
@@ -524,7 +817,7 @@ fn load_main_scene_config_from(
                 let anchor = prop
                     .anchor_group_id
                     .zip(prop.anchor_id)
-                    .and_then(|key| anchors.get(&key).copied());
+                    .and_then(|key| anchors.get(&key));
                 if prop.anchor_group_id.zip(prop.anchor_id).is_some() && anchor.is_none() {
                     tracing::warn!(
                         "Teleport prop {} in group {} references a missing anchor; using its own position",
@@ -533,7 +826,7 @@ fn load_main_scene_config_from(
                     );
                 }
                 let (teleport_pos, teleport_rot) = if let Some(anchor) = anchor {
-                    entity_motion(anchor)?
+                    (anchor.pos.clone(), anchor.rot.clone())
                 } else {
                     (pos.clone(), rot.clone())
                 };
@@ -550,6 +843,7 @@ fn load_main_scene_config_from(
                 rot,
                 group_id: *group_id,
                 inst_id: prop.id,
+                chest_id: prop.chest_id,
                 prop_state,
                 prop_id: prop.prop_id,
             });
@@ -590,10 +884,11 @@ fn load_main_scene_config_from(
     Ok(LevelOutputConfig {
         is_entered_scene_info: true,
         scenes,
+        start_anchor,
         plane_type,
         world_id: plane.world_id,
         sections,
-        saved_values: HashMap::new(),
+        saved_values,
     })
 }
 
@@ -657,6 +952,8 @@ fn entity_motion(entity: &RuntimeEntity) -> anyhow::Result<(Vector, Vector)> {
 
 #[derive(Deserialize, Default)]
 struct RuntimeFloor {
+    #[serde(rename = "StartAnchorID", default)]
+    start_anchor_id: u32,
     #[serde(rename = "GroupInstanceList", default)]
     group_instance_list: Vec<RuntimeGroupInstance>,
     #[serde(rename = "GroupInstanceCommonMap", default)]
@@ -685,6 +982,10 @@ struct RuntimeGroupCommon {
 
 #[derive(Deserialize, Default)]
 struct RuntimeDimension {
+    #[serde(rename = "StartGroupIndex", default)]
+    start_group_index: Option<usize>,
+    #[serde(rename = "StartAnchorID", default)]
+    start_anchor_id: u32,
     #[serde(rename = "GroupIndexList", default)]
     group_index_list: Vec<usize>,
     #[serde(rename = "SavedValues", default)]
@@ -724,7 +1025,11 @@ struct RuntimeSceneGroup {
 }
 
 impl RuntimeSceneGroup {
-    fn should_load(&self, common: Option<&RuntimeGroupCommon>) -> bool {
+    fn should_load(
+        &self,
+        common: Option<&RuntimeGroupCommon>,
+        saved_values: &HashMap<String, i32>,
+    ) -> bool {
         let load_side = self
             .load_side
             .as_deref()
@@ -735,12 +1040,44 @@ impl RuntimeSceneGroup {
             .or_else(|| common.and_then(|info| info.category.as_deref()));
         load_side == Some("Server")
             && category != Some("Mission")
+            && self.owner_main_mission_id.is_none()
             && !has_json_content(&self.load_condition)
-            && !self
-                .saved_value_condition
-                .get("Conditions")
-                .and_then(Value::as_array)
-                .is_some_and(|conditions| !conditions.is_empty())
+            && saved_value_condition_matches(&self.saved_value_condition, saved_values)
+    }
+}
+
+fn saved_value_condition_matches(condition: &Value, saved_values: &HashMap<String, i32>) -> bool {
+    let Some(conditions) = condition.get("Conditions").and_then(Value::as_array) else {
+        return true;
+    };
+    if conditions.is_empty() {
+        return true;
+    }
+
+    let checks = conditions.iter().map(|condition| {
+        let Some(name) = condition.get("SavedValueName").and_then(Value::as_str) else {
+            return false;
+        };
+        let Some(actual) = saved_values.get(name) else {
+            return false;
+        };
+        match condition.get("Value") {
+            Some(expected) => expected
+                .as_i64()
+                .and_then(|value| i32::try_from(value).ok())
+                .is_some_and(|expected| *actual == expected),
+            None => *actual != 0,
+        }
+    });
+
+    match condition
+        .get("Operation")
+        .and_then(Value::as_str)
+        .unwrap_or("And")
+    {
+        "And" => checks.into_iter().all(|matches| matches),
+        "Or" => checks.into_iter().any(|matches| matches),
+        _ => false,
     }
 }
 
@@ -777,6 +1114,8 @@ struct RuntimeEntity {
     event_id: u32,
     #[serde(rename = "MappingInfoID", default)]
     mapping_info_id: u32,
+    #[serde(rename = "ChestID", default)]
+    chest_id: u32,
     #[serde(rename = "AnchorGroupID", default)]
     anchor_group_id: Option<u32>,
     #[serde(rename = "AnchorID", default)]
@@ -831,6 +1170,109 @@ where
 pub struct AvatarConfig {
     pub weakness_buff_id: u32,
 }
+
+#[derive(Deserialize)]
+struct RawAvatarSkinConfig {
+    #[serde(rename = "ID")]
+    skin_id: u32,
+    #[serde(rename = "AvatarID")]
+    avatar_id: u32,
+}
+
+fn load_avatar_skins() -> anyhow::Result<BTreeMap<u32, u32>> {
+    let data_root = main_game_data_dir()?;
+    let rows = read_main_json::<Vec<RawAvatarSkinConfig>>(
+        &data_root,
+        Path::new("ExcelOutputGameCore/AvatarSkin.json"),
+    )?;
+    let mut skins = BTreeMap::new();
+    for row in rows {
+        if row.skin_id == 0 || row.avatar_id == 0 {
+            tracing::warn!(
+                "Skipping invalid avatar skin mapping skin_id={} avatar_id={}",
+                row.skin_id,
+                row.avatar_id
+            );
+            continue;
+        }
+        if skins.insert(row.skin_id, row.avatar_id).is_some() {
+            anyhow::bail!("AvatarSkin contains duplicate skin ID {}", row.skin_id);
+        }
+    }
+    if skins.is_empty() {
+        anyhow::bail!("AvatarSkin.json contains no usable skins");
+    }
+    Ok(skins)
+}
+
+pub static AVATAR_SKINS: LazyLock<anyhow::Result<BTreeMap<u32, u32>>> =
+    LazyLock::new(load_avatar_skins);
+
+#[derive(Deserialize)]
+struct ProfileIconRow {
+    #[serde(rename = "ID")]
+    id: u32,
+    #[serde(rename = "IsVisible")]
+    is_visible: Option<bool>,
+}
+
+#[derive(Deserialize)]
+struct PersonalCardRow {
+    #[serde(rename = "CardID")]
+    id: u32,
+}
+
+#[derive(Deserialize)]
+struct ProfileIdRow {
+    #[serde(rename = "ID")]
+    id: u32,
+}
+
+pub struct ProfileCatalog {
+    pub head_icons: BTreeSet<u32>,
+    pub personal_cards: BTreeSet<u32>,
+    pub chat_bubbles: BTreeSet<u32>,
+    pub head_frames: BTreeSet<u32>,
+}
+
+fn load_profile_catalog() -> anyhow::Result<ProfileCatalog> {
+    let root = main_game_data_dir()?;
+    let head_icons =
+        read_main_json::<Vec<ProfileIconRow>>(&root, Path::new("ExcelOutput/PlayerIcon.json"))?
+            .into_iter()
+            .filter(|row| row.is_visible != Some(false) && row.id != 0)
+            .map(|row| row.id)
+            .collect();
+    let personal_cards = read_main_json::<Vec<PersonalCardRow>>(
+        &root,
+        Path::new("ExcelOutput/PlayerPersonalCard.json"),
+    )?
+    .into_iter()
+    .map(|row| row.id)
+    .filter(|id| *id != 0)
+    .collect();
+    let chat_bubbles =
+        read_main_json::<Vec<ProfileIdRow>>(&root, Path::new("ExcelOutput/ChatBubbleConfig.json"))?
+            .into_iter()
+            .map(|row| row.id)
+            .filter(|id| *id != 0)
+            .collect();
+    let head_frames =
+        read_main_json::<Vec<ProfileIdRow>>(&root, Path::new("ExcelOutput/HeadFrameConfig.json"))?
+            .into_iter()
+            .map(|row| row.id)
+            .filter(|id| *id != 0)
+            .collect();
+    Ok(ProfileCatalog {
+        head_icons,
+        personal_cards,
+        chat_bubbles,
+        head_frames,
+    })
+}
+
+pub static PROFILE_CATALOG: LazyLock<anyhow::Result<ProfileCatalog>> =
+    LazyLock::new(load_profile_catalog);
 
 #[derive(Deserialize)]
 struct RawAvatarConfig {
@@ -966,6 +1408,10 @@ pub struct MapEntranceInfo {
     pub plane_id: u32,
     #[serde(rename = "FloorID")]
     pub floor_id: u32,
+    #[serde(rename = "StartGroupID", default)]
+    pub start_group_id: u32,
+    #[serde(rename = "StartAnchorID", default)]
+    pub start_anchor_id: u32,
 }
 
 #[derive(Deserialize)]
@@ -982,7 +1428,7 @@ pub struct MazePlaneInfo {
     pub floor_id_list: Vec<u32>,
 }
 
-fn project_path(path: &str) -> PathBuf {
+pub(crate) fn project_path(path: &str) -> PathBuf {
     let path = Path::new(path);
     if path.is_absolute() || path.exists() {
         return path.to_path_buf();
@@ -995,32 +1441,49 @@ fn project_path(path: &str) -> PathBuf {
 }
 
 pub static MAP_ENTRANCE_CONFIG: LazyLock<HashMap<u32, MapEntranceInfo>> = LazyLock::new(|| {
-    let entries = match main_game_data_dir().and_then(|root| {
-        read_main_json::<Vec<MapEntranceInfo>>(&root, Path::new("ExcelOutput/MapEntrance.json"))
-    }) {
-        Ok(entries) => entries,
+    let data_root = match main_game_data_dir() {
+        Ok(path) => path,
         Err(error) => {
-            tracing::error!("Unable to load main MapEntrance table: {error:#}");
-            Vec::new()
+            tracing::error!("Unable to load main game-data directory for map entrances: {error:#}");
+            return HashMap::new();
         }
     };
-    entries.into_iter().map(|entry| (entry.id, entry)).collect()
+    let mut entries = HashMap::new();
+    for table in ["MapEntrance.json", "MapEntranceLD.json"] {
+        let path = PathBuf::from("ExcelOutput").join(table);
+        match read_main_json::<Vec<MapEntranceInfo>>(&data_root, &path) {
+            Ok(rows) => {
+                for entry in rows {
+                    entries.insert(entry.id, entry);
+                }
+            }
+            Err(error) => tracing::error!("Unable to load {}: {error:#}", path.display()),
+        }
+    }
+    entries
 });
 
 pub static MAZE_PLANE_CONFIG: LazyLock<HashMap<u32, MazePlaneInfo>> = LazyLock::new(|| {
-    let planes = match main_game_data_dir().and_then(|root| {
-        read_main_json::<Vec<MazePlaneInfo>>(&root, Path::new("ExcelOutput/MazePlane.json"))
-    }) {
-        Ok(planes) => planes,
+    let data_root = match main_game_data_dir() {
+        Ok(path) => path,
         Err(error) => {
-            tracing::error!("Unable to load main MazePlane table: {error:#}");
-            Vec::new()
+            tracing::error!("Unable to load main game-data directory for maze planes: {error:#}");
+            return HashMap::new();
         }
     };
+    let mut planes = HashMap::new();
+    for table in ["MazePlane.json", "MazePlaneLD.json"] {
+        let path = PathBuf::from("ExcelOutput").join(table);
+        match read_main_json::<Vec<MazePlaneInfo>>(&data_root, &path) {
+            Ok(rows) => {
+                for plane in rows {
+                    planes.insert(plane.plane_id, plane);
+                }
+            }
+            Err(error) => tracing::error!("Unable to load {}: {error:#}", path.display()),
+        }
+    }
     planes
-        .into_iter()
-        .map(|plane| (plane.plane_id, plane))
-        .collect()
 });
 
 pub static AVATAR_CONFIG: LazyLock<HashMap<u32, AvatarConfig>> = LazyLock::new(load_avatar_configs);
@@ -1520,7 +1983,18 @@ struct RawAASceneOverrideGroup {
 
 #[derive(Deserialize)]
 struct RawAASceneDerivedPlacements {
+    placeholder: RawAAScenePlaceholder,
     seasons: HashMap<String, RawAASceneDerivedSeason>,
+}
+
+#[derive(Deserialize, Default)]
+struct RawAAScenePlaceholder {
+    #[serde(rename = "monsterId")]
+    monster_id: u32,
+    #[serde(rename = "eventId")]
+    event_id: u32,
+    #[serde(rename = "instId")]
+    inst_id: u32,
 }
 
 #[derive(Deserialize)]
@@ -1552,6 +2026,207 @@ fn apply_aa_scene_placement(
     stage.scene_entry_id = placement.map_entrance_id;
     stage.scene_group_id = placement.maze_group_id;
     stage.scene_monster_id = placement.npc_monster_id;
+}
+
+type AASceneMonsterSignature = (u32, u32, u32);
+
+fn aa_scene_group_monsters(
+    cache: &mut HashMap<(u32, u32), Option<Vec<AASceneMonsterSignature>>>,
+    entry_id: u32,
+    group_id: u32,
+) -> Option<Vec<AASceneMonsterSignature>> {
+    let key = (entry_id, group_id);
+    if let Some(monsters) = cache.get(&key) {
+        return monsters.clone();
+    }
+
+    let monsters = load_main_scene_config(entry_id).ok().and_then(|scene| {
+        scene.scenes.get(&group_id).map(|group| {
+            group
+                .monsters
+                .iter()
+                .map(|monster| (monster.monster_id, monster.event_id, monster.inst_id))
+                .collect()
+        })
+    });
+    cache.insert(key, monsters.clone());
+    monsters
+}
+
+fn aa_scene_placement_is_valid(
+    placement: &RawAAScenePlacement,
+    scene_monsters: &mut HashMap<(u32, u32), Option<Vec<AASceneMonsterSignature>>>,
+    placeholder: Option<&RawAAScenePlaceholder>,
+) -> bool {
+    if placement.map_entrance_id == 0
+        || placement.maze_group_id == 0
+        || placement.npc_monster_id == 0
+    {
+        return false;
+    }
+    let Some(monsters) = aa_scene_group_monsters(
+        scene_monsters,
+        placement.map_entrance_id,
+        placement.maze_group_id,
+    ) else {
+        tracing::warn!(
+            "Ignoring AA stage placement with missing scene entry={} group={}",
+            placement.map_entrance_id,
+            placement.maze_group_id
+        );
+        return false;
+    };
+    if monsters.is_empty() {
+        tracing::warn!(
+            "Ignoring AA stage placement with no monster in scene entry={} group={}",
+            placement.map_entrance_id,
+            placement.maze_group_id
+        );
+        return false;
+    }
+    if let Some(placeholder) = placeholder {
+        let expected = (
+            placeholder.monster_id,
+            placeholder.event_id,
+            placeholder.inst_id,
+        );
+        if monsters.len() != 1 || monsters.first().copied() != Some(expected) {
+            tracing::warn!(
+                "Ignoring derived AA placement at entry={} group={} because it does not match the placeholder monster",
+                placement.map_entrance_id,
+                placement.maze_group_id
+            );
+            return false;
+        }
+    }
+    true
+}
+
+fn load_aa_scene_placements(stages: &mut HashMap<u32, AAStageConfig>) {
+    let mut placed_stages = HashSet::new();
+    let mut scene_monsters = HashMap::new();
+    let overrides_path = project_path("resources/ChallengePeakSceneOverrides.json");
+    match fs::read_to_string(&overrides_path)
+        .map_err(|error| anyhow::anyhow!("Could not read {}: {error}", overrides_path.display()))
+        .and_then(|text| {
+            serde_json::from_str::<RawAASceneOverrides>(text.trim_start_matches('\u{feff}'))
+                .map_err(|error| {
+                    anyhow::anyhow!("Could not parse {}: {error}", overrides_path.display())
+                })
+        }) {
+        Ok(overrides) => {
+            for group in overrides.data.challenge_peak_extra_data {
+                let mut entries = group.stages.into_iter().collect::<Vec<_>>();
+                entries.sort_unstable_by(|left, right| left.0.cmp(&right.0));
+                for (stage_key, placement) in entries {
+                    let Ok(stage_id) = stage_key.parse::<u32>() else {
+                        tracing::warn!(
+                            "Ignoring AA scene placement with invalid stage id {stage_key:?}"
+                        );
+                        continue;
+                    };
+                    if !stages.contains_key(&stage_id) {
+                        tracing::warn!("Ignoring AA scene placement for unknown stage {stage_id}");
+                        continue;
+                    }
+                    if stages[&stage_id].group_id != group.group_id
+                        || !aa_scene_placement_is_valid(&placement, &mut scene_monsters, None)
+                    {
+                        tracing::warn!(
+                            "Ignoring invalid captured AA scene placement for stage {stage_id}"
+                        );
+                        continue;
+                    }
+                    apply_aa_scene_placement(
+                        stages,
+                        &mut placed_stages,
+                        stage_id,
+                        group.group_id,
+                        placement,
+                    );
+                }
+            }
+        }
+        Err(error) => tracing::warn!("Unable to load captured AA scene placements: {error:#}"),
+    }
+    let captured_placements = placed_stages.len();
+
+    let derived_path = project_path("resources/ChallengePeakDerivedPlacements.json");
+    match fs::read_to_string(&derived_path)
+        .map_err(|error| anyhow::anyhow!("Could not read {}: {error}", derived_path.display()))
+        .and_then(|text| {
+            serde_json::from_str::<RawAASceneDerivedPlacements>(text.trim_start_matches('\u{feff}'))
+                .map_err(|error| {
+                    anyhow::anyhow!("Could not parse {}: {error}", derived_path.display())
+                })
+        }) {
+        Ok(derived) => {
+            if derived.placeholder.monster_id == 0
+                || derived.placeholder.event_id == 0
+                || derived.placeholder.inst_id == 0
+            {
+                tracing::warn!(
+                    "Ignoring derived AA scene placements without a placeholder signature"
+                );
+                return;
+            }
+            let mut seasons = derived.seasons.into_iter().collect::<Vec<_>>();
+            seasons.sort_unstable_by(|left, right| left.0.cmp(&right.0));
+            for (season, data) in seasons {
+                let mut entries = data.stages.into_iter().collect::<Vec<_>>();
+                entries.sort_unstable_by(|left, right| left.0.cmp(&right.0));
+                for (stage_key, placement) in entries {
+                    let Ok(stage_id) = stage_key.parse::<u32>() else {
+                        tracing::warn!(
+                            "Ignoring derived AA scene placement with invalid stage id {stage_key:?}"
+                        );
+                        continue;
+                    };
+                    let Some(group_id) = stages.get(&stage_id).map(|stage| stage.group_id) else {
+                        continue;
+                    };
+                    if placed_stages.contains(&stage_id)
+                        || !aa_scene_placement_is_valid(
+                            &placement,
+                            &mut scene_monsters,
+                            Some(&derived.placeholder),
+                        )
+                    {
+                        continue;
+                    }
+                    apply_aa_scene_placement(
+                        stages,
+                        &mut placed_stages,
+                        stage_id,
+                        group_id,
+                        placement,
+                    );
+                    tracing::debug!(
+                        "Loaded derived AA scene placement for stage {stage_id} from season {season}"
+                    );
+                }
+            }
+        }
+        Err(error) => tracing::warn!("Unable to load derived AA scene placements: {error:#}"),
+    }
+
+    let mut missing = stages
+        .values()
+        .filter(|stage| {
+            stage.scene_entry_id == 0 || stage.scene_group_id == 0 || stage.scene_monster_id == 0
+        })
+        .map(|stage| stage.id)
+        .collect::<Vec<_>>();
+    missing.sort_unstable();
+    if !missing.is_empty() {
+        tracing::warn!("AA scene placements are missing for stages {missing:?}");
+    }
+    tracing::info!(
+        "Loaded {} AA scene placements (captured={}, derived={})",
+        placed_stages.len(),
+        captured_placements,
+        placed_stages.len().saturating_sub(captured_placements)
+    );
 }
 
 pub static AA_CHALLENGE_CONFIG: LazyLock<HashMap<u32, AAStageConfig>> =
@@ -1615,6 +2290,7 @@ pub static CURRENCY_WARS_CATALOG: LazyLock<anyhow::Result<CurrencyWarsCatalog>> 
     });
 
 pub fn load_endgame_activity_schedules() -> anyhow::Result<Vec<(u32, u32)>> {
+    const AA_ACTIVITY_PANEL_ID: u32 = 21_001;
     const PF_ACTIVITY_PANEL_ID: u32 = 10_041;
 
     let data_root = main_game_data_dir()?;
@@ -1623,9 +2299,15 @@ pub fn load_endgame_activity_schedules() -> anyhow::Result<Vec<(u32, u32)>> {
         Path::new("ExcelOutput/ActivityConfig.json"),
     )?;
     let mut parents_by_module = HashMap::<u32, BTreeSet<u32>>::new();
+    let mut aa_activities = BTreeSet::new();
+    let mut pf_activities = BTreeSet::new();
     let mut pf_modules = BTreeSet::new();
     for row in activity_rows {
+        if row.activity_panel_id == AA_ACTIVITY_PANEL_ID {
+            aa_activities.insert((row.activity_id, row.activity_panel_id));
+        }
         if row.activity_panel_id == PF_ACTIVITY_PANEL_ID {
+            pf_activities.insert((row.activity_id, row.activity_panel_id));
             pf_modules.extend(row.activity_module_ids.iter().copied());
         }
         for module_id in row.activity_module_ids {
@@ -1641,9 +2323,8 @@ pub fn load_endgame_activity_schedules() -> anyhow::Result<Vec<(u32, u32)>> {
         Path::new("ExcelOutput/ChallengePeakGroupConfig.json"),
     )?;
     let mut schedules = BTreeSet::new();
-    for module_id in 21_001..=21_030 {
-        schedules.insert((module_id, 21_001));
-    }
+    schedules.extend(aa_activities);
+    schedules.extend(pf_activities);
     schedules.extend(
         pf_modules
             .into_iter()
@@ -1651,7 +2332,7 @@ pub fn load_endgame_activity_schedules() -> anyhow::Result<Vec<(u32, u32)>> {
     );
     for group in aa_groups {
         if group.activity_module_id != 0 {
-            schedules.insert((group.activity_module_id, 21_001));
+            schedules.insert((group.activity_module_id, AA_ACTIVITY_PANEL_ID));
         }
     }
 
@@ -1809,6 +2490,7 @@ fn load_aa_challenge_config() -> HashMap<u32, AAStageConfig> {
         }
     }
 
+    load_aa_scene_placements(&mut stages);
     stages
 }
 
@@ -1989,6 +2671,75 @@ mod tests {
 
         assert!(teleports.contains(&2240));
         assert!(teleports.contains(&2243));
+    }
+
+    #[test]
+    fn entrance_and_floor_start_anchors_load_from_runtime_groups() {
+        let conditional_entry = load_main_scene_config(100000102)
+            .expect("the train entrance should load from raw game data");
+        assert_eq!(
+            conditional_entry
+                .start_anchor
+                .as_ref()
+                .map(|anchor| anchor.anchor_id),
+            Some(1)
+        );
+
+        let floor_default = load_main_scene_config(1000003)
+            .expect("the default room entry should load from raw game data");
+        assert_eq!(
+            floor_default
+                .start_anchor
+                .as_ref()
+                .map(|anchor| anchor.anchor_id),
+            Some(1)
+        );
+
+        let room_entry = load_main_scene_config(100000302)
+            .expect("the room-specific entry should load from raw game data");
+        assert_eq!(
+            room_entry
+                .start_anchor
+                .as_ref()
+                .map(|anchor| anchor.anchor_id),
+            Some(2)
+        );
+        let default_position = floor_default
+            .start_anchor
+            .as_ref()
+            .map(|anchor| (anchor.pos.x, anchor.pos.y, anchor.pos.z, anchor.rot.y));
+        let room_position = room_entry
+            .start_anchor
+            .as_ref()
+            .map(|anchor| (anchor.pos.x, anchor.pos.y, anchor.pos.z, anchor.rot.y));
+        assert_ne!(default_position, room_position);
+    }
+
+    #[test]
+    fn every_map_entrance_ld_record_has_a_loadable_plane_and_scene() {
+        let data_root = main_game_data_dir().expect("main game data should be available");
+        let entries = read_main_json::<Vec<MapEntranceInfo>>(
+            &data_root,
+            Path::new("ExcelOutput/MapEntranceLD.json"),
+        )
+        .expect("MapEntranceLD should load");
+
+        assert!(!entries.is_empty(), "MapEntranceLD should contain rows");
+        for entry in entries {
+            assert!(
+                MAP_ENTRANCE_CONFIG.contains_key(&entry.id),
+                "MapEntranceLD entry {} was not merged",
+                entry.id
+            );
+            assert!(
+                MAZE_PLANE_CONFIG.contains_key(&entry.plane_id),
+                "MazePlane for MapEntranceLD entry {} was not merged",
+                entry.id
+            );
+            load_main_scene_config(entry.id).unwrap_or_else(|error| {
+                panic!("MapEntranceLD entry {} failed to load: {error:#}", entry.id)
+            });
+        }
     }
 
     #[test]

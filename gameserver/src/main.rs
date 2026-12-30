@@ -12,10 +12,7 @@ async fn main() -> Result<()> {
     init_tracing();
 
     std::thread::spawn(|| {
-        for line in std::io::stdin()
-            .lines()
-            .map_while(std::result::Result::ok)
-        {
+        for line in std::io::stdin().lines().map_while(std::result::Result::ok) {
             match line.trim() {
                 "reset" => std::process::exit(42),
                 "exit" => std::process::exit(0),

@@ -1,5 +1,6 @@
 use super::*;
-use common::structs::avatar::{AVATAR_SKINS, AvatarJson};
+use common::resources::AVATAR_SKINS;
+use common::structs::avatar::{AvatarJson, MultiPathAvatar};
 use common::structs::outfit::{PlayerOutfitValidationError, validate_player_outfits};
 use std::collections::HashMap;
 
@@ -13,6 +14,63 @@ pub const BASE_AVATAR_IDS: [u32; 93] = [
     1409, 1014, 1015, 1408, 1410, 1412, 1413, 1414, 1415, 1321, 1501, 1502, 1503, 1504, 1505, 1506,
     1507, 1508, 1509, 1510, 1512, 1513, 1511, 1514, 1515, 1601, 1602,
 ];
+
+pub async fn on_set_avatar_path_cs_req(
+    session: &mut PlayerSession,
+    req: &SetAvatarPathCsReq,
+    res: &mut SetAvatarPathScRsp,
+) {
+    let requested_id = u32::try_from(req.avatar_id).unwrap_or_default();
+    let requested_path = MultiPathAvatar::from(requested_id);
+    res.avatar_id = req.avatar_id;
+
+    if !(8001..=8012).contains(&requested_id) {
+        tracing::warn!("Rejecting non-MC avatar path request {requested_id}");
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    }
+
+    {
+        let Some(player) = session.json_data.get_mut() else {
+            res.retcode = Retcode::RetPlayerDataError as u32;
+            return;
+        };
+        let current_path = player.main_character;
+        let current_id = current_path as u32;
+        if current_id >= 8001 && current_id <= 8012 && current_id % 2 != requested_id % 2 {
+            tracing::warn!(
+                "Rejecting MC path switch from {} to {} because the Trailblazer gender cannot change",
+                current_id,
+                requested_id
+            );
+            res.retcode = Retcode::RetFail as u32;
+            return;
+        }
+
+        player.main_character = requested_path;
+        if let Err(error) = player.save_persistent_checked().await {
+            player.main_character = current_path;
+            tracing::error!("Unable to persist MC path {requested_id}: {error:#}");
+            res.retcode = Retcode::RetFail as u32;
+            return;
+        }
+    }
+
+    if let Err(error) = session
+        .send(AvatarPathChangedNotify {
+            base_avatar_id: 8001,
+            cur_multi_path_avatar_type: req.avatar_id,
+        })
+        .await
+    {
+        tracing::error!("Unable to notify MC path change to {requested_id}: {error:#}");
+    }
+    if let Err(error) = session.sync_player().await {
+        tracing::error!("Unable to sync player after MC path change to {requested_id}: {error:#}");
+    }
+
+    tracing::info!("Changed MC path to {requested_id}");
+}
 
 pub async fn on_get_avatar_data_cs_req(
     session: &mut PlayerSession,
@@ -79,8 +137,14 @@ fn set_dressed_avatar_skin(
 ) -> u32 {
     match skin_id {
         Some(skin_id) => {
-            let Some((_, skin_avatar_id)) = AVATAR_SKINS.iter().find(|(id, _)| *id == skin_id)
-            else {
+            let skins = match AVATAR_SKINS.as_ref() {
+                Ok(skins) => skins,
+                Err(error) => {
+                    tracing::error!("Unable to load avatar skin catalog: {error:#}");
+                    return Retcode::RetFail as u32;
+                }
+            };
+            let Some(skin_avatar_id) = skins.get(&skin_id) else {
                 return Retcode::RetAvatarSkinItemNotExist as u32;
             };
             if avatar_id != *skin_avatar_id {
@@ -222,46 +286,64 @@ mod tests {
 
     #[test]
     fn avatar_skin_must_exist_and_match_the_avatar() {
-        let mut avatars =
-            std::collections::HashMap::from([(1502, avatar_json(1502)), (1501, avatar_json(1501))]);
+        let (&skin_id, &avatar_id) = AVATAR_SKINS
+            .as_ref()
+            .expect("avatar skin catalog should load from game resources")
+            .iter()
+            .next()
+            .expect("avatar skin catalog should not be empty");
+        let other_avatar_id = avatar_id.wrapping_add(1);
+        let mut avatars = std::collections::HashMap::from([
+            (avatar_id, avatar_json(avatar_id)),
+            (other_avatar_id, avatar_json(other_avatar_id)),
+        ]);
 
         assert_eq!(
             set_dressed_avatar_skin(&mut avatars, 1502, Some(9999999)),
             Retcode::RetAvatarSkinItemNotExist as u32
         );
         assert_eq!(
-            set_dressed_avatar_skin(&mut avatars, 1501, Some(1150201)),
+            set_dressed_avatar_skin(&mut avatars, other_avatar_id, Some(skin_id)),
             Retcode::RetAvatarSkinNotMatchAvatar as u32
         );
     }
 
     #[test]
     fn dressing_and_removing_a_skin_updates_avatar_path_data() {
-        let mut avatars = std::collections::HashMap::from([(1502, avatar_json(1502))]);
+        let (&skin_id, &avatar_id) = AVATAR_SKINS
+            .as_ref()
+            .expect("avatar skin catalog should load from game resources")
+            .iter()
+            .next()
+            .expect("avatar skin catalog should not be empty");
+        let mut avatars = std::collections::HashMap::from([(avatar_id, avatar_json(avatar_id))]);
         assert_eq!(
-            set_dressed_avatar_skin(&mut avatars, 1502, Some(1150201)),
+            set_dressed_avatar_skin(&mut avatars, avatar_id, Some(skin_id)),
             0
         );
         assert_eq!(
-            avatars[&1502]
+            avatars[&avatar_id]
                 .to_avatar_path_data_proto(None, Vec::new())
                 .dressed_skin_id,
-            1150201
+            skin_id
         );
         assert_eq!(
-            set_dressed_avatar_skin(&mut avatars, 1502, Some(1150201)),
+            set_dressed_avatar_skin(&mut avatars, avatar_id, Some(skin_id)),
             Retcode::RetAvatarSkinAlreadyDressed as u32
         );
-        assert_eq!(set_dressed_avatar_skin(&mut avatars, 1502, None), 0);
+        assert_eq!(set_dressed_avatar_skin(&mut avatars, avatar_id, None), 0);
         assert_eq!(
-            set_dressed_avatar_skin(&mut avatars, 1502, None),
+            set_dressed_avatar_skin(&mut avatars, avatar_id, None),
             Retcode::RetAvatarNotDressSkin as u32
         );
     }
 
     #[test]
     fn every_configured_skin_can_be_dressed_on_its_avatar() {
-        for &(skin_id, avatar_id) in &AVATAR_SKINS {
+        for (&skin_id, &avatar_id) in AVATAR_SKINS
+            .as_ref()
+            .expect("avatar skin catalog should load from game resources")
+        {
             let mut avatars = HashMap::from([(avatar_id, avatar_json(avatar_id))]);
             assert_eq!(
                 set_dressed_avatar_skin(&mut avatars, avatar_id, Some(skin_id)),

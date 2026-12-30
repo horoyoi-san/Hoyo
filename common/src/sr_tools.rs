@@ -2,14 +2,14 @@ use proto::{Avatar, AvatarPathData};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::resources::resolve_endgame_node;
+use crate::resources::{AVATAR_SKINS, PROP_INTERACTION_CONFIG, resolve_endgame_node};
 use crate::structs::{
     // AllowedLanguages,
-    avatar::{AVATAR_SKINS, AvatarJson, MultiPathAvatar},
+    avatar::{AvatarJson, MultiPathAvatar},
     battle::BattleConfig,
     lightcone::Lightcone,
     outfit::{default_player_outfits, validate_player_outfits},
-    persistent::{GachaState, Persistent, ScenePropStates},
+    persistent::{GachaState, Persistent, ProfileAppearance, ScenePropStates},
     relic::Relic,
     scene::{Position, Scene},
 };
@@ -30,6 +30,8 @@ fn ensure_main_login_location(scene: &mut Scene, position: &mut Position) -> boo
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct FreesrData {
+    #[serde(skip_serializing, skip_deserializing)]
+    pub profile_appearance: ProfileAppearance,
     pub lightcones: Vec<Lightcone>,
     pub relics: Vec<Relic>,
     pub avatars: HashMap<u32, AvatarJson>,
@@ -93,6 +95,10 @@ pub struct FreesrData {
     #[serde(skip_serializing, skip_deserializing)]
     pub scene_prop_states: ScenePropStates,
     #[serde(skip_serializing, skip_deserializing)]
+    pub materials: BTreeMap<u32, u32>,
+    #[serde(skip_serializing, skip_deserializing)]
+    pub material_inventory_initialized: bool,
+    #[serde(skip_serializing, skip_deserializing)]
     pub gacha_state: GachaState,
 }
 
@@ -104,7 +110,14 @@ impl FreesrData {
     }
 
     pub fn available_avatar_skin_ids(&self) -> Vec<u32> {
-        AVATAR_SKINS
+        let skins = match AVATAR_SKINS.as_ref() {
+            Ok(skins) => skins,
+            Err(error) => {
+                tracing::error!("Unable to load avatar skin catalog: {error:#}");
+                return Vec::new();
+            }
+        };
+        skins
             .iter()
             .filter(|(_, avatar_id)| self.avatars.contains_key(avatar_id))
             .map(|(skin_id, _)| *skin_id)
@@ -145,6 +158,7 @@ impl FreesrData {
                     .map_err(|e| anyhow::anyhow!("freesr-data.json is broken: {e}, pls redownload"))
             })?;
 
+        freesr_data.profile_appearance = persistent.profile_appearance.clone();
         freesr_data.lineups = persistent.lineups.clone();
         freesr_data.position = persistent.position.clone();
         freesr_data.scene = persistent.scene.clone();
@@ -175,6 +189,28 @@ impl FreesrData {
             }
         };
         freesr_data.scene_prop_states = persistent.scene_prop_states.clone();
+        freesr_data.materials = persistent.materials.clone();
+        freesr_data.material_inventory_initialized =
+            persistent.material_inventory_initialized || !persistent.materials.is_empty();
+        if !freesr_data.material_inventory_initialized {
+            match PROP_INTERACTION_CONFIG.as_ref() {
+                Ok(rules) => {
+                    for rule in rules.values() {
+                        for cost in &rule.item_costs {
+                            freesr_data
+                                .materials
+                                .entry(cost.item_id)
+                                .and_modify(|count| *count = (*count).max(cost.item_num))
+                                .or_insert(cost.item_num);
+                        }
+                    }
+                }
+                Err(error) => {
+                    tracing::warn!("Could not seed prop key items: {error:#}");
+                }
+            }
+            freesr_data.material_inventory_initialized = true;
+        }
         freesr_data.gacha_state = persistent.gacha_state.clone();
         for (&avatar_id, avatar) in &freesr_data.gacha_state.awarded_avatars {
             if let Some(existing) = freesr_data.avatars.get_mut(&avatar_id) {
@@ -195,7 +231,11 @@ impl FreesrData {
             }
         }
         for (&avatar_id, &skin_id) in &persistent.dressed_skins {
-            if !AVATAR_SKINS.contains(&(skin_id, avatar_id)) {
+            let skin_matches_avatar = AVATAR_SKINS
+                .as_ref()
+                .map(|skins| skins.get(&skin_id) == Some(&avatar_id))
+                .unwrap_or(false);
+            if !skin_matches_avatar {
                 tracing::warn!(
                     "Ignoring saved unknown avatar skin {skin_id} for avatar {avatar_id}"
                 );
@@ -391,6 +431,7 @@ impl FreesrData {
 
     pub async fn save_persistent_checked(&self) -> anyhow::Result<()> {
         let data = serde_json::to_string_pretty(&Persistent {
+            profile_appearance: self.profile_appearance.clone(),
             lineups: self.lineups.clone(),
             main_character: self.main_character,
             position: self.position.clone(),
@@ -433,6 +474,8 @@ impl FreesrData {
                 .collect(),
             player_outfits: self.player_outfits.clone(),
             scene_prop_states: self.scene_prop_states.clone(),
+            materials: self.materials.clone(),
+            material_inventory_initialized: self.material_inventory_initialized,
             gacha_state: self.gacha_state.clone(),
             // game_language: self.game_language,
             // voice_language: self.voice_langauge,

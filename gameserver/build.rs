@@ -8,7 +8,9 @@ const DEFAULT_UI_TEXT: &str = r#"{
 
 fn main() {
     let manifest_dir = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
-    let project_dir = manifest_dir.parent().expect("gameserver is inside workspace");
+    let project_dir = manifest_dir
+        .parent()
+        .expect("gameserver is inside workspace");
     let config_path = project_dir.join("UID_Custom.json");
 
     println!("cargo:rerun-if-changed={}", config_path.display());

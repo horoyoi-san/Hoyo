@@ -1,6 +1,23 @@
 use super::*;
 
-const SERVER_AVATAR_ICON: u32 = 208012;
+use common::resources::PROFILE_CATALOG;
+use common::structs::avatar::MultiPathAvatar;
+use std::collections::BTreeSet;
+
+fn profile_head_icons(resource_icons: &BTreeSet<u32>) -> BTreeSet<u32> {
+    let mut icons = resource_icons.clone();
+    icons.extend(
+        super::BASE_AVATAR_IDS
+            .into_iter()
+            .chain(
+                MultiPathAvatar::to_vec()
+                    .into_iter()
+                    .map(|avatar| avatar as u32),
+            )
+            .map(|avatar_id| 200_000 + avatar_id),
+    );
+    icons
+}
 const UI_TEXT_CONFIG_PATH: &str = "UID_Custom.json";
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -105,27 +122,146 @@ async fn load_ui_text_config() -> UiTextConfig {
 }
 
 pub async fn on_get_player_board_data_cs_req(
-    _session: &mut PlayerSession,
+    session: &mut PlayerSession,
     _req: &GetPlayerBoardDataCsReq,
     res: &mut GetPlayerBoardDataScRsp,
 ) {
-    res.kninldpflma = vec![HeadIconData {
-        id: SERVER_AVATAR_ICON,
-    }];
-    res.current_head_icon_id = SERVER_AVATAR_ICON;
+    let Some(player) = session.json_data.get() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    let catalog = match PROFILE_CATALOG.as_ref() {
+        Ok(catalog) => catalog,
+        Err(error) => {
+            tracing::error!("Unable to load profile catalog: {error:#}");
+            res.retcode = Retcode::RetFail as u32;
+            return;
+        }
+    };
+    res.kninldpflma = profile_head_icons(&catalog.head_icons)
+        .into_iter()
+        .map(|id| HeadIconData { id })
+        .collect();
+    res.current_head_icon_id = player.profile_appearance.head_icon_id;
+    res.current_personal_card_id = player.profile_appearance.personal_card_id;
+    res.kjaabdabljj = catalog.head_frames.iter().copied().collect();
+    res.jjddekiaofc = catalog.personal_cards.iter().copied().collect();
+    tracing::info!(
+        head_icons = res.kninldpflma.len(),
+        head_frames = res.kjaabdabljj.len(),
+        personal_cards = res.jjddekiaofc.len(),
+        "Sending profile unlocks"
+    );
     res.head_frame_info = Some(Default::default());
     res.nbiejklenob = Some(Default::default());
 }
 
 pub async fn on_set_head_icon_cs_req(
-    _session: &mut PlayerSession,
+    session: &mut PlayerSession,
     req: &SetHeadIconCsReq,
     res: &mut SetHeadIconScRsp,
 ) {
-    res.current_head_icon_id = SERVER_AVATAR_ICON;
-    if req.id != SERVER_AVATAR_ICON {
-        res.retcode = 3702;
+    let Some(player) = session.json_data.get_mut() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    res.current_head_icon_id = player.profile_appearance.head_icon_id;
+    let Ok(catalog) = PROFILE_CATALOG.as_ref() else {
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    };
+    if !profile_head_icons(&catalog.head_icons).contains(&req.id) {
+        res.retcode = Retcode::RetPlayerBoardHeadIconNotExist as u32;
+        return;
     }
+    let previous = player.profile_appearance.head_icon_id;
+    player.profile_appearance.head_icon_id = req.id;
+    if let Err(error) = player.save_persistent_checked().await {
+        player.profile_appearance.head_icon_id = previous;
+        tracing::error!("Unable to save profile icon: {error:#}");
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    }
+    res.current_head_icon_id = req.id;
+}
+
+pub async fn on_get_phone_data_cs_req(
+    session: &mut PlayerSession,
+    _req: &GetPhoneDataCsReq,
+    res: &mut GetPhoneDataScRsp,
+) {
+    let Some(player) = session.json_data.get() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    let Ok(catalog) = PROFILE_CATALOG.as_ref() else {
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    };
+    res.cur_chat_bubble = player.profile_appearance.chat_bubble_id;
+    res.owned_chat_bubbles = catalog.chat_bubbles.iter().copied().collect();
+    tracing::info!(
+        count = res.owned_chat_bubbles.len(),
+        "Sending chat bubble unlocks"
+    );
+}
+
+pub async fn on_set_personal_card_cs_req(
+    session: &mut PlayerSession,
+    req: &SetPersonalCardCsReq,
+    res: &mut SetPersonalCardScRsp,
+) {
+    let Some(player) = session.json_data.get_mut() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    res.current_personal_card_id = player.profile_appearance.personal_card_id;
+    let Ok(catalog) = PROFILE_CATALOG.as_ref() else {
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    };
+    if !catalog.personal_cards.contains(&req.id) {
+        res.retcode = Retcode::RetPlayerBoardPersonalCardNotExist as u32;
+        return;
+    }
+    let previous = player.profile_appearance.personal_card_id;
+    player.profile_appearance.personal_card_id = req.id;
+    if let Err(error) = player.save_persistent_checked().await {
+        player.profile_appearance.personal_card_id = previous;
+        tracing::error!("Unable to save personal card: {error:#}");
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    }
+    res.current_personal_card_id = req.id;
+}
+
+pub async fn on_select_chat_bubble_cs_req(
+    session: &mut PlayerSession,
+    req: &SelectChatBubbleCsReq,
+    res: &mut SelectChatBubbleScRsp,
+) {
+    let Some(player) = session.json_data.get_mut() else {
+        res.retcode = Retcode::RetPlayerDataError as u32;
+        return;
+    };
+    res.cur_chat_bubble = player.profile_appearance.chat_bubble_id;
+    let Ok(catalog) = PROFILE_CATALOG.as_ref() else {
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    };
+    if !catalog.chat_bubbles.contains(&req.bubble_id) {
+        res.retcode = Retcode::RetChatBubbleIdError as u32;
+        return;
+    }
+    let previous = player.profile_appearance.chat_bubble_id;
+    player.profile_appearance.chat_bubble_id = req.bubble_id;
+    if let Err(error) = player.save_persistent_checked().await {
+        player.profile_appearance.chat_bubble_id = previous;
+        tracing::error!("Unable to save chat bubble: {error:#}");
+        res.retcode = Retcode::RetFail as u32;
+        return;
+    }
+    res.cur_chat_bubble = req.bubble_id;
 }
 
 pub async fn on_get_basic_info_cs_req(

@@ -1,4 +1,6 @@
-use std::collections::HashSet;
+use crate::resources::main_game_data_dir;
+use serde::Deserialize;
+use std::{collections::HashSet, fs, sync::LazyLock};
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub enum PlayerOutfitSlot {
@@ -175,11 +177,106 @@ pub const PLAYER_OUTFITS: [PlayerOutfitDefinition; 30] = [
     },
 ];
 
+#[derive(Deserialize)]
+struct RawPlayerOutfitBase {
+    #[serde(rename = "OutfitID")]
+    outfit_id: u32,
+    #[serde(rename = "SlotTypeList")]
+    slot_type_list: Vec<String>,
+    #[serde(rename = "ItemID")]
+    item_id: Option<u32>,
+}
+
+#[derive(Deserialize)]
+struct RawPlayerOutfitSlot {
+    #[serde(rename = "SlotType")]
+    slot_type: String,
+    #[serde(rename = "DefaultOutfitID")]
+    default_outfit_id: u32,
+}
+
+struct PlayerOutfitCatalog {
+    outfits: Vec<PlayerOutfitDefinition>,
+    defaults: Vec<u32>,
+}
+
+fn parse_player_outfit_slot(slot_type: &str) -> Option<PlayerOutfitSlot> {
+    match slot_type {
+        "HeadDecor" => Some(PlayerOutfitSlot::HeadDecor),
+        "Weapon_Warrior" => Some(PlayerOutfitSlot::WeaponWarrior),
+        "Weapon_Knight" => Some(PlayerOutfitSlot::WeaponKnight),
+        "Weapon_Shaman" => Some(PlayerOutfitSlot::WeaponShaman),
+        "Weapon_Memory" => Some(PlayerOutfitSlot::WeaponMemory),
+        "Weapon_Elation" => Some(PlayerOutfitSlot::WeaponElation),
+        "Weapon_Finality" => Some(PlayerOutfitSlot::WeaponFinality),
+        "Coat" => Some(PlayerOutfitSlot::Coat),
+        "BackDecor" => Some(PlayerOutfitSlot::BackDecor),
+        _ => None,
+    }
+}
+
+fn load_player_outfit_catalog() -> PlayerOutfitCatalog {
+    let result = (|| -> anyhow::Result<PlayerOutfitCatalog> {
+        let resource_root = main_game_data_dir()?;
+        let base_path = resource_root.join("ExcelOutput/PlayerOutfitBase.json");
+        let slot_path = resource_root.join("ExcelOutput/PlayerOutfitSlot.json");
+        let base_text = fs::read_to_string(&base_path)
+            .map_err(|error| anyhow::anyhow!("Could not read {}: {error}", base_path.display()))?;
+        let slot_text = fs::read_to_string(&slot_path)
+            .map_err(|error| anyhow::anyhow!("Could not read {}: {error}", slot_path.display()))?;
+        let rows = serde_json::from_str::<Vec<RawPlayerOutfitBase>>(&base_text)?;
+        let slots = serde_json::from_str::<Vec<RawPlayerOutfitSlot>>(&slot_text)?;
+
+        let outfits = rows
+            .into_iter()
+            .filter_map(|row| {
+                let slot_type = row.slot_type_list.first()?;
+                let slot = parse_player_outfit_slot(slot_type)?;
+                Some(PlayerOutfitDefinition {
+                    id: row.outfit_id,
+                    item_id: row.item_id,
+                    slot,
+                })
+            })
+            .collect::<Vec<_>>();
+        let defaults = slots
+            .into_iter()
+            .filter_map(|row| {
+                parse_player_outfit_slot(&row.slot_type).map(|_| row.default_outfit_id)
+            })
+            .collect::<Vec<u32>>();
+
+        if outfits.is_empty() || defaults.is_empty() {
+            anyhow::bail!("MC player outfit resources contain no usable catalog rows");
+        }
+
+        Ok(PlayerOutfitCatalog { outfits, defaults })
+    })();
+
+    match result {
+        Ok(catalog) => catalog,
+        Err(error) => {
+            tracing::error!("Unable to load MC player outfit resources: {error:#}");
+            PlayerOutfitCatalog {
+                outfits: PLAYER_OUTFITS.to_vec(),
+                defaults: DEFAULT_PLAYER_OUTFITS.to_vec(),
+            }
+        }
+    }
+}
+
+static PLAYER_OUTFIT_CATALOG: LazyLock<PlayerOutfitCatalog> =
+    LazyLock::new(load_player_outfit_catalog);
+
 pub fn validate_player_outfits(outfits: &[u32]) -> Result<(), PlayerOutfitValidationError> {
     let mut selected_slots = HashSet::new();
 
     for outfit_id in outfits {
-        let Some(outfit) = PLAYER_OUTFITS.iter().find(|outfit| outfit.id == *outfit_id) else {
+        let Some(outfit) = PLAYER_OUTFIT_CATALOG
+            .outfits
+            .iter()
+            .find(|outfit| outfit.id == *outfit_id)
+        else {
             return Err(PlayerOutfitValidationError::UnknownOutfit);
         };
         if !selected_slots.insert(outfit.slot) {
@@ -191,11 +288,14 @@ pub fn validate_player_outfits(outfits: &[u32]) -> Result<(), PlayerOutfitValida
 }
 
 pub fn player_outfit_item_ids() -> impl Iterator<Item = u32> {
-    PLAYER_OUTFITS.iter().filter_map(|outfit| outfit.item_id)
+    PLAYER_OUTFIT_CATALOG
+        .outfits
+        .iter()
+        .filter_map(|outfit| outfit.item_id)
 }
 
 pub fn default_player_outfits() -> Vec<u32> {
-    DEFAULT_PLAYER_OUTFITS.to_vec()
+    PLAYER_OUTFIT_CATALOG.defaults.clone()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -207,6 +307,18 @@ pub enum PlayerOutfitValidationError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mc_outfit_catalog_loads_from_resources() {
+        assert_eq!(PLAYER_OUTFIT_CATALOG.outfits.len(), 30);
+        assert_eq!(default_player_outfits().len(), 9);
+        assert!(
+            PLAYER_OUTFIT_CATALOG
+                .outfits
+                .iter()
+                .any(|outfit| outfit.id == 3001 && outfit.item_id == Some(229001))
+        );
+    }
 
     #[test]
     fn outfit_catalog_accepts_defaults_and_multiple_path_weapons() {

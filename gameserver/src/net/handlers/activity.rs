@@ -4,15 +4,26 @@ use super::*;
 const ENDGAME_ACTIVITY_SCHEDULE_END_TIME: i64 = 4_102_444_800;
 
 fn endgame_activity_schedule_response() -> anyhow::Result<GetActivityScheduleConfigScRsp> {
-    let schedule_data = common::resources::load_endgame_activity_schedules()?
-        .into_iter()
-        .map(|(activity_id, panel_id)| ActivityScheduleData {
-            activity_id,
-            panel_id,
-            begin_time: 0,
-            end_time: ENDGAME_ACTIVITY_SCHEDULE_END_TIME,
-        })
-        .collect();
+    let schedule_data: Vec<ActivityScheduleData> =
+        common::resources::load_endgame_activity_schedules()?
+            .into_iter()
+            .map(|(activity_id, panel_id)| ActivityScheduleData {
+                activity_id,
+                panel_id,
+                begin_time: 0,
+                end_time: ENDGAME_ACTIVITY_SCHEDULE_END_TIME,
+            })
+            .collect();
+    tracing::info!(
+        "Endgame activity schedule response: entries={}, AA_panel={}, PF_panel={}",
+        schedule_data.len(),
+        schedule_data
+            .iter()
+            .any(|schedule| schedule.panel_id == 21_001),
+        schedule_data
+            .iter()
+            .any(|schedule| schedule.activity_id == 10_041 && schedule.panel_id == 10_041)
+    );
 
     Ok(GetActivityScheduleConfigScRsp {
         retcode: 0,
