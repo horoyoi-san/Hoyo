@@ -2785,15 +2785,16 @@ mod tests {
             .first()
             .expect("Tierce third-stage group should have a player spawn anchor");
         let monster_position = Position {
-            x: -194_475,
-            y: 14_680,
+            x: 1_805_525,
+            y: -21_320,
             z: 10,
             rot_y: 270_000,
         };
 
         let spawn = challenge_player_spawn_position(Some(anchor), &monster_position);
-        assert_eq!(spawn.x, -212_474);
-        assert_eq!(spawn.y, 14_680);
+        // World coordinates: this arena stands on a ship of Mingdi Fleet at x=2000, y=-36.
+        assert_eq!(spawn.x, 1_787_526);
+        assert_eq!(spawn.y, -21_320);
         assert_eq!(spawn.z, -3);
         assert_eq!(spawn.rot_y, 90_000);
     }
