@@ -714,8 +714,9 @@ fn peak_stage_for_event(event_id: u32) -> Option<(&'static AAStageConfig, bool)>
     })
 }
 
-fn first_peak_group_id(groups: &BTreeSet<u32>) -> u32 {
-    groups.iter().next().copied().unwrap_or_default()
+/// The newest Anomaly Arbitration season in the tables is the current one.
+fn latest_peak_group_id(groups: &BTreeSet<u32>) -> u32 {
+    groups.last().copied().unwrap_or_default()
 }
 
 fn peak_boss_buff_allowed(stage: &AAStageConfig, is_hard: bool, buff_id: u32) -> bool {
@@ -1583,7 +1584,7 @@ pub async fn on_get_challenge_peak_data_cs_req(
         .map(|player| player.peak_hard_modes.clone())
         .unwrap_or_default();
     res.retcode = 0;
-    res.current_peak_group_id = first_peak_group_id(&groups);
+    res.current_peak_group_id = latest_peak_group_id(&groups);
     res.challenge_peak_groups = groups
         .into_iter()
         .map(|group_id| {
@@ -2318,8 +2319,8 @@ mod tests {
         challenge_lineup_switch_notifications, challenge_lineup_switch_notifications_for_node,
         challenge_node_buff_ids, challenge_phase_settle_notify, challenge_player_spawn_position,
         challenge_scene_matches_entry, challenge_start_lineups, challenge_tierce_lineups,
-        cocoon_battle_config, empty_cur_battle_info_response, first_peak_group_id,
-        known_endgame_challenges, next_endgame_challenge_node, peak_battle_config,
+        cocoon_battle_config, empty_cur_battle_info_response, known_endgame_challenges,
+        latest_peak_group_id, next_endgame_challenge_node, peak_battle_config,
         peak_battle_target_ids, peak_boss_buff_allowed, peak_stage_for_event, resolve_endgame_node,
         resolve_endgame_tierce_node, save_requested_tierce_lineups, selected_story_buffs,
         set_battle_monster_waves,
@@ -2388,7 +2389,7 @@ mod tests {
             .map(|stage| stage.group_id)
             .filter(|group_id| *group_id != 0)
             .collect::<BTreeSet<_>>();
-        let group_id = first_peak_group_id(&groups);
+        let group_id = latest_peak_group_id(&groups);
         let stages = AA_CHALLENGE_CONFIG
             .values()
             .filter(|stage| stage.group_id == group_id && !stage.is_boss)
@@ -3189,14 +3190,14 @@ mod tests {
     }
 
     #[test]
-    fn current_peak_group_uses_the_first_configured_group() {
+    fn current_peak_group_uses_the_latest_configured_group() {
         let groups = AA_CHALLENGE_CONFIG
             .values()
             .map(|stage| stage.group_id)
             .filter(|group_id| *group_id != 0)
             .collect::<BTreeSet<_>>();
 
-        assert_eq!(first_peak_group_id(&groups), 1);
+        assert_eq!(latest_peak_group_id(&groups), 13);
     }
 
     #[test]
